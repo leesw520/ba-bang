@@ -2,3 +2,6 @@ node_modules/
 dist/
 .vite/
 *.local
+
+# 블루아카이브 공식 이미지(위키에서 받은 참고 자료). 공개 저장소라 올리지 않음 — scripts/fetch-bluearchive-refs.py 로 다시 받을 수 있음
+content/reference/

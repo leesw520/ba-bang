@@ -48,8 +48,13 @@ src/
 docs/               규칙·카드 스키마 문서
 ```
 
+## 사용한 외부 자료
+
+- 판정 주사위 애니메이션: LottieFiles [dice 6](https://lottiefiles.com/free-animation/dice-6-9uRFOPwwsu) (Himalay Diyora, Lottie Simple License) — 1~6 버전으로 고쳐 씀 (`scripts/make-dice-variants.py`)
+
 ## 문서
 
 - [docs/TODO.md](docs/TODO.md) — 진행 상황과 해야 할 일
 - [docs/GAME_RULES.md](docs/GAME_RULES.md) — 엔진에 구현된 게임 규칙
 - [docs/CARD_SCHEMA.md](docs/CARD_SCHEMA.md) — 카드·덱 데이터 작성 규칙
+- [docs/REFERENCE.md](docs/REFERENCE.md) — 블루아카이브 참고 자료 (위키에서 받는 법, 학교·동아리)

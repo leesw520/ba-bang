@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { decks as contentDecks, validation } from './content/index.js'
 import { useDeckSerials } from './ui/useDeckSerials.js'
 import DeckViewer from './ui/screens/DeckViewer/DeckViewer.jsx'
+import DiceRoll from './ui/components/Dice/DiceRoll.jsx'
 
 const SAVE_LABEL = {
   saving: '저장 중…',
@@ -13,6 +14,13 @@ export default function App() {
   const { decks, toggleSerial, mains, setMain, status, error } = useDeckSerials(contentDecks)
   const [deckId, setDeckId] = useState(decks[0]?.id)
   const deck = decks.find((d) => d.id === deckId)
+  const [dice, setDice] = useState(null) // 주사위 시험: { value, key }
+  const [diceFace, setDiceFace] = useState('random') // 시험용: 나올 눈 고정 (random = 무작위)
+  const [diceCount, setDiceCount] = useState(1) // 시험용: 주사위 개수
+  const rollTest = () => {
+    const face = () => (diceFace === 'random' ? 1 + Math.floor(Math.random() * 6) : Number(diceFace))
+    setDice({ values: Array.from({ length: diceCount }, face), key: Date.now() })
+  }
 
   return (
     <div className="app">
@@ -27,6 +35,26 @@ export default function App() {
             ))}
           </select>
         )}
+        <span className="dice-test">
+          <select value={diceCount} onChange={(e) => setDiceCount(Number(e.target.value))} aria-label="주사위 개수">
+            {[1, 2, 3].map((n) => (
+              <option key={n} value={n}>
+                {n}개
+              </option>
+            ))}
+          </select>
+          <select value={diceFace} onChange={(e) => setDiceFace(e.target.value)} aria-label="시험할 눈">
+            <option value="random">무작위</option>
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+          <button className="dice-test-btn" onClick={rollTest} title="판정 주사위 연출 시험 (4 이상 성공)">
+            🎲 주사위
+          </button>
+        </span>
         {status !== 'idle' && (
           <span className={`save-status save-${status}`}>{status === 'error' ? `저장 실패: ${error}` : SAVE_LABEL[status]}</span>
         )}
@@ -43,6 +71,17 @@ export default function App() {
             ))}
           </ul>
         </details>
+      )}
+
+      {dice && (
+        <DiceRoll
+          key={dice.key}
+          values={dice.values}
+          label={dice.values.length > 1 ? `주사위 ${dice.values.length}개 시험` : '주사위 시험 (4 이상 성공)'}
+          result={dice.values.length > 1 ? undefined : dice.values[0] >= 4 ? '성공!' : '실패'}
+          onDone={() => setDice(null)}
+          holdMs={1400}
+        />
       )}
 
       <main>
