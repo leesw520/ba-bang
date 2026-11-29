@@ -18,7 +18,7 @@ npm run dev
 ## 온라인 보기 (GitHub Pages)
 
 `master`에 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 테스트 → 빌드 → 배포합니다.
-주소: https://leesw520.github.io/arkham-card-online/
+주소: https://leesw520.github.io/ba-bang/
 
 온라인 페이지에서는 시리얼 선택·대표 일러스트 변경이 저장되지 않습니다 (화면에서만 바뀜). 저장은 `npm run dev`에서.
 

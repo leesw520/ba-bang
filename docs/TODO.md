@@ -76,5 +76,5 @@
 ## 기술 부채
 - [ ] `listActions`가 후보 행동을 하나씩 실제로 적용해 보는 방식이라 느림 (무작위 시뮬레이션 테스트 약 10초). AI·시뮬레이션을 늘릴 때 사용 가능 여부만 검사하는 방식으로 개선
 - [x] `package-lock.json` 안의 패키지 이름 (`ba-bang`으로 정리됨)
-- [ ] 저장소·로컬 폴더 이름이 아직 `arkham-card-online`
+- [ ] 로컬 폴더 이름이 아직 `arkham-card-online` (GitHub 저장소는 `ba-bang`으로 변경됨)
 - [ ] 미리보기 서버 설정(`.claude/launch.json`)이 저장소 밖(`D:\workspace\arkham`)에 있음
