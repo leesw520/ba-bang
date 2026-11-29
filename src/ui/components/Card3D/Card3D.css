@@ -1,0 +1,139 @@
+.card-3d-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.card-3d-item.preview {
+  gap: 0.35rem;
+}
+
+.card-3d-item.flip-disabled .card-3d-wrapper {
+  cursor: default;
+}
+
+.card-info {
+  text-align: center;
+}
+
+.card-name {
+  font-weight: 600;
+  font-size: 1.3rem;
+  color: #fff;
+  margin-bottom: 0.25rem;
+}
+
+.card-name.preview {
+  font-size: 1.08rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  line-height: 1.25;
+}
+
+.card-description {
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.7);
+  line-height: 1.4;
+}
+
+.card-3d-wrapper {
+  cursor: pointer;
+  perspective: 1000px;
+  transition: transform 0.1s ease-out;
+}
+
+.card-3d-wrapper.zoomed {
+  z-index: 10;
+}
+
+.card-3d-wrapper.zoomed::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.card-3d {
+  position: relative;
+  transition: transform 0.08s ease-out;
+  transform-style: preserve-3d;
+}
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  backface-visibility: hidden;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow:
+    0 8px 24px -6px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+  background: rgba(8, 14, 32, 0.75);
+}
+
+.card-3d-item:not(.preview) .card-face {
+  border-radius: 16px;
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.card-back {
+  transform: rotateY(180deg);
+}
+
+.card-face img {
+  display: block;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+
+.card-back-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border-radius: inherit;
+}
+
+.placeholder-text {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.card-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+}
