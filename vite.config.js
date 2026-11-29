@@ -82,5 +82,7 @@ function contentSaveApi() {
 }
 
 export default defineConfig({
+  // GitHub Pages 는 https://<계정>.github.io/<저장소>/ 아래에서 열리므로 빌드 시 경로를 맞춘다 (워크플로가 PAGES_BASE 지정)
+  base: process.env.PAGES_BASE ?? '/',
   plugins: [react(), contentSaveApi()],
 })

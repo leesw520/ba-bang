@@ -15,6 +15,13 @@ npm run dev
 | `npm test` | 카드·덱 데이터 형식 검사 + 단위 테스트 |
 | `npm run samples` | 카드 정의·시리얼 기준으로 샘플 카드 이미지 다시 생성 |
 
+## 온라인 보기 (GitHub Pages)
+
+`master`에 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 테스트 → 빌드 → 배포합니다.
+주소: https://leesw520.github.io/arkham-card-online/
+
+온라인 페이지에서는 시리얼 선택·대표 일러스트 변경이 저장되지 않습니다 (화면에서만 바뀜). 저장은 `npm run dev`에서.
+
 ## 카드 추가하기
 
 1. `content/cards/` 의 JSON에 카드 정의(코드·이름·효과) 추가 — 작성 규칙: [docs/CARD_SCHEMA.md](docs/CARD_SCHEMA.md)
