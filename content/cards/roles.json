@@ -1,0 +1,14 @@
+[
+  { "id": "role-leader", "type": "role", "name": "회장", "roleKind": "leader", "ref": "Sheriff",
+    "text": "정체를 공개하고 시작합니다. 최대 체력 +1, 첫 턴을 가져갑니다.",
+    "goal": "모든 불량배와 배신자를 탈락시키세요." },
+  { "id": "role-guard", "type": "role", "name": "호위", "roleKind": "guard", "ref": "Deputy",
+    "text": "회장을 지키는 숨은 아군입니다.",
+    "goal": "회장을 지키며 모든 불량배와 배신자를 탈락시키세요." },
+  { "id": "role-outlaw", "type": "role", "name": "불량배", "roleKind": "outlaw", "ref": "Outlaw",
+    "text": "회장을 노리는 무리입니다. 불량배를 탈락시킨 플레이어는 카드 3장을 뽑습니다.",
+    "goal": "회장을 탈락시키세요." },
+  { "id": "role-renegade", "type": "role", "name": "배신자", "roleKind": "renegade", "ref": "Renegade",
+    "text": "모두를 속이고 홀로 살아남아야 합니다.",
+    "goal": "다른 모두를 탈락시키고 마지막까지 혼자 살아남으세요." }
+]

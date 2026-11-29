@@ -1,0 +1,31 @@
+{
+  "id": "base-deck",
+  "name": "기본 덱",
+  "description": "보드게임 뱅! 기본판과 같은 구성 (플레이 카드 80장, 캐릭터 16장, 역할 7장).",
+  "playerCount": { "min": 4, "max": 7 },
+  "roleSetup": {
+    "4": ["leader", "renegade", "outlaw", "outlaw"],
+    "5": ["leader", "renegade", "outlaw", "outlaw", "guard"],
+    "6": ["leader", "renegade", "outlaw", "outlaw", "outlaw", "guard"],
+    "7": ["leader", "renegade", "outlaw", "outlaw", "outlaw", "guard", "guard"]
+  },
+  "playCards": [
+    "BS-P001", "BS-P002", "BS-P003", "BS-P004", "BS-P005", "BS-P006", "BS-P007", "BS-P008",
+    "BS-P009", "BS-P010", "BS-P011", "BS-P012", "BS-P013", "BS-P014", "BS-P015", "BS-P016",
+    "BS-P017", "BS-P018", "BS-P019", "BS-P020", "BS-P021", "BS-P022", "BS-P023", "BS-P024",
+    "BS-P025", "BS-P026", "BS-P027", "BS-P028", "BS-P029", "BS-P030", "BS-P031", "BS-P032",
+    "BS-P033", "BS-P034", "BS-P035", "BS-P036", "BS-P037", "BS-P038", "BS-P039", "BS-P040",
+    "BS-P041", "BS-P042", "BS-P043", "BS-P044", "BS-P045", "BS-P046", "BS-P047", "BS-P048",
+    "BS-P049", "BS-P050", "BS-P051", "BS-P052", "BS-P053", "BS-P054", "BS-P055", "BS-P056",
+    "BS-P057", "BS-P058", "BS-P059", "BS-P060", "BS-P061", "BS-P062", "BS-P063", "BS-P064",
+    "BS-P065", "BS-P066", "BS-P067", "BS-P068", "BS-P069", "BS-P070", "BS-P071", "BS-P072",
+    "BS-P073", "BS-P074", "BS-P075", "BS-P076", "BS-P077", "BS-P078", "BS-P079", "BS-P080"
+  ],
+  "characters": [
+    "BS-C001", "BS-C002", "BS-C003", "BS-C004", "BS-C005", "BS-C006", "BS-C007", "BS-C008",
+    "BS-C009", "BS-C010", "BS-C011", "BS-C012", "BS-C013", "BS-C014", "BS-C015", "BS-C016"
+  ],
+  "roles": [
+    "BS-R001", "BS-R002", "BS-R003", "BS-R004", "BS-R005", "BS-R006", "BS-R007"
+  ]
+}

@@ -1,17 +1,40 @@
-import Card3D from './ui/components/Card3D/Card3D.jsx'
-
-// 임시 화면: 실제 샘플 카드가 준비되기 전까지 Card3D 동작 확인용
-const placeholderCard = (label, color) =>
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880"><rect width="100%" height="100%" rx="32" fill="${color}"/><text x="50%" y="50%" fill="#fff" font-size="64" font-family="sans-serif" text-anchor="middle">${label}</text></svg>`,
-  )
+import { useState } from 'react'
+import { decks, validation } from './content/index.js'
+import DeckViewer from './ui/screens/DeckViewer/DeckViewer.jsx'
 
 export default function App() {
+  const [deckId, setDeckId] = useState(decks[0]?.id)
+  const deck = decks.find((d) => d.id === deckId)
+
   return (
-    <main style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
-      <h1>BA Bang</h1>
-      <Card3D name="샘플 카드" frontImage={placeholderCard('FRONT', '#2563eb')} backImage={placeholderCard('BACK', '#334155')} />
-    </main>
+    <div className="app">
+      <header className="app-bar">
+        <span className="app-title">BA Bang</span>
+        {decks.length > 1 && (
+          <select value={deckId} onChange={(e) => setDeckId(e.target.value)} aria-label="덱 선택">
+            {decks.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </header>
+
+      {(validation.errors.length > 0 || validation.warnings.length > 0) && (
+        <details className={`content-issues ${validation.errors.length ? 'has-errors' : ''}`} open={validation.errors.length > 0}>
+          <summary>
+            카드 데이터 점검: 오류 {validation.errors.length}건 · 경고 {validation.warnings.length}건
+          </summary>
+          <ul>
+            {[...validation.errors, ...validation.warnings].map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <main>{deck ? <DeckViewer deck={deck} /> : <p>content/decks/ 에 덱이 없습니다.</p>}</main>
+    </div>
   )
 }

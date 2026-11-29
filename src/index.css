@@ -1,3 +1,14 @@
+:root {
+  --bg: #0b1020;
+  --surface: rgba(255, 255, 255, 0.05);
+  --surface-strong: #131a30;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #eef2ff;
+  --text-muted: rgba(226, 232, 240, 0.62);
+  --accent: #38bdf8;
+  --danger: #f87171;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -5,22 +16,62 @@
 }
 
 html {
-  font-size: clamp(16px, 0.8vw + 10px, 22px);
+  font-size: clamp(15px, 0.5vw + 12px, 18px);
 }
 
 body {
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  font-size: 1rem;
+  font-family: 'Pretendard', 'Malgun Gothic', 'Segoe UI', system-ui, sans-serif;
   min-height: 100vh;
-  background: linear-gradient(145deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  color: #eee;
+  background: radial-gradient(ellipse at top, #16213e 0%, var(--bg) 60%) fixed, var(--bg);
+  color: var(--text);
   overflow-x: hidden;
 }
 
-#root {
-  min-height: 100vh;
+.app-bar {
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 2rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.app-title {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.app-bar select {
+  background: var(--surface-strong);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+}
+
+main {
+  padding: 1.5rem 1rem 3rem;
+}
+
+.content-issues {
+  margin: 1rem auto 0;
+  max-width: 1200px;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  font-size: 0.85rem;
+}
+
+.content-issues.has-errors {
+  background: rgba(248, 113, 113, 0.1);
+  border-color: var(--danger);
+}
+
+.content-issues ul {
+  margin-top: 0.4rem;
+  padding-left: 1.2rem;
+  line-height: 1.6;
 }
