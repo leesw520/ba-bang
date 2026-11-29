@@ -7,7 +7,7 @@
  *   target     : 대상 플레이어 번호
  *   targetCard : 대상의 앞에 놓인 카드 사본 id, 또는 'hand' (손패에서 무작위)
  */
-import { random } from '../rng.js'
+import { randomInt } from '../rng.js'
 import {
   alivePlayers,
   cardLabel,
@@ -52,7 +52,7 @@ function checkTargetCard(ctx, t, targetCard) {
 function takeTargetCard(ctx, t, targetCard) {
   const tp = ctx.s.players[t]
   if (targetCard === 'hand') {
-    const idx = Math.floor(random(ctx.s) * tp.hand.length)
+    const idx = randomInt(ctx.s, tp.hand.length)
     return { copyId: tp.hand.splice(idx, 1)[0], fromHand: true }
   }
   removeFromPlay(tp, targetCard)

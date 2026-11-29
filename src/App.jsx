@@ -3,6 +3,7 @@ import { decks as contentDecks, validation } from './content/index.js'
 import { useDeckSerials } from './ui/useDeckSerials.js'
 import DeckViewer from './ui/screens/DeckViewer/DeckViewer.jsx'
 import DiceRoll from './ui/components/Dice/DiceRoll.jsx'
+import { secureRollDie } from './ui/random.js'
 
 const SAVE_LABEL = {
   saving: '저장 중…',
@@ -18,7 +19,7 @@ export default function App() {
   const [diceFace, setDiceFace] = useState('random') // 시험용: 나올 눈 고정 (random = 무작위)
   const [diceCount, setDiceCount] = useState(1) // 시험용: 주사위 개수
   const rollTest = () => {
-    const face = () => (diceFace === 'random' ? 1 + Math.floor(Math.random() * 6) : Number(diceFace))
+    const face = () => (diceFace === 'random' ? secureRollDie() : Number(diceFace))
     setDice({ values: Array.from({ length: diceCount }, face), key: Date.now() })
   }
 
