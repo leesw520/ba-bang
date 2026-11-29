@@ -117,7 +117,10 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
             doubleClickFlips
           />
         </div>
-        <p className="viewer-hint">클릭: 돌아가기 · 더블클릭: 뒤집기 · ←/→: 이전·다음 일러스트</p>
+        <p className="viewer-hint">
+          클릭: 돌아가기 · 더블클릭: 뒤집기 · ←/→: 이전·다음 일러스트
+          {shown?.credit && ` · 출처: ${shown.credit}`}
+        </p>
       </div>
     )
   }
@@ -134,7 +137,10 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
           <button className="detail-art" onClick={() => setViewing(true)} title="3D로 보기" style={{ height: artH, width: Math.round((artH * 5) / 7) }}>
             {shown ? <img src={shown.url} alt={`${current.name} ${shown.art}`} draggable={false} /> : <span className="detail-noimg">이미지 없음</span>}
           </button>
-          <p className="detail-hint">클릭: 3D로 보기</p>
+          <p className="detail-hint">
+            클릭: 3D로 보기
+            {shown?.credit && <span className="art-credit"> · 출처: {shown.credit}</span>}
+          </p>
         </div>
 
         <div className="detail-info" style={{ height: artH + 30 }}>

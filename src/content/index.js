@@ -72,14 +72,14 @@ function artsOf(serial) {
  *   [{ serial, name, tags, allTags, arts: [{ art, url, source }], main }]
  *   name: 시리얼 정보의 이름, 없으면 카드 정의 이름 (예: "뱅!")
  *   tags: 시리얼 정보의 태그, allTags: 카드 정의 이름(카드군 태그) + tags
- *   arts: 이 카드의 일러스트 후보 (파일 이름 <시리얼>-<번호>, 예: P01-001-02)
+ *   arts: 이 카드의 일러스트 후보 (파일 이름 <시리얼>-<번호>, 예: P01-001-02). credit = 출처 (시리얼 정보의 credits)
  *   main: 대표 일러스트 이름 (시리얼 정보의 main, 없으면 첫 번째 일러스트)
  */
 export function serialsOf(card) {
   return [...(serialIdsByCode.get(card.code) ?? [])].sort().map((serial) => {
     const info = serialInfoBy.get(serial)
     const tags = info?.tags ?? []
-    const arts = artsOf(serial)
+    const arts = artsOf(serial).map((a) => ({ ...a, credit: info?.credits?.[a.art] ?? null }))
     const main = arts.some((a) => a.art === info?.main) ? info.main : arts[0]?.art ?? null
     return { serial, name: info?.name ?? card.name, tags, allTags: [card.name, ...tags.filter((x) => x !== card.name)], arts, main }
   })

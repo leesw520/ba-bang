@@ -185,6 +185,16 @@ export function validateContent({ cards, decks = [], hasSerials, serialExists, a
     infoSeen.add(info.serial)
     if (info.tags !== undefined && !(Array.isArray(info.tags) && info.tags.every(isText))) err(`${at}: tags는 문자열 배열이어야 합니다`)
     if (info.name !== undefined && !isText(info.name)) err(`${at}: name은 비어 있지 않은 문자열이어야 합니다`)
+    if (info.credits !== undefined) {
+      if (!info.credits || typeof info.credits !== 'object' || Array.isArray(info.credits)) err(`${at}: credits는 { "일러스트": "출처" } 형태여야 합니다`)
+      else
+        for (const [art, credit] of Object.entries(info.credits)) {
+          const am = ART_RE.exec(art)
+          if (!am || am[1] !== info.serial) err(`${at}: credits의 "${art}"는 이 시리얼의 일러스트 이름이어야 합니다`)
+          else if (artExists && !artExists(art)) warnings.push(`${at}: 출처를 적은 일러스트 ${art} 이미지가 없습니다`)
+          if (!isText(credit)) err(`${at}: credits["${art}"] 출처가 비어 있습니다`)
+        }
+    }
     if (info.main !== undefined) {
       const am = ART_RE.exec(info.main ?? '')
       if (!am || am[1] !== info.serial) err(`${at}: main은 이 시리얼의 일러스트 이름이어야 합니다 (예: ${info.serial}-01)`)

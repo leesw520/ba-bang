@@ -887,3 +887,7 @@
 .art-row .serial-pos {
   min-width: auto;
 }
+
+.art-credit {
+  color: var(--text);
+}

@@ -147,6 +147,9 @@ describe('validateContent', () => {
     expect(run({ serialInfos: [{ serial: 'P01-001', tags: 'x' }] })).toMatch(/tags는/)
     expect(run({ serialInfos: [{ serial: 'P01-001', name: '' }] })).toMatch(/name은/)
     expect(run({ serialInfos: [{ serial: 'P01-001', main: 'P01-002-01' }] })).toMatch(/main은/)
+    expect(run({ serialInfos: [{ serial: 'P01-001', credits: { 'P01-001-01': '@someone' } }] })).toBe('')
+    expect(run({ serialInfos: [{ serial: 'P01-001', credits: { 'P02-001-01': '@someone' } }] })).toMatch(/credits의/)
+    expect(run({ serialInfos: [{ serial: 'P01-001', credits: { 'P01-001-01': '' } }] })).toMatch(/출처가 비어/)
   })
 
   it('카드 코드가 없는 이미지 파일을 경고한다', () => {

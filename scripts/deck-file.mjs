@@ -53,10 +53,14 @@ export function findDeckFile(decksDir, deckId) {
 
 /** 시리얼 정보 파일: 한 줄에 시리얼 하나 */
 export function formatSerials(list) {
-  const order = ['serial', 'name', 'tags', 'main']
+  const order = ['serial', 'name', 'tags', 'main', 'credits']
   const line = (o) => {
     const keys = [...order.filter((k) => o[k] !== undefined), ...Object.keys(o).filter((k) => !order.includes(k))]
-    return `  { ${keys.map((k) => `${j(k)}: ${j(o[k]).replace(/","/g, '", "')}`).join(', ')} }`
+    const val = (v) =>
+      v && typeof v === 'object' && !Array.isArray(v)
+        ? `{ ${Object.entries(v).map(([a, b]) => `${j(a)}: ${j(b)}`).join(', ')} }`
+        : j(v).replace(/","/g, '", "')
+    return `  { ${keys.map((k) => `${j(k)}: ${val(o[k])}`).join(', ')} }`
   }
   return `[\n${list.map(line).join(',\n')}\n]\n`
 }
