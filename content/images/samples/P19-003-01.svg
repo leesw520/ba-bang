@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#1e40af"/>
+      <stop offset="1" stop-color="#060b1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="569" cy="655" r="277" fill="#93c5fd" fill-opacity="0.13"/>
+  <circle cx="197" cy="313" r="226" fill="#93c5fd" fill-opacity="0.20"/>
+  <circle cx="23" cy="396" r="139" fill="#93c5fd" fill-opacity="0.08"/>
+  <circle cx="129" cy="406" r="155" fill="#93c5fd" fill-opacity="0.19"/>
+  <circle cx="380" cy="545" r="135" fill="#93c5fd" fill-opacity="0.25"/>
+  <circle cx="14" cy="231" r="104" fill="#93c5fd" fill-opacity="0.21"/>
+  <circle cx="458" cy="24" r="267" fill="#93c5fd" fill-opacity="0.25"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="68" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">Schofield</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE P19-003-01</text>
+</svg>

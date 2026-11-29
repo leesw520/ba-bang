@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#1e40af"/>
+      <stop offset="1" stop-color="#060b1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="377" cy="245" r="178" fill="#93c5fd" fill-opacity="0.12"/>
+  <circle cx="125" cy="379" r="175" fill="#93c5fd" fill-opacity="0.10"/>
+  <circle cx="617" cy="283" r="146" fill="#93c5fd" fill-opacity="0.24"/>
+  <circle cx="592" cy="424" r="241" fill="#93c5fd" fill-opacity="0.18"/>
+  <circle cx="142" cy="167" r="116" fill="#93c5fd" fill-opacity="0.19"/>
+  <circle cx="589" cy="311" r="242" fill="#93c5fd" fill-opacity="0.16"/>
+  <circle cx="83" cy="58" r="180" fill="#93c5fd" fill-opacity="0.23"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="68" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">Volcanic</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE P18-002-02</text>
+</svg>

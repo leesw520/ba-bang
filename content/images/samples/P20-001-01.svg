@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#1e40af"/>
+      <stop offset="1" stop-color="#060b1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="225" cy="42" r="80" fill="#93c5fd" fill-opacity="0.20"/>
+  <circle cx="523" cy="203" r="109" fill="#93c5fd" fill-opacity="0.13"/>
+  <circle cx="72" cy="82" r="120" fill="#93c5fd" fill-opacity="0.09"/>
+  <circle cx="529" cy="455" r="229" fill="#93c5fd" fill-opacity="0.19"/>
+  <circle cx="544" cy="214" r="260" fill="#93c5fd" fill-opacity="0.12"/>
+  <circle cx="487" cy="258" r="177" fill="#93c5fd" fill-opacity="0.17"/>
+  <circle cx="235" cy="640" r="295" fill="#93c5fd" fill-opacity="0.25"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="68" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">Remington</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE P20-001-01</text>
+</svg>

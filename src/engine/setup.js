@@ -1,10 +1,10 @@
-/** 새 게임 만들기: 역할·캐릭터 배정, 체력만큼 카드 분배, 회장부터 시작 */
+/** 새 게임 만들기: 역할·캐릭터 배정, 체력만큼 카드 분배, 보안관부터 시작 */
 import { shuffleInPlace } from './rng.js'
 import { cardOf, drawTo, fail, log, nameOf } from './helpers.js'
 import { beginTurn } from './turn.js'
 
 /**
- * @param db { cardsById, printsBySerial }
+ * @param db { cardsById, copiesById }
  * @param opts { deck, playerCount, seed }
  */
 export function createGame(db, { deck, playerCount, seed = Date.now() }) {
@@ -31,22 +31,22 @@ export function createGame(db, { deck, playerCount, seed = Date.now() }) {
 
   // 역할: 인원 구성에 맞는 역할 카드를 골라 섞는다
   const pool = [...deck.roles]
-  const roleSerials = kinds.map((kind) => {
-    const idx = pool.findIndex((serial) => cardOf(db, serial)?.roleKind === kind)
+  const roleCopies = kinds.map((kind) => {
+    const idx = pool.findIndex((copyId) => cardOf(db, copyId)?.roleKind === kind)
     if (idx < 0) fail(`역할 카드가 부족합니다: ${kind}`)
     return pool.splice(idx, 1)[0]
   })
-  shuffleInPlace(s, roleSerials)
+  shuffleInPlace(s, roleCopies)
 
   // 캐릭터: 섞어서 1장씩
   const characters = shuffleInPlace(s, [...deck.characters]).slice(0, n)
 
-  s.players = roleSerials.map((roleSerial, index) => {
-    const role = cardOf(db, roleSerial).roleKind
+  s.players = roleCopies.map((roleCopy, index) => {
+    const role = cardOf(db, roleCopy).roleKind
     const maxHp = cardOf(db, characters[index]).hp + (role === 'leader' ? 1 : 0)
     return {
       index,
-      roleCard: roleSerial,
+      roleCard: roleCopy,
       role,
       roleRevealed: role === 'leader',
       character: characters[index],
@@ -62,7 +62,7 @@ export function createGame(db, { deck, playerCount, seed = Date.now() }) {
   for (const p of s.players) drawTo(ctx, p.index, p.hp)
 
   const leader = s.players.find((p) => p.role === 'leader').index
-  log(ctx, `게임 시작 — ${n}명, 시드 ${s.seed}. 회장은 ${nameOf(ctx, leader)}입니다.`, { t: 'setup' })
+  log(ctx, `게임 시작 — ${n}명, 시드 ${s.seed}. 보안관은 ${nameOf(ctx, leader)}입니다.`, { t: 'setup' })
   beginTurn(ctx, leader)
   return s
 }

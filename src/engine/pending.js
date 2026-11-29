@@ -5,7 +5,7 @@
  * - duel   : current 가 사격 카드를 내면 상대에게 차례가 넘어가고, 못 내면 체력 −1
  * - store  : order[0] 이 펼친 카드 중 1장을 가져감
  *
- * action = { type: 'RESPOND', player, serial } — serial 이 null 이면 "내지 않음"
+ * action = { type: 'RESPOND', player, copyId } — copyId 이 null 이면 "내지 않음"
  */
 import { damage } from './damage.js'
 import { cardLabel, cardOf, fail, isDodgeCard, isShotCard, log, nameOf, nextAlive, removeFromHand } from './helpers.js'
@@ -21,14 +21,14 @@ export function responderOf(item) {
 const matches = (item, card) => (item.need === 'dodge' ? isDodgeCard(card) : isShotCard(card))
 
 const HANDLERS = {
-  attack(ctx, i, item, serial) {
-    if (serial) {
-      const card = cardOf(ctx.db, serial)
-      if (!matches(item, card)) fail(item.need === 'dodge' ? '엄폐 카드로만 막을 수 있습니다.' : '사격 카드를 버려야 막을 수 있습니다.')
-      removeFromHand(ctx.s.players[i], serial)
-      ctx.s.discard.push(serial)
+  attack(ctx, i, item, copyId) {
+    if (copyId) {
+      const card = cardOf(ctx.db, copyId)
+      if (!matches(item, card)) fail(item.need === 'dodge' ? '빗나감!으로만 피할 수 있습니다.' : '뱅!을 버려야 막을 수 있습니다.')
+      removeFromHand(ctx.s.players[i], copyId)
+      ctx.s.discard.push(copyId)
       item.remaining -= 1
-      log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, serial)}(으)로 ${item.label}을(를) 막습니다.`, { t: 'respond', player: i, serial })
+      log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}(으)로 ${item.label}을(를) 막습니다.`, { t: 'respond', player: i, copyId })
       if (item.remaining <= 0) ctx.s.pending.pop()
       return
     }
@@ -37,15 +37,15 @@ const HANDLERS = {
     damage(ctx, i, 1, item.source)
   },
 
-  duel(ctx, i, item, serial) {
+  duel(ctx, i, item, copyId) {
     const other = i === item.challenger ? item.target : item.challenger
-    if (serial) {
-      const card = cardOf(ctx.db, serial)
-      if (!isShotCard(card)) fail('결투에서는 사격 카드만 낼 수 있습니다.')
-      removeFromHand(ctx.s.players[i], serial)
-      ctx.s.discard.push(serial)
+    if (copyId) {
+      const card = cardOf(ctx.db, copyId)
+      if (!isShotCard(card)) fail('결투에서는 뱅!만 낼 수 있습니다.')
+      removeFromHand(ctx.s.players[i], copyId)
+      ctx.s.discard.push(copyId)
       item.current = other
-      log(ctx, `${nameOf(ctx, i)} 결투: ${cardLabel(ctx, serial)}을(를) 냅니다.`, { t: 'respond', player: i, serial })
+      log(ctx, `${nameOf(ctx, i)} 결투: ${cardLabel(ctx, copyId)}을(를) 냅니다.`, { t: 'respond', player: i, copyId })
       return
     }
     ctx.s.pending.pop()
@@ -53,12 +53,12 @@ const HANDLERS = {
     damage(ctx, i, 1, other)
   },
 
-  store(ctx, i, item, serial) {
-    if (!serial || !item.revealed.includes(serial)) fail('펼쳐진 카드 중 1장을 고르세요.')
-    item.revealed.splice(item.revealed.indexOf(serial), 1)
+  store(ctx, i, item, copyId) {
+    if (!copyId || !item.revealed.includes(copyId)) fail('펼쳐진 카드 중 1장을 고르세요.')
+    item.revealed.splice(item.revealed.indexOf(copyId), 1)
     item.order.shift()
-    ctx.s.players[i].hand.push(serial)
-    log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, serial)}을(를) 가져갑니다.`, { t: 'store_pick', player: i, serial })
+    ctx.s.players[i].hand.push(copyId)
+    log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}을(를) 가져갑니다.`, { t: 'store_pick', player: i, copyId })
     if (item.revealed.length === 0) ctx.s.pending.pop()
   },
 }
@@ -67,7 +67,7 @@ export function respond(ctx, i, action) {
   const item = ctx.s.pending.at(-1)
   if (!item) fail('지금은 대응할 상황이 아닙니다.')
   if (responderOf(item) !== i) fail('지금 대응할 차례가 아닙니다.')
-  HANDLERS[item.type](ctx, i, item, action.serial ?? null)
+  HANDLERS[item.type](ctx, i, item, action.copyId ?? null)
 }
 
 /** 대응할 수 있는 카드가 손에 있는지 */

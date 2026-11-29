@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#6b21a8"/>
+      <stop offset="1" stop-color="#12061c"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="396" cy="543" r="91" fill="#d8b4fe" fill-opacity="0.09"/>
+  <circle cx="19" cy="273" r="217" fill="#d8b4fe" fill-opacity="0.25"/>
+  <circle cx="399" cy="114" r="106" fill="#d8b4fe" fill-opacity="0.11"/>
+  <circle cx="527" cy="489" r="147" fill="#d8b4fe" fill-opacity="0.09"/>
+  <circle cx="474" cy="488" r="135" fill="#d8b4fe" fill-opacity="0.21"/>
+  <circle cx="155" cy="350" r="106" fill="#d8b4fe" fill-opacity="0.22"/>
+  <circle cx="107" cy="72" r="279" fill="#d8b4fe" fill-opacity="0.19"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="68" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">Outlaw</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE R03-003-02</text>
+</svg>

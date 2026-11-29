@@ -1,8 +1,16 @@
 import { useState } from 'react'
-import { decks, validation } from './content/index.js'
+import { decks as contentDecks, validation } from './content/index.js'
+import { useDeckSerials } from './ui/useDeckSerials.js'
 import DeckViewer from './ui/screens/DeckViewer/DeckViewer.jsx'
 
+const SAVE_LABEL = {
+  saving: '저장 중…',
+  saved: '파일에 저장됨',
+  local: '이 화면에서만 바뀜 (저장은 npm run dev 에서)',
+}
+
 export default function App() {
+  const { decks, toggleSerial, mains, setMain, status, error } = useDeckSerials(contentDecks)
   const [deckId, setDeckId] = useState(decks[0]?.id)
   const deck = decks.find((d) => d.id === deckId)
 
@@ -19,6 +27,9 @@ export default function App() {
             ))}
           </select>
         )}
+        {status !== 'idle' && (
+          <span className={`save-status save-${status}`}>{status === 'error' ? `저장 실패: ${error}` : SAVE_LABEL[status]}</span>
+        )}
       </header>
 
       {(validation.errors.length > 0 || validation.warnings.length > 0) && (
@@ -34,7 +45,13 @@ export default function App() {
         </details>
       )}
 
-      <main>{deck ? <DeckViewer deck={deck} /> : <p>content/decks/ 에 덱이 없습니다.</p>}</main>
+      <main>
+        {deck ? (
+          <DeckViewer deck={deck} onToggleSerial={(cardId, serial) => toggleSerial(deck.id, cardId, serial)} mains={mains} onSetMain={setMain} />
+        ) : (
+          <p>content/decks/ 에 덱이 없습니다.</p>
+        )}
+      </main>
     </div>
   )
 }

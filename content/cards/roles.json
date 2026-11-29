@@ -1,14 +1,29 @@
 [
-  { "id": "role-leader", "type": "role", "name": "회장", "roleKind": "leader", "ref": "Sheriff",
-    "text": "정체를 공개하고 시작합니다. 최대 체력 +1, 첫 턴을 가져갑니다.",
-    "goal": "모든 불량배와 배신자를 탈락시키세요." },
-  { "id": "role-guard", "type": "role", "name": "호위", "roleKind": "guard", "ref": "Deputy",
-    "text": "회장을 지키는 숨은 아군입니다.",
-    "goal": "회장을 지키며 모든 불량배와 배신자를 탈락시키세요." },
-  { "id": "role-outlaw", "type": "role", "name": "불량배", "roleKind": "outlaw", "ref": "Outlaw",
-    "text": "회장을 노리는 무리입니다. 불량배를 탈락시킨 플레이어는 카드 3장을 뽑습니다.",
-    "goal": "회장을 탈락시키세요." },
-  { "id": "role-renegade", "type": "role", "name": "배신자", "roleKind": "renegade", "ref": "Renegade",
-    "text": "모두를 속이고 홀로 살아남아야 합니다.",
-    "goal": "다른 모두를 탈락시키고 마지막까지 혼자 살아남으세요." }
+  { "id": "role-leader", "code": "R01", "type": "role", "name": "보안관", "roleKind": "leader", "ref": "Sheriff",
+    "text": "정체를 공개하고 시작합니다.",
+    "details": [
+      "최대 생명력이 1점 늘어납니다.",
+      "첫 턴을 가져갑니다.",
+      "부관을 제거하면 손패와 앞에 놓인 카드를 모두 버립니다."
+    ],
+    "goal": "무법자와 배신자를 모두 제거하세요." },
+  { "id": "role-guard", "code": "R02", "type": "role", "name": "부관", "roleKind": "guard", "ref": "Deputy",
+    "text": "정체를 숨긴 채 보안관을 돕습니다.",
+    "details": [
+      "보안관이 이기면 탈락했더라도 함께 이깁니다."
+    ],
+    "goal": "보안관을 지키고, 무법자와 배신자를 모두 제거하세요." },
+  { "id": "role-outlaw", "code": "R03", "type": "role", "name": "무법자", "roleKind": "outlaw", "ref": "Outlaw",
+    "text": "보안관을 노리는 무리입니다.",
+    "details": [
+      "무법자를 제거한 플레이어는 카드 3장을 뽑습니다.",
+      "보안관이 쓰러지면 탈락한 무법자도 함께 이깁니다."
+    ],
+    "goal": "보안관을 제거하세요." },
+  { "id": "role-renegade", "code": "R04", "type": "role", "name": "배신자", "roleKind": "renegade", "ref": "Renegade",
+    "text": "누구의 편도 아닙니다.",
+    "details": [
+      "보안관이 마지막에 배신자와 단둘이 남았다가 쓰러져야 배신자가 이깁니다."
+    ],
+    "goal": "다른 모두를 제거하고 마지막까지 혼자 살아남으세요." }
 ]

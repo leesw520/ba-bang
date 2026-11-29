@@ -1,18 +1,21 @@
 /** 엔진 테스트용 도우미: 실제 content/ 데이터로 엔진을 만들고, 상태를 원하는 장면으로 조작한다 */
-import { cardsById, printsBySerial, prints, decks } from '../../content/index.js'
+import { decks, gameSetupOf } from '../../content/index.js'
 import { createEngine } from '../index.js'
 
-export const db = { cardsById, printsBySerial }
+const setup = gameSetupOf(decks.find((d) => d.id === 'base-deck'))
+export const db = setup.db
+export const deck = setup.deck
 export const engine = createEngine(db)
-export const deck = decks.find((d) => d.id === 'base-deck')
+const { copiesById, cardsById } = db
+const copies = [...copiesById.values()]
 
-/** 카드 id 의 시리얼 목록 */
-export const serialsOf = (cardId) => prints.filter((p) => p.card === cardId).map((p) => p.serial)
-export const printOf = (serial) => printsBySerial.get(serial)
+/** 카드 id 의 사본 id 목록 */
+export const copiesOf = (cardId) => copies.filter((p) => p.card === cardId).map((p) => p.copyId)
+export const copyOf = (copyId) => copiesById.get(copyId)
 
-/** 조건에 맞는 플레이 카드 시리얼 하나 (판정용 카드 준비) */
-export function findSerial(pred) {
-  return deck.playCards.find((s) => pred(printsBySerial.get(s)))
+/** 조건에 맞는 플레이 카드 사본 id 하나 (판정용 카드 준비) */
+export function findCopy(pred) {
+  return deck.playCards.find((s) => pred(copiesById.get(s)))
 }
 
 export function newGame(playerCount = 4, seed = 1) {
@@ -20,10 +23,10 @@ export function newGame(playerCount = 4, seed = 1) {
 }
 
 /** 카드가 어디에 있든 떼어 낸다 */
-function detach(s, serial) {
+function detach(s, copyId) {
   const lists = [s.deck, s.discard, ...s.players.flatMap((p) => [p.hand, p.inPlay])]
   for (const list of lists) {
-    const idx = list.indexOf(serial)
+    const idx = list.indexOf(copyId)
     if (idx >= 0) {
       list.splice(idx, 1)
       return
@@ -33,9 +36,9 @@ function detach(s, serial) {
 
 /**
  * 장면 만들기. 상태를 복사한 뒤
- *   hands:   { 0: ['act-shot', ...] }       해당 카드 id 의 시리얼을 손패로 (기존 손패는 덱으로)
+ *   hands:   { 0: ['act-shot', ...] }       해당 카드 id 의 사본 id을 손패로 (기존 손패는 덱으로)
  *   inPlay:  { 1: ['eq-shield'] }           앞에 놓인 카드
- *   top:     [serial, ...]                  덱 맨 위에 올릴 카드 (첫 번째가 가장 먼저 뽑힘)
+ *   top:     [copyId, ...]                  덱 맨 위에 올릴 카드 (첫 번째가 가장 먼저 뽑힘)
  *   hp:      { 1: 1 }
  *   turn:    플레이어 번호 (사용 단계로 시작)
  *   roles:   { 0: 'leader', ... }
@@ -44,11 +47,11 @@ export function scene(state, { hands = {}, inPlay = {}, top = [], hp = {}, turn 
   const s = structuredClone(state)
   const used = new Set()
   const take = (cardId) => {
-    const serial = serialsOf(cardId).find((sr) => !used.has(sr))
-    if (!serial) throw new Error(`시리얼 부족: ${cardId}`)
-    used.add(serial)
-    detach(s, serial)
-    return serial
+    const copyId = copiesOf(cardId).find((sr) => !used.has(sr))
+    if (!copyId) throw new Error(`사본 id 부족: ${cardId}`)
+    used.add(copyId)
+    detach(s, copyId)
+    return copyId
   }
   for (const [i, ids] of Object.entries(hands)) {
     const p = s.players[i]
@@ -62,9 +65,9 @@ export function scene(state, { hands = {}, inPlay = {}, top = [], hp = {}, turn 
     p.inPlay = []
     for (const id of ids) p.inPlay.push(take(id))
   }
-  for (const serial of [...top].reverse()) {
-    detach(s, serial)
-    s.deck.push(serial)
+  for (const copyId of [...top].reverse()) {
+    detach(s, copyId)
+    s.deck.push(copyId)
   }
   for (const [i, v] of Object.entries(hp)) s.players[i].hp = v
   for (const [i, r] of Object.entries(roles)) {
@@ -77,9 +80,9 @@ export function scene(state, { hands = {}, inPlay = {}, top = [], hp = {}, turn 
   return s
 }
 
-export const handIds = (s, i) => s.players[i].hand.map((sr) => cardsById.get(printsBySerial.get(sr).card).id)
-export const inPlayIds = (s, i) => s.players[i].inPlay.map((sr) => cardsById.get(printsBySerial.get(sr).card).id)
-export const serialIn = (s, i, cardId) => s.players[i].hand.find((sr) => printsBySerial.get(sr).card === cardId)
+export const handIds = (s, i) => s.players[i].hand.map((sr) => cardsById.get(copiesById.get(sr).card).id)
+export const inPlayIds = (s, i) => s.players[i].inPlay.map((sr) => cardsById.get(copiesById.get(sr).card).id)
+export const copyIn = (s, i, cardId) => s.players[i].hand.find((sr) => copiesById.get(sr).card === cardId)
 
 /** 덱·버림·손패·앞·매점에 있는 모든 카드 */
 export function allCards(s) {

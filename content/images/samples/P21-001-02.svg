@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#1e40af"/>
+      <stop offset="1" stop-color="#060b1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="233" cy="501" r="159" fill="#93c5fd" fill-opacity="0.16"/>
+  <circle cx="546" cy="83" r="240" fill="#93c5fd" fill-opacity="0.18"/>
+  <circle cx="228" cy="124" r="299" fill="#93c5fd" fill-opacity="0.16"/>
+  <circle cx="112" cy="170" r="162" fill="#93c5fd" fill-opacity="0.23"/>
+  <circle cx="561" cy="30" r="203" fill="#93c5fd" fill-opacity="0.14"/>
+  <circle cx="525" cy="102" r="162" fill="#93c5fd" fill-opacity="0.21"/>
+  <circle cx="295" cy="257" r="141" fill="#93c5fd" fill-opacity="0.20"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="52" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">Rev. Carabine</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE P21-001-02</text>
+</svg>

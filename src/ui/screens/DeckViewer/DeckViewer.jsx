@@ -1,7 +1,7 @@
 import { useMemo, useState, useCallback } from 'react'
 import Card3D from '../../components/Card3D/Card3D.jsx'
-import { expandDeck, frontOf, backImageOf } from '../../../content/index.js'
-import { TYPE_LABEL, suitRankOf, isRedSuit } from '../../labels.js'
+import CardFace from '../../components/CardFace/CardFace.jsx'
+import { expandDeck, serialsOf, backImageOf, mainArtOf } from '../../../content/index.js'
 import CardDetail from './CardDetail.jsx'
 import './DeckViewer.css'
 
@@ -14,60 +14,80 @@ const TABS = [
   { key: 'role', label: '역할', group: 'extra' },
 ]
 
+/** 개별 카드 = 시리얼 1개당 1칸 (그림·이름이 다른 카드), 카드군 = 같은 효과의 카드 종류 1개당 1칸 */
 const VIEWS = [
-  { key: 'card', label: '카드별' },
-  { key: 'serial', label: '시리얼별' },
+  { key: 'serial', label: '개별 카드' },
+  { key: 'card', label: '카드군' },
 ]
 
-export default function DeckViewer({ deck }) {
+export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain }) {
   const [tab, setTab] = useState('all')
-  const [view, setView] = useState('card')
+  const [view, setView] = useState('serial')
+  const [tag, setTag] = useState(null) // 태그 필터 (null = 전체)
   const [openIndex, setOpenIndex] = useState(null)
 
   const { play, characters, roles } = useMemo(() => expandDeck(deck), [deck])
 
   const sectionOf = (key) => (key === 'character' ? characters : key === 'role' ? roles : play)
-  const filterType = (key) => (key === 'action' || key === 'equipment' ? (e) => e.card.type === key : () => true)
+  const filterType = (key) => (key === 'action' || key === 'equipment' ? (g) => g.card.type === key : () => true)
+
+  const hasTag = (s) => !tag || s.allTags.includes(tag)
+
+  /** 탭의 항목 목록. tag 가 있으면 그 태그가 붙은 개별 카드(시리얼)만 */
+  const entriesFor = (tabKey) => {
+    const groups = sectionOf(tabKey).groups.filter(filterType(tabKey))
+    return groups.flatMap((group) => {
+      const serials = serialsOf(group.card)
+      const matched = serials.filter(hasTag)
+      if (matched.length === 0) return []
+      if (view === 'card') return [{ key: group.card.id, group, serials, serial: matched[0] }]
+      return matched.map((s) => ({ key: s.serial, group, serials, serial: s }))
+    })
+  }
 
   /**
-   * 화면 항목: { key, card, print, prints }
-   * - 카드별: 같은 카드를 묶고, prints 는 그 카드의 모든 시리얼
-   * - 시리얼별: 실물 카드 1장씩, prints 는 상세 보기에서 다른 시리얼로 넘겨 볼 수 있게 같은 카드의 전체 시리얼
+   * 화면 항목: { key, group, serials, serial }
+   * - 개별 카드: 시리얼 1개당 1칸 (시리얼마다 이름·그림이 다를 수 있음)
+   * - 카드군: 카드 종류 1개당 1칸
+   * serials 는 상세 보기에서 이전/다음으로 넘겨 볼 같은 카드군의 전체 시리얼.
    */
-  const entries = useMemo(() => {
-    const section = sectionOf(tab)
-    const groups = section.groups.filter(filterType(tab))
-    if (view === 'card') return groups.map((g) => ({ key: g.card.id, card: g.card, print: g.prints[0], prints: g.prints }))
-    const printsOf = new Map(groups.map((g) => [g.card.id, g.prints]))
-    return section.items
-      .filter(filterType(tab))
-      .map(({ print, card }) => ({ key: print.serial, card, print, prints: printsOf.get(card.id) }))
-  }, [tab, view, play, characters, roles])
+  const entries = useMemo(() => entriesFor(tab), [tab, view, tag, play, characters, roles]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tabCount = (key) => entriesFor(key).length
 
-  const tabCount = (key) => {
-    const section = sectionOf(key)
-    return view === 'card' ? section.groups.filter(filterType(key)).length : section.items.filter(filterType(key)).length
-  }
+  /** 지금 탭에서 고를 수 있는 태그: 시리얼에 직접 단 태그(앞) + 카드군 이름(뒤) */
+  const tagOptions = useMemo(() => {
+    const custom = new Map()
+    const base = []
+    for (const g of sectionOf(tab).groups.filter(filterType(tab))) {
+      base.push(g.card.name)
+      for (const s of serialsOf(g.card)) for (const x of s.tags) custom.set(x, (custom.get(x) ?? 0) + 1)
+    }
+    return { custom: [...custom.entries()], base: [...new Set(base)].filter((b) => !custom.has(b)) }
+  }, [tab, play, characters, roles]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const totals = useMemo(() => {
     const t = { action: 0, equipment: 0 }
-    for (const { card } of play.items) t[card.type] += 1
+    for (const { card } of play.copies) t[card.type] += 1
     return t
   }, [play])
 
   const changeTab = (key) => {
     setTab(key)
+    setTag(null)
     setOpenIndex(null)
   }
   const changeView = (key) => {
     setView(key)
     setOpenIndex(null)
   }
+  const changeTag = (next) => {
+    setTag((cur) => (cur === next ? null : next))
+    setOpenIndex(null)
+  }
 
   const close = useCallback(() => setOpenIndex(null), [])
   const open = openIndex != null ? entries[openIndex] : null
   const { min, max } = deck.playerCount
-
   return (
     <div className="deck-viewer">
       <header className="deck-header">
@@ -78,7 +98,7 @@ export default function DeckViewer({ deck }) {
         <dl className="deck-summary">
           <div>
             <dt>플레이 카드</dt>
-            <dd>{play.items.length}장</dd>
+            <dd>{play.copies.length}장</dd>
           </div>
           <div>
             <dt>행동 / 장비</dt>
@@ -88,11 +108,11 @@ export default function DeckViewer({ deck }) {
           </div>
           <div>
             <dt>캐릭터</dt>
-            <dd>{characters.items.length}장</dd>
+            <dd>{characters.copies.length}장</dd>
           </div>
           <div>
             <dt>역할</dt>
-            <dd>{roles.items.length}장</dd>
+            <dd>{roles.copies.length}장</dd>
           </div>
           <div>
             <dt>인원</dt>
@@ -125,6 +145,23 @@ export default function DeckViewer({ deck }) {
         </div>
       </div>
 
+      <div className="tag-bar" role="group" aria-label="태그로 거르기">
+        <span className="tag-bar-label">태그</span>
+        <button className={`tag-chip ${tag === null ? 'active' : ''}`} onClick={() => changeTag(null)}>
+          전체
+        </button>
+        {tagOptions.custom.map(([x, n]) => (
+          <button key={x} className={`tag-chip custom ${tag === x ? 'active' : ''}`} onClick={() => changeTag(x)}>
+            #{x} <span className="tag-chip-count">{n}</span>
+          </button>
+        ))}
+        {tagOptions.base.map((x) => (
+          <button key={x} className={`tag-chip base ${tag === x ? 'active' : ''}`} onClick={() => changeTag(x)}>
+            #{x}
+          </button>
+        ))}
+      </div>
+
       {tab === 'character' && <p className="deck-note">캐릭터 카드는 뽑을 더미에 넣지 않고, 게임 시작 시 플레이어마다 1장씩 배정합니다.</p>}
       {tab === 'role' && (
         <p className="deck-note">
@@ -139,17 +176,27 @@ export default function DeckViewer({ deck }) {
       <ul className="card-grid">
         {entries.map((e, i) => (
           <li key={e.key}>
-            <button className="card-tile" onClick={() => setOpenIndex(i)} aria-label={`${e.card.name} 상세 보기`}>
-              <Card3D preview previewScale={1} previewMaxEdge={190} frontImage={frontOf(e.print).url} backImage={backImageOf(e.card)} />
-              {view === 'card' && e.prints.length > 1 && <span className="count-badge">×{e.prints.length}</span>}
-              <span className="tile-name">{e.card.name}</span>
+            <button className="card-tile" onClick={() => setOpenIndex(i)} aria-label={`${view === 'serial' ? e.serial.name : e.group.card.name} 상세 보기`}>
+              <Card3D
+                preview
+                previewScale={1}
+                previewMaxEdge={190}
+                frontImage={e.serial ? mainArtOf(e.serial, mains)?.url : undefined}
+                backImage={backImageOf(e.group.card)}
+                overlay={<CardFace card={e.group.card} name={view === 'serial' ? e.serial?.name : undefined} compact />}
+              />
+              {view === 'card' && e.group.copies.length > 1 && <span className="count-badge">×{e.group.copies.length}</span>}
+              {view === 'serial' && e.group.selected.includes(e.serial.serial) && <span className="pick-badge" title="덱에 넣음">✓</span>}
+              <span className="tile-name">{view === 'serial' ? e.serial.name : e.group.card.name}</span>
               {view === 'serial' ? (
                 <span className="tile-serial">
-                  {e.print.serial}
-                  {e.print.suit && <b className={`suit ${isRedSuit(e.print.suit) ? 'red' : ''}`}>{suitRankOf(e.print)}</b>}
+                  {e.serial.serial}
+                  {e.serial.name !== e.group.card.name && <span className="tile-base">#{e.group.card.name}</span>}
                 </span>
               ) : (
-                <span className={`type-chip type-${e.card.type}`}>{TYPE_LABEL[e.card.type]}</span>
+                <span className={`pick-count ${pickState(e.group)}`} title="선택한 시리얼 / 덱에 필요한 장수">
+                  선택 {Math.min(e.group.selected.length, 999)}/{e.group.copies.length}
+                </span>
               )}
             </button>
           </li>
@@ -158,14 +205,27 @@ export default function DeckViewer({ deck }) {
 
       {open && (
         <CardDetail
-          card={open.card}
-          prints={open.prints}
-          initialSerial={open.print.serial}
+          key={open.group.card.id}
+          group={open.group}
+          serials={open.serials}
+          onToggleSerial={onToggleSerial}
+          mains={mains}
+          onSetMain={onSetMain}
+          initialSerial={open.serial?.serial}
           onClose={close}
-          onPrev={openIndex > 0 ? () => setOpenIndex(openIndex - 1) : undefined}
-          onNext={openIndex < entries.length - 1 ? () => setOpenIndex(openIndex + 1) : undefined}
+          onPrevCard={openIndex > 0 ? () => setOpenIndex(openIndex - 1) : undefined}
+          onNextCard={openIndex < entries.length - 1 ? () => setOpenIndex(openIndex + 1) : undefined}
         />
       )}
     </div>
   )
+}
+
+/** 선택 진행 상태: none(0장) / partial(모자람) / done(딱 맞음) / over(넘침) */
+function pickState(group) {
+  const n = group.selected.length
+  const need = group.copies.length
+  if (n === 0) return 'none'
+  if (n < need) return 'partial'
+  return n === need ? 'done' : 'over'
 }

@@ -3,9 +3,9 @@
  * 효과 종류(kind)마다 validate(사용 가능 여부 검사, 상태 변경 없음) + resolve(실행) 를 둔다.
  * 새 효과를 추가할 때는 EFFECTS 에 항목을 추가하면 된다.
  *
- * action = { type: 'PLAY', player, serial, target?, targetCard? }
+ * action = { type: 'PLAY', player, copyId, target?, targetCard? }
  *   target     : 대상 플레이어 번호
- *   targetCard : 대상의 앞에 놓인 카드 시리얼, 또는 'hand' (손패에서 무작위)
+ *   targetCard : 대상의 앞에 놓인 카드 사본 id, 또는 'hand' (손패에서 무작위)
  */
 import { random } from '../rng.js'
 import {
@@ -53,10 +53,10 @@ function takeTargetCard(ctx, t, targetCard) {
   const tp = ctx.s.players[t]
   if (targetCard === 'hand') {
     const idx = Math.floor(random(ctx.s) * tp.hand.length)
-    return { serial: tp.hand.splice(idx, 1)[0], fromHand: true }
+    return { copyId: tp.hand.splice(idx, 1)[0], fromHand: true }
   }
   removeFromPlay(tp, targetCard)
-  return { serial: targetCard, fromHand: false }
+  return { copyId: targetCard, fromHand: false }
 }
 
 // ── 공격 ──
@@ -92,7 +92,7 @@ const EFFECTS = {
       const r = rangeOf(ctx, i)
       if (d > r) fail(`사거리가 닿지 않습니다 (거리 ${d}, 사거리 ${r}).`)
       if (e.countsAsShot && ctx.s.turn.shotsUsed >= 1 && !hasUnlimitedShots(ctx, i))
-        fail('사격은 한 턴에 1번만 쓸 수 있습니다.')
+        fail('뱅!은 한 턴에 1장만 쓸 수 있습니다.')
     },
     resolve(ctx, i, e, action, card) {
       if (e.countsAsShot) ctx.s.turn.shotsUsed += 1
@@ -121,7 +121,7 @@ const EFFECTS = {
         fail(`살아 있는 플레이어가 ${e.noEffectAtPlayers}명이면 효과가 없습니다.`)
       if (e.target === 'self') {
         const p = ctx.s.players[i]
-        if (p.hp >= p.maxHp) fail('체력이 이미 가득 찼습니다.')
+        if (p.hp >= p.maxHp) fail('생명력이 이미 가득 찼습니다.')
       }
     },
     resolve(ctx, i, e) {
@@ -130,7 +130,7 @@ const EFFECTS = {
         const p = ctx.s.players[t]
         const before = p.hp
         p.hp = Math.min(p.maxHp, p.hp + e.amount)
-        if (p.hp > before) log(ctx, `${nameOf(ctx, t)} 체력 +${p.hp - before} (${p.hp}/${p.maxHp})`, { t: 'heal', player: t })
+        if (p.hp > before) log(ctx, `${nameOf(ctx, t)} 생명력 +${p.hp - before} (${p.hp}/${p.maxHp})`, { t: 'heal', player: t })
       }
     },
   },
@@ -151,9 +151,9 @@ const EFFECTS = {
       checkTargetCard(ctx, t, action.targetCard)
     },
     resolve(ctx, i, e, action) {
-      const { serial, fromHand } = takeTargetCard(ctx, action.target, action.targetCard)
-      ctx.s.players[i].hand.push(serial)
-      log(ctx, `${nameOf(ctx, i)} ${nameOf(ctx, action.target)}의 ${fromHand ? '손패 1장' : cardLabel(ctx, serial)}을(를) 가져옵니다.`, {
+      const { copyId, fromHand } = takeTargetCard(ctx, action.target, action.targetCard)
+      ctx.s.players[i].hand.push(copyId)
+      log(ctx, `${nameOf(ctx, i)} ${nameOf(ctx, action.target)}의 ${fromHand ? '손패 1장' : cardLabel(ctx, copyId)}을(를) 가져옵니다.`, {
         t: 'steal',
         player: i,
         target: action.target,
@@ -167,13 +167,13 @@ const EFFECTS = {
       checkTargetCard(ctx, t, action.targetCard)
     },
     resolve(ctx, i, e, action) {
-      const { serial } = takeTargetCard(ctx, action.target, action.targetCard)
-      ctx.s.discard.push(serial)
-      log(ctx, `${nameOf(ctx, action.target)}의 ${cardLabel(ctx, serial)}이(가) 버려집니다.`, {
+      const { copyId } = takeTargetCard(ctx, action.target, action.targetCard)
+      ctx.s.discard.push(copyId)
+      log(ctx, `${nameOf(ctx, action.target)}의 ${cardLabel(ctx, copyId)}이(가) 버려집니다.`, {
         t: 'force_discard',
         player: i,
         target: action.target,
-        serial,
+        copyId,
       })
     },
   },
@@ -193,8 +193,8 @@ const EFFECTS = {
       const order = [i, ...othersInOrder(ctx.s, i)]
       const revealed = []
       for (let k = 0; k < order.length; k++) {
-        const serial = drawCard(ctx)
-        if (serial) revealed.push(serial)
+        const copyId = drawCard(ctx)
+        if (copyId) revealed.push(copyId)
       }
       log(ctx, `${card.name}: ${revealed.map((sr) => cardLabel(ctx, sr)).join(', ')} 를 펼칩니다.`, { t: 'store', revealed })
       if (revealed.length) ctx.s.pending.push({ type: 'store', order: order.slice(0, revealed.length), revealed, label: card.name })
@@ -205,7 +205,7 @@ const EFFECTS = {
 export const EFFECT_HANDLERS = EFFECTS
 
 // ── 장비 ──
-function playEquipment(ctx, i, serial, card, action) {
+function playEquipment(ctx, i, copyId, card, action) {
   const s = ctx.s
   const p = s.players[i]
   const eq = card.equip
@@ -215,44 +215,44 @@ function playEquipment(ctx, i, serial, card, action) {
     const tp = s.players[t]
     if (eq.notOnRoles?.includes(tp.role) && tp.roleRevealed) fail(`${card.name}은(는) 그 플레이어에게 놓을 수 없습니다.`)
     if (tp.inPlay.some((sr) => cardOf(ctx.db, sr).id === card.id)) fail(`대상 앞에 이미 ${card.name}이(가) 있습니다.`)
-    removeFromHand(p, serial)
-    tp.inPlay.push(serial)
-    log(ctx, `${nameOf(ctx, i)} ${nameOf(ctx, t)} 앞에 ${cardLabel(ctx, serial)}을(를) 놓습니다.`, { t: 'place', player: i, target: t, serial })
+    removeFromHand(p, copyId)
+    tp.inPlay.push(copyId)
+    log(ctx, `${nameOf(ctx, i)} ${nameOf(ctx, t)} 앞에 ${cardLabel(ctx, copyId)}을(를) 놓습니다.`, { t: 'place', player: i, target: t, copyId })
     return
   }
 
   if (eq.slot === 'weapon') {
     const old = weaponOf(ctx, i)
-    removeFromHand(p, serial)
+    removeFromHand(p, copyId)
     if (old) {
       removeFromPlay(p, old)
       s.discard.push(old)
     }
-    p.inPlay.push(serial)
-    log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, serial)}을(를) 장착합니다${old ? ` (${cardOf(ctx.db, old).name} 교체)` : ''}.`, {
+    p.inPlay.push(copyId)
+    log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}을(를) 장착합니다${old ? ` (${cardOf(ctx.db, old).name} 교체)` : ''}.`, {
       t: 'equip',
       player: i,
-      serial,
+      copyId,
     })
     return
   }
 
   // gear, 또는 자기 앞에 놓는 status (시한폭탄)
   if (p.inPlay.some((sr) => cardOf(ctx.db, sr).id === card.id)) fail(`이미 ${card.name}을(를) 가지고 있습니다.`)
-  removeFromHand(p, serial)
-  p.inPlay.push(serial)
-  log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, serial)}을(를) 앞에 놓습니다.`, { t: 'equip', player: i, serial })
+  removeFromHand(p, copyId)
+  p.inPlay.push(copyId)
+  log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}을(를) 앞에 놓습니다.`, { t: 'equip', player: i, copyId })
 }
 
 /** 손패의 카드 1장을 사용한다 */
 export function playCard(ctx, i, action) {
   const s = ctx.s
   const p = s.players[i]
-  const { serial } = action
-  if (!p.hand.includes(serial)) fail('손패에 없는 카드입니다.')
-  const card = cardOf(ctx.db, serial)
+  const { copyId } = action
+  if (!p.hand.includes(copyId)) fail('손패에 없는 카드입니다.')
+  const card = cardOf(ctx.db, copyId)
 
-  if (card.type === 'equipment') return playEquipment(ctx, i, serial, card, action)
+  if (card.type === 'equipment') return playEquipment(ctx, i, copyId, card, action)
   if (card.type !== 'action') fail('사용할 수 없는 카드입니다.')
 
   for (const e of card.effects) {
@@ -261,9 +261,9 @@ export function playCard(ctx, i, action) {
     h.validate(ctx, i, e, action, card)
   }
 
-  removeFromHand(p, serial)
-  s.discard.push(serial)
+  removeFromHand(p, copyId)
+  s.discard.push(copyId)
   const target = Number.isInteger(action.target) ? ` → ${nameOf(ctx, action.target)}` : ''
-  log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, serial)} 사용${target}`, { t: 'play', player: i, serial, target: action.target })
+  log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)} 사용${target}`, { t: 'play', player: i, copyId, target: action.target })
   for (const e of card.effects) EFFECTS[e.kind].resolve(ctx, i, e, action, card)
 }

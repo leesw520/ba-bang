@@ -1,4 +1,4 @@
-/** 카드 정의·실물 카드(시리얼)·덱 데이터 형식 검사. 순수 함수. 규칙은 docs/CARD_SCHEMA.md 참고. */
+/** 카드 정의·덱 데이터 형식 검사. 순수 함수. 규칙은 docs/CARD_SCHEMA.md 참고. */
 
 export const CARD_TYPES = ['character', 'role', 'action', 'equipment']
 export const ROLE_KINDS = ['leader', 'guard', 'outlaw', 'renegade']
@@ -11,7 +11,12 @@ export const MIN_PLAYERS = 4
 export const MAX_PLAYERS = 7
 
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const SERIAL_RE = /^[A-Z0-9]+-[A-Z0-9]+$/
+/** 카드 코드: 영문 대문자 1자 + 숫자 2자리 (P01, C01, R01 …) */
+export const CODE_RE = /^[A-Z][0-9]{2}$/
+/** 시리얼 = 이미지 후보: <카드 코드>-<숫자 3자리> (P01-001). 1번 그룹 = 카드 코드 */
+export const SERIAL_RE = /^([A-Z][0-9]{2})-([0-9]{3})$/
+/** 일러스트 = 시리얼의 그림 후보: <시리얼>-<숫자 2~3자리> (P01-001-01). 1번 그룹 = 카드 코드, 2번 그룹 = 시리얼 */
+export const ART_RE = /^(([A-Z][0-9]{2})-[0-9]{3})-([0-9]{2,3})$/
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
 const isText = (v) => typeof v === 'string' && v.trim().length > 0
 const PLAY_TYPES = ['action', 'equipment']
@@ -29,9 +34,12 @@ function validateCard(card, err) {
   const at = `카드 ${card?.id ?? '(id 없음)'}`
   if (!card || typeof card !== 'object') return err(`${at}: 객체가 아닙니다`)
   if (!ID_RE.test(card.id ?? '')) err(`${at}: id는 영문 소문자·숫자·하이픈만 쓸 수 있습니다`)
+  if (!CODE_RE.test(card.code ?? '')) err(`${at}: code는 영문 대문자 1자 + 숫자 2자리 (예: P01)`)
   if (!CARD_TYPES.includes(card.type)) err(`${at}: 알 수 없는 type "${card.type}"`)
   if (!isText(card.name)) err(`${at}: name이 비어 있습니다`)
   if (typeof card.text !== 'string') err(`${at}: text가 없습니다`)
+  if (card.details !== undefined && !(Array.isArray(card.details) && card.details.every(isText)))
+    err(`${at}: details는 문장 문자열 배열이어야 합니다`)
 
   switch (card.type) {
     case 'character':
@@ -58,18 +66,7 @@ function validateCard(card, err) {
   }
 }
 
-function validatePrint(print, cardsById, err) {
-  const at = `시리얼 ${print?.serial ?? '(없음)'}`
-  if (!SERIAL_RE.test(print?.serial ?? '')) err(`${at}: serial은 영문 대문자·숫자와 하이픈 1개 (예: BS-P001)`)
-  const card = cardsById.get(print?.card)
-  if (!card) return err(`${at}: 없는 카드 "${print?.card}"`)
-  if (PLAY_TYPES.includes(card.type)) {
-    if (!SUITS.includes(print.suit)) err(`${at}: 플레이 카드는 suit(${SUITS.join('/')})가 필요합니다`)
-    if (!RANKS.includes(print.rank)) err(`${at}: 플레이 카드는 rank(A,2~10,J,Q,K)가 필요합니다`)
-  }
-}
-
-function validateDeck(deck, printsBySerial, cardsById, err) {
+function validateDeck(deck, cardsById, err, warn, serialExists) {
   const at = `덱 ${deck?.id ?? '(id 없음)'}`
   if (!ID_RE.test(deck?.id ?? '')) err(`${at}: id 형식이 잘못되었습니다`)
   if (!isText(deck?.name)) err(`${at}: name이 비어 있습니다`)
@@ -78,22 +75,50 @@ function validateDeck(deck, printsBySerial, cardsById, err) {
   if (!pc || !isInt(pc.min, MIN_PLAYERS, MAX_PLAYERS) || !isInt(pc.max, pc.min, MAX_PLAYERS))
     err(`${at}: playerCount는 ${MIN_PLAYERS}~${MAX_PLAYERS} 범위의 {min, max}여야 합니다`)
 
-  const used = new Set()
+  /** 구역 하나 검사 → [카드, 장수] 목록 */
+  const usedSerials = new Set()
   const section = (key, allowed) => {
     const list = Array.isArray(deck?.[key]) ? deck[key] : []
     if (list.length === 0) err(`${at}: ${key}가 비어 있습니다`)
+    const seen = new Set()
     const result = []
-    for (const serial of list) {
-      if (used.has(serial)) err(`${at}: 시리얼 "${serial}"이 두 번 들어 있습니다`)
-      used.add(serial)
-      const print = printsBySerial.get(serial)
-      if (!print) {
-        err(`${at}: 없는 시리얼 "${serial}"`)
+    for (const entry of list) {
+      const card = cardsById.get(entry?.card)
+      if (!card) {
+        err(`${at}: ${key}에 없는 카드 "${entry?.card}"`)
         continue
       }
-      const card = cardsById.get(print.card)
-      if (card && !allowed.includes(card.type)) err(`${at}: ${key}에 ${card.type} 카드 "${serial}"는 넣을 수 없습니다`)
-      if (card) result.push(card)
+      if (seen.has(card.id)) err(`${at}: ${key}에 "${card.id}"가 두 번 들어 있습니다 (한 줄에 모아 주세요)`)
+      seen.add(card.id)
+      if (!allowed.includes(card.type)) err(`${at}: ${key}에 ${card.type} 카드 "${card.id}"는 넣을 수 없습니다`)
+      let n = 0
+      if (PLAY_TYPES.includes(card.type)) {
+        if (!Array.isArray(entry.copies) || entry.copies.length === 0) err(`${at}: 플레이 카드 "${card.id}"는 copies(무늬·숫자 목록)가 필요합니다`)
+        else
+          entry.copies.forEach((c, i) => {
+            if (!SUITS.includes(c?.suit)) err(`${at}: "${card.id}" copies[${i}] suit는 ${SUITS.join('/')} 중 하나`)
+            if (!RANKS.includes(c?.rank)) err(`${at}: "${card.id}" copies[${i}] rank는 A,2~10,J,Q,K 중 하나`)
+          })
+        n = entry.copies?.length ?? 0
+      } else {
+        if (!isInt(entry.count, 1, 99)) err(`${at}: "${card.id}"는 count(장수)가 필요합니다`)
+        n = entry.count ?? 0
+      }
+      if (n > 99) err(`${at}: "${card.id}" 사본은 99장까지`)
+      if (entry.serials !== undefined) {
+        if (!Array.isArray(entry.serials)) err(`${at}: "${card.id}" serials는 시리얼 배열이어야 합니다`)
+        else {
+          for (const s of entry.serials) {
+            const m = SERIAL_RE.exec(s)
+            if (!m || m[1] !== card.code) err(`${at}: "${card.id}" serials에 이 카드의 시리얼이 아닌 "${s}" (예: ${card.code}-001)`)
+            else if (usedSerials.has(s)) err(`${at}: 시리얼 "${s}"이 두 번 들어 있습니다`)
+            else if (serialExists && !serialExists(s)) warn(`${at}: "${card.id}" 시리얼 ${s}이 없습니다 (이미지도 시리얼 정보도 없음)`)
+            usedSerials.add(s)
+          }
+          if (entry.serials.length > n) warn(`${at}: ${card.code} ${card.name} 시리얼을 ${entry.serials.length}장 골랐는데 필요한 장수는 ${n}장 (앞의 ${n}장만 사용)`)
+        }
+      }
+      result.push([card, n])
     }
     return result
   }
@@ -101,11 +126,12 @@ function validateDeck(deck, printsBySerial, cardsById, err) {
   const chars = section('characters', ['character'])
   const roles = section('roles', ['role'])
 
-  if (pc && chars.length < pc.max) err(`${at}: 캐릭터 수(${chars.length})가 최대 인원(${pc.max})보다 적습니다`)
+  const charCount = chars.reduce((a, [, n]) => a + n, 0)
+  if (pc && charCount < pc.max) err(`${at}: 캐릭터 수(${charCount})가 최대 인원(${pc.max})보다 적습니다`)
 
   // 인원별 역할 구성이 덱의 역할 카드로 채워지는지
   const have = {}
-  for (const r of roles) have[r.roleKind] = (have[r.roleKind] ?? 0) + 1
+  for (const [r, n] of roles) have[r.roleKind] = (have[r.roleKind] ?? 0) + n
   for (let n = pc?.min ?? 0; n <= (pc?.max ?? -1); n++) {
     const setup = deck.roleSetup?.[n]
     if (!Array.isArray(setup)) {
@@ -122,36 +148,53 @@ function validateDeck(deck, printsBySerial, cardsById, err) {
 }
 
 /**
- * @param {{cards: object[], prints: object[], decks: object[], hasImage?: (print) => boolean}} content
+ * @param {{cards: object[], decks: object[], hasSerials?: (card) => boolean, serialExists?: (serial) => boolean, artExists?: (art) => boolean, serialInfos?: object[], orphanSerials?: string[]}} content
  */
-export function validateContent({ cards, prints = [], decks = [], hasImage }) {
+export function validateContent({ cards, decks = [], hasSerials, serialExists, artExists, serialInfos = [], orphanSerials = [] }) {
   const errors = []
   const warnings = []
   const err = (m) => errors.push(m)
 
   const cardsById = new Map()
+  const codes = new Set()
   for (const card of cards) {
     validateCard(card, err)
     if (card?.id) {
       if (cardsById.has(card.id)) err(`카드 id 중복: "${card.id}"`)
       cardsById.set(card.id, card)
     }
+    if (card?.code) {
+      if (codes.has(card.code)) err(`카드 코드 중복: "${card.code}"`)
+      codes.add(card.code)
+    }
+    if (hasSerials && card?.code && !hasSerials(card)) warnings.push(`카드 ${card.code} ${card.name}: 이미지(시리얼)가 없습니다 (npm run samples)`)
   }
+  for (const s of orphanSerials) warnings.push(`이미지 ${s}: 해당하는 카드 코드가 없습니다`)
 
-  const printsBySerial = new Map()
-  const printed = new Set()
-  for (const print of prints) {
-    validatePrint(print, cardsById, err)
-    if (printsBySerial.has(print?.serial)) err(`시리얼 중복: "${print.serial}"`)
-    printsBySerial.set(print?.serial, print)
-    printed.add(print?.card)
-    if (hasImage && !hasImage(print)) warnings.push(`시리얼 ${print.serial}: 이미지가 없습니다 (npm run samples)`)
+  // 시리얼 정보 (content/serials/): 형식·중복·태그
+  const infoSeen = new Set()
+  for (const info of serialInfos) {
+    const at = `시리얼 정보 ${info?.serial ?? '(없음)'}`
+    const m = SERIAL_RE.exec(info?.serial ?? '')
+    if (!m) {
+      err(`${at}: serial은 <카드 코드>-<숫자 3자리> (예: P01-001)`)
+      continue
+    }
+    if (!codes.has(m[1])) err(`${at}: 카드 코드 ${m[1]}가 없습니다`)
+    if (infoSeen.has(info.serial)) err(`${at}: 두 번 적혀 있습니다`)
+    infoSeen.add(info.serial)
+    if (info.tags !== undefined && !(Array.isArray(info.tags) && info.tags.every(isText))) err(`${at}: tags는 문자열 배열이어야 합니다`)
+    if (info.name !== undefined && !isText(info.name)) err(`${at}: name은 비어 있지 않은 문자열이어야 합니다`)
+    if (info.main !== undefined) {
+      const am = ART_RE.exec(info.main ?? '')
+      if (!am || am[1] !== info.serial) err(`${at}: main은 이 시리얼의 일러스트 이름이어야 합니다 (예: ${info.serial}-01)`)
+      else if (artExists && !artExists(info.main)) warnings.push(`${at}: 대표 일러스트 ${info.main} 이미지가 없습니다`)
+    }
   }
-  for (const id of cardsById.keys()) if (!printed.has(id)) warnings.push(`카드 ${id}: 시리얼(실물 카드)이 없습니다`)
 
   const deckIds = new Set()
   for (const deck of decks) {
-    validateDeck(deck, printsBySerial, cardsById, err)
+    validateDeck(deck, cardsById, err, (m) => warnings.push(m), serialExists)
     if (deckIds.has(deck?.id)) err(`덱 id 중복: "${deck.id}"`)
     deckIds.add(deck?.id)
   }

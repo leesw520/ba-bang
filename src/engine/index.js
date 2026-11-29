@@ -1,7 +1,7 @@
 /**
  * 게임 엔진 진입점. React·Vite 와 무관한 순수 JS.
  *
- *   const engine = createEngine({ cardsById, printsBySerial })
+ *   const engine = createEngine({ cardsById, copiesById })
  *   let state = engine.newGame({ deck, playerCount: 5, seed: 42 })
  *   state = engine.apply(state, { type: 'DRAW', player: 0 })
  *
@@ -9,9 +9,9 @@
  *
  * 행동(action) 종류
  *   DRAW     { player }                                   뽑기 단계: 2장 뽑기
- *   PLAY     { player, serial, target?, targetCard? }     손패의 카드 사용
- *   RESPOND  { player, serial | null }                    공격·결투·매점 대응 (null = 내지 않음)
- *   END_TURN { player, discard?: [serial] }               턴 종료 (손패가 체력보다 많으면 그만큼 버림)
+ *   PLAY     { player, copyId, target?, targetCard? }     손패의 카드 사용
+ *   RESPOND  { player, copyId | null }                    공격·결투·매점 대응 (null = 내지 않음)
+ *   END_TURN { player, discard?: [copyId] }               턴 종료 (손패가 체력보다 많으면 그만큼 버림)
  */
 import { cardOf, fail, RuleError } from './helpers.js'
 import { createGame } from './setup.js'
@@ -83,9 +83,9 @@ export function listActions(db, state) {
   if (top) {
     const i = responderOf(top)
     const p = s.players[i]
-    if (top.type === 'store') return top.revealed.map((serial) => ({ type: 'RESPOND', player: i, serial }))
-    const options = [...new Set(p.hand)].map((serial) => ({ type: 'RESPOND', player: i, serial }))
-    return [...filterLegal(db, s, options), { type: 'RESPOND', player: i, serial: null }]
+    if (top.type === 'store') return top.revealed.map((copyId) => ({ type: 'RESPOND', player: i, copyId }))
+    const options = [...new Set(p.hand)].map((copyId) => ({ type: 'RESPOND', player: i, copyId }))
+    return [...filterLegal(db, s, options), { type: 'RESPOND', player: i, copyId: null }]
   }
 
   const i = s.turn.player
@@ -95,16 +95,16 @@ export function listActions(db, state) {
 
   const others = s.players.filter((q) => q.alive && q.index !== i)
   const candidates = []
-  for (const serial of p.hand) {
-    const card = cardOf(db, serial)
-    candidates.push({ type: 'PLAY', player: i, serial })
+  for (const copyId of p.hand) {
+    const card = cardOf(db, copyId)
+    candidates.push({ type: 'PLAY', player: i, copyId })
     const needsCard = card.effects?.some((e) => e.kind === 'steal' || e.kind === 'force_discard')
     if (card.type === 'action' || card.equip?.placeOn === 'other_player') {
       for (const q of others) {
-        if (!needsCard) candidates.push({ type: 'PLAY', player: i, serial, target: q.index })
+        if (!needsCard) candidates.push({ type: 'PLAY', player: i, copyId, target: q.index })
         else
           for (const targetCard of ['hand', ...q.inPlay])
-            candidates.push({ type: 'PLAY', player: i, serial, target: q.index, targetCard })
+            candidates.push({ type: 'PLAY', player: i, copyId, target: q.index, targetCard })
       }
     }
   }

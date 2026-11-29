@@ -3,7 +3,7 @@ import { damage } from './damage.js'
 import { cardLabel, cardOf, drawTo, fail, log, nameOf, nextAlive, removeFromHand, removeFromPlay, runCheck } from './helpers.js'
 
 /** 판정 결과 목록 적용. 돌려주는 값: { skip: 턴을 건너뛰는지 } */
-export function applyOutcomes(ctx, i, serial, outcomes = []) {
+export function applyOutcomes(ctx, i, copyId, outcomes = []) {
   const s = ctx.s
   const p = s.players[i]
   let skip = false
@@ -13,13 +13,13 @@ export function applyOutcomes(ctx, i, serial, outcomes = []) {
         damage(ctx, i, o.amount, null)
         break
       case 'discard_self':
-        if (removeFromPlay(p, serial)) s.discard.push(serial)
+        if (removeFromPlay(p, copyId)) s.discard.push(copyId)
         break
       case 'pass_left': {
-        if (!removeFromPlay(p, serial)) break
+        if (!removeFromPlay(p, copyId)) break
         const to = nextAlive(s, i)
-        s.players[to].inPlay.push(serial)
-        log(ctx, `${cardLabel(ctx, serial)}이(가) ${nameOf(ctx, to)}에게 넘어갑니다.`, { t: 'pass', from: i, to })
+        s.players[to].inPlay.push(copyId)
+        log(ctx, `${cardLabel(ctx, copyId)}이(가) ${nameOf(ctx, to)}에게 넘어갑니다.`, { t: 'pass', from: i, to })
         break
       }
       case 'skip_turn':
@@ -44,7 +44,7 @@ export function beginTurn(ctx, i) {
     log(ctx, `── ${s.turn.number}턴: ${nameOf(ctx, i)} ──`, { t: 'turn_start', player: i })
     const p = s.players[i]
 
-    const bomb = p.inPlay.find((serial) => statusWithCheck('self')(cardOf(ctx.db, serial)))
+    const bomb = p.inPlay.find((copyId) => statusWithCheck('self')(cardOf(ctx.db, copyId)))
     if (bomb) {
       const card = cardOf(ctx.db, bomb)
       const ok = runCheck(ctx, i, card.equip.check, card.name)
@@ -56,7 +56,7 @@ export function beginTurn(ctx, i) {
       }
     }
 
-    const jail = p.inPlay.find((serial) => statusWithCheck('other_player')(cardOf(ctx.db, serial)))
+    const jail = p.inPlay.find((copyId) => statusWithCheck('other_player')(cardOf(ctx.db, copyId)))
     if (jail) {
       const card = cardOf(ctx.db, jail)
       const ok = runCheck(ctx, i, card.equip.check, card.name)
@@ -85,12 +85,12 @@ export function endTurn(ctx, i, discard = []) {
   const excess = Math.max(0, p.hand.length - p.hp)
   if (new Set(discard).size !== discard.length) fail('같은 카드를 두 번 고를 수 없습니다.')
   if (discard.length !== excess)
-    fail(excess ? `손패가 체력보다 ${excess}장 많습니다. ${excess}장을 골라 버리세요.` : '버릴 카드가 없습니다.')
-  for (const serial of discard) {
-    removeFromHand(p, serial)
-    ctx.s.discard.push(serial)
+    fail(excess ? `손패가 생명력보다 ${excess}장 많습니다. ${excess}장을 골라 버리세요.` : '버릴 카드가 없습니다.')
+  for (const copyId of discard) {
+    removeFromHand(p, copyId)
+    ctx.s.discard.push(copyId)
   }
-  if (excess) log(ctx, `${nameOf(ctx, i)} 손패 ${excess}장을 버립니다.`, { t: 'discard', player: i, serials: discard })
+  if (excess) log(ctx, `${nameOf(ctx, i)} 손패 ${excess}장을 버립니다.`, { t: 'discard', player: i, copyIds: discard })
   log(ctx, `${nameOf(ctx, i)} 턴 종료`, { t: 'turn_end', player: i })
   beginTurn(ctx, nextAlive(ctx.s, i))
 }

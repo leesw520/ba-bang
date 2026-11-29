@@ -10,22 +10,51 @@
     "7": ["leader", "renegade", "outlaw", "outlaw", "outlaw", "guard", "guard"]
   },
   "playCards": [
-    "BS-P001", "BS-P002", "BS-P003", "BS-P004", "BS-P005", "BS-P006", "BS-P007", "BS-P008",
-    "BS-P009", "BS-P010", "BS-P011", "BS-P012", "BS-P013", "BS-P014", "BS-P015", "BS-P016",
-    "BS-P017", "BS-P018", "BS-P019", "BS-P020", "BS-P021", "BS-P022", "BS-P023", "BS-P024",
-    "BS-P025", "BS-P026", "BS-P027", "BS-P028", "BS-P029", "BS-P030", "BS-P031", "BS-P032",
-    "BS-P033", "BS-P034", "BS-P035", "BS-P036", "BS-P037", "BS-P038", "BS-P039", "BS-P040",
-    "BS-P041", "BS-P042", "BS-P043", "BS-P044", "BS-P045", "BS-P046", "BS-P047", "BS-P048",
-    "BS-P049", "BS-P050", "BS-P051", "BS-P052", "BS-P053", "BS-P054", "BS-P055", "BS-P056",
-    "BS-P057", "BS-P058", "BS-P059", "BS-P060", "BS-P061", "BS-P062", "BS-P063", "BS-P064",
-    "BS-P065", "BS-P066", "BS-P067", "BS-P068", "BS-P069", "BS-P070", "BS-P071", "BS-P072",
-    "BS-P073", "BS-P074", "BS-P075", "BS-P076", "BS-P077", "BS-P078", "BS-P079", "BS-P080"
+    { "card": "act-shot", "copies": [{ "suit": "spades", "rank": "A" }, { "suit": "diamonds", "rank": "2" }, { "suit": "diamonds", "rank": "3" }, { "suit": "diamonds", "rank": "4" }, { "suit": "diamonds", "rank": "5" }, { "suit": "diamonds", "rank": "6" }, { "suit": "diamonds", "rank": "7" }, { "suit": "diamonds", "rank": "8" }, { "suit": "diamonds", "rank": "9" }, { "suit": "diamonds", "rank": "10" }, { "suit": "diamonds", "rank": "J" }, { "suit": "diamonds", "rank": "Q" }, { "suit": "diamonds", "rank": "K" }, { "suit": "diamonds", "rank": "A" }, { "suit": "clubs", "rank": "2" }, { "suit": "clubs", "rank": "3" }, { "suit": "clubs", "rank": "4" }, { "suit": "clubs", "rank": "5" }, { "suit": "clubs", "rank": "6" }, { "suit": "clubs", "rank": "7" }, { "suit": "clubs", "rank": "8" }, { "suit": "clubs", "rank": "9" }, { "suit": "hearts", "rank": "Q" }, { "suit": "hearts", "rank": "K" }, { "suit": "hearts", "rank": "A" }] },
+    { "card": "act-dodge", "copies": [{ "suit": "spades", "rank": "2" }, { "suit": "spades", "rank": "3" }, { "suit": "spades", "rank": "4" }, { "suit": "spades", "rank": "5" }, { "suit": "spades", "rank": "6" }, { "suit": "spades", "rank": "7" }, { "suit": "spades", "rank": "8" }, { "suit": "clubs", "rank": "10" }, { "suit": "clubs", "rank": "J" }, { "suit": "clubs", "rank": "Q" }, { "suit": "clubs", "rank": "K" }, { "suit": "clubs", "rank": "A" }] },
+    { "card": "act-heal", "copies": [{ "suit": "hearts", "rank": "6" }, { "suit": "hearts", "rank": "7" }, { "suit": "hearts", "rank": "8" }, { "suit": "hearts", "rank": "9" }, { "suit": "hearts", "rank": "10" }, { "suit": "hearts", "rank": "J" }] },
+    { "card": "act-steal", "copies": [{ "suit": "hearts", "rank": "J" }, { "suit": "hearts", "rank": "Q" }, { "suit": "hearts", "rank": "A" }, { "suit": "diamonds", "rank": "8" }] },
+    { "card": "act-disarm", "copies": [{ "suit": "hearts", "rank": "K" }, { "suit": "diamonds", "rank": "9" }, { "suit": "diamonds", "rank": "10" }, { "suit": "diamonds", "rank": "J" }] },
+    { "card": "act-supply", "copies": [{ "suit": "spades", "rank": "9" }, { "suit": "spades", "rank": "9" }] },
+    { "card": "act-airdrop", "copies": [{ "suit": "hearts", "rank": "3" }] },
+    { "card": "act-volley", "copies": [{ "suit": "hearts", "rank": "10" }] },
+    { "card": "act-duel", "copies": [{ "suit": "diamonds", "rank": "Q" }, { "suit": "spades", "rank": "J" }, { "suit": "clubs", "rank": "8" }] },
+    { "card": "act-barrage", "copies": [{ "suit": "diamonds", "rank": "K" }, { "suit": "diamonds", "rank": "A" }] },
+    { "card": "act-store", "copies": [{ "suit": "clubs", "rank": "9" }, { "suit": "spades", "rank": "Q" }] },
+    { "card": "act-break", "copies": [{ "suit": "hearts", "rank": "5" }] },
+    { "card": "eq-shield", "copies": [{ "suit": "spades", "rank": "Q" }, { "suit": "spades", "rank": "K" }] },
+    { "card": "eq-scope", "copies": [{ "suit": "spades", "rank": "A" }] },
+    { "card": "eq-bike", "copies": [{ "suit": "hearts", "rank": "8" }, { "suit": "hearts", "rank": "9" }] },
+    { "card": "eq-detention", "copies": [{ "suit": "spades", "rank": "J" }, { "suit": "hearts", "rank": "4" }, { "suit": "spades", "rank": "10" }] },
+    { "card": "eq-bomb", "copies": [{ "suit": "hearts", "rank": "2" }] },
+    { "card": "wpn-smg", "copies": [{ "suit": "spades", "rank": "10" }, { "suit": "clubs", "rank": "10" }], "note": "무늬·숫자 출처 미확인 (공식 목록에 표기 없음)" },
+    { "card": "wpn-hg", "copies": [{ "suit": "clubs", "rank": "J" }, { "suit": "clubs", "rank": "Q" }, { "suit": "spades", "rank": "K" }] },
+    { "card": "wpn-sg", "copies": [{ "suit": "clubs", "rank": "K" }] },
+    { "card": "wpn-ar", "copies": [{ "suit": "clubs", "rank": "A" }] },
+    { "card": "wpn-sr", "copies": [{ "suit": "spades", "rank": "8" }] }
   ],
   "characters": [
-    "BS-C001", "BS-C002", "BS-C003", "BS-C004", "BS-C005", "BS-C006", "BS-C007", "BS-C008",
-    "BS-C009", "BS-C010", "BS-C011", "BS-C012", "BS-C013", "BS-C014", "BS-C015", "BS-C016"
+    { "card": "char-hoshino", "count": 1 },
+    { "card": "char-mutsuki", "count": 1 },
+    { "card": "char-aru", "count": 1 },
+    { "card": "char-serika", "count": 1 },
+    { "card": "char-kayoko", "count": 1 },
+    { "card": "char-nonomi", "count": 1 },
+    { "card": "char-ayane", "count": 1 },
+    { "card": "char-hifumi", "count": 1 },
+    { "card": "char-shiroko", "count": 1 },
+    { "card": "char-haruka", "count": 1 },
+    { "card": "char-iori", "count": 1 },
+    { "card": "char-serina", "count": 1 },
+    { "card": "char-hina", "count": 1 },
+    { "card": "char-yuuka", "count": 1 },
+    { "card": "char-aris", "count": 1 },
+    { "card": "char-tsurugi", "count": 1 }
   ],
   "roles": [
-    "BS-R001", "BS-R002", "BS-R003", "BS-R004", "BS-R005", "BS-R006", "BS-R007"
+    { "card": "role-leader", "count": 1 },
+    { "card": "role-guard", "count": 2 },
+    { "card": "role-outlaw", "count": 3 },
+    { "card": "role-renegade", "count": 1 }
   ]
 }

@@ -1,34 +1,91 @@
 [
-  { "id": "char-hoshino", "type": "character", "name": "호시노", "school": "아비도스", "hp": 4, "ref": "Bart Cassidy",
-    "text": "체력을 1 잃을 때마다 카드를 1장 뽑습니다." },
-  { "id": "char-mutsuki", "type": "character", "name": "무츠키", "school": "게헨나", "hp": 4, "ref": "Black Jack",
-    "text": "뽑기 단계에서 두 번째로 뽑은 카드를 공개합니다. ♥ 또는 ♦이면 1장 더 뽑습니다." },
-  { "id": "char-aru", "type": "character", "name": "아루", "school": "게헨나", "hp": 4, "ref": "Calamity Janet",
-    "text": "사격 카드를 엄폐로, 엄폐 카드를 사격으로 쓸 수 있습니다." },
-  { "id": "char-serika", "type": "character", "name": "세리카", "school": "아비도스", "hp": 3, "ref": "El Gringo",
-    "text": "다른 플레이어 때문에 체력을 잃으면, 잃은 체력 1당 그 플레이어의 손패 1장을 무작위로 가져옵니다." },
-  { "id": "char-kayoko", "type": "character", "name": "카요코", "school": "게헨나", "hp": 4, "ref": "Jesse Jones",
-    "text": "뽑기 단계의 첫 장을 덱 대신 다른 플레이어의 손패에서 무작위로 가져올 수 있습니다." },
-  { "id": "char-nonomi", "type": "character", "name": "노노미", "school": "아비도스", "hp": 4, "ref": "Jourdonnais",
-    "text": "항상 방탄 방패를 장착한 것으로 칩니다. (실제 방탄 방패와 중복 판정 가능)" },
-  { "id": "char-ayane", "type": "character", "name": "아야네", "school": "아비도스", "hp": 4, "ref": "Kit Carlson",
-    "text": "뽑기 단계에서 덱 위 3장을 보고 2장을 고른 뒤, 나머지 1장은 덱 위에 되돌립니다." },
-  { "id": "char-hifumi", "type": "character", "name": "히후미", "school": "트리니티", "hp": 4, "ref": "Lucky Duke",
-    "text": "판정할 때마다 2장을 펼치고 원하는 결과를 고릅니다." },
-  { "id": "char-shiroko", "type": "character", "name": "시로코", "school": "아비도스", "hp": 3, "ref": "Paul Regret",
-    "text": "항상 자전거를 장착한 것으로 칩니다. 다른 플레이어가 나를 볼 때 거리가 1 늘어납니다." },
-  { "id": "char-haruka", "type": "character", "name": "하루카", "school": "게헨나", "hp": 4, "ref": "Pedro Ramirez",
-    "text": "뽑기 단계의 첫 장을 덱 대신 버림 더미 맨 위에서 가져올 수 있습니다." },
-  { "id": "char-iori", "type": "character", "name": "이오리", "school": "게헨나", "hp": 4, "ref": "Rose Doolan",
-    "text": "항상 조준경을 장착한 것으로 칩니다. 내가 다른 플레이어를 볼 때 거리가 1 줄어듭니다." },
-  { "id": "char-serina", "type": "character", "name": "세리나", "school": "트리니티", "hp": 4, "ref": "Sid Ketchum",
-    "text": "언제든 카드 2장을 버리고 체력을 1 회복할 수 있습니다." },
-  { "id": "char-hina", "type": "character", "name": "히나", "school": "게헨나", "hp": 4, "ref": "Slab the Killer",
-    "text": "내 사격을 막으려면 엄폐 2장이 필요합니다." },
-  { "id": "char-yuuka", "type": "character", "name": "유우카", "school": "밀레니엄", "hp": 4, "ref": "Suzy Lafayette",
-    "text": "손패가 0장이 되면 즉시 카드를 1장 뽑습니다." },
-  { "id": "char-aris", "type": "character", "name": "아리스", "school": "밀레니엄", "hp": 4, "ref": "Vulture Sam",
-    "text": "다른 플레이어가 탈락하면 그 플레이어의 손패와 앞에 놓인 카드를 모두 가져옵니다." },
-  { "id": "char-tsurugi", "type": "character", "name": "츠루기", "school": "트리니티", "hp": 4, "ref": "Willy the Kid",
-    "text": "자기 턴에 사격을 횟수 제한 없이 쓸 수 있습니다." }
+  { "id": "char-hoshino", "code": "C01", "type": "character", "name": "바트 캐시디", "hp": 4, "ref": "Bart Cassidy",
+    "text": "생명력을 잃을 때마다 카드를 뽑습니다.",
+    "details": ["잃은 생명력 1점당 카드를 1장씩 뽑습니다."] },
+  { "id": "char-mutsuki", "code": "C02", "type": "character", "name": "블랙 잭", "hp": 4, "ref": "Black Jack",
+    "text": "두 번째로 뽑은 카드가 ♥·♦이면 1장 더 뽑습니다.",
+    "details": [
+      "뽑기 단계에서 두 번째로 뽑은 카드를 모두에게 보여 줍니다.",
+      "♥ 또는 ♦이면 카드를 1장 더 뽑습니다."
+    ] },
+  { "id": "char-aru", "code": "C03", "type": "character", "name": "캘러미티 재닛", "hp": 4, "ref": "Calamity Janet",
+    "text": "뱅!과 빗나감!을 서로 바꿔 쓸 수 있습니다.",
+    "details": [
+      "빗나감!을 뱅!으로 쓰면 턴당 뱅! 1장 제한에 포함됩니다.",
+      "결투와 인디언!에서도 빗나감!을 뱅! 대신 낼 수 있습니다."
+    ] },
+  { "id": "char-serika", "code": "C04", "type": "character", "name": "엘 그링고", "hp": 3, "ref": "El Gringo",
+    "text": "나에게 피해를 준 플레이어의 손패를 가져옵니다.",
+    "details": [
+      "다른 플레이어 때문에 잃은 생명력 1점당 그 플레이어의 손패 1장을 무작위로 가져옵니다.",
+      "다이너마이트 피해에는 적용되지 않습니다."
+    ] },
+  { "id": "char-kayoko", "code": "C05", "type": "character", "name": "제시 존스", "hp": 4, "ref": "Jesse Jones",
+    "text": "첫 장을 다른 플레이어의 손패에서 뽑을 수 있습니다.",
+    "details": [
+      "뽑기 단계의 첫 장을 덱 대신 고른 플레이어의 손패에서 무작위로 가져옵니다.",
+      "두 번째 장은 덱에서 뽑습니다."
+    ] },
+  { "id": "char-nonomi", "code": "C06", "type": "character", "name": "주르도네", "hp": 4, "ref": "Jourdonnais",
+    "text": "항상 술통을 가진 것으로 칩니다.",
+    "details": [
+      "뱅!을 맞으면 판정해서 ♥가 나오면 피합니다.",
+      "실제 술통 카드가 있으면 판정을 두 번 할 수 있습니다."
+    ] },
+  { "id": "char-ayane", "code": "C07", "type": "character", "name": "킷 칼슨", "hp": 4, "ref": "Kit Carlson",
+    "text": "3장을 보고 2장을 골라 뽑습니다.",
+    "details": [
+      "뽑기 단계에서 덱 위 3장을 봅니다.",
+      "2장을 가져오고, 나머지 1장은 덱 위에 되돌려 놓습니다."
+    ] },
+  { "id": "char-hifumi", "code": "C08", "type": "character", "name": "럭키 듀크", "hp": 4, "ref": "Lucky Duke",
+    "text": "판정할 때 2장을 펼치고 하나를 고릅니다.",
+    "details": [
+      "두 장 중 원하는 결과를 적용합니다.",
+      "판정이 끝나면 두 장 모두 버립니다."
+    ] },
+  { "id": "char-shiroko", "code": "C09", "type": "character", "name": "폴 리그렛", "hp": 3, "ref": "Paul Regret",
+    "text": "항상 야생마를 가진 것으로 칩니다.",
+    "details": [
+      "다른 플레이어가 나를 볼 때 거리가 1 늘어납니다.",
+      "실제 야생마 카드가 있으면 함께 적용됩니다."
+    ] },
+  { "id": "char-haruka", "code": "C10", "type": "character", "name": "페드로 라미레스", "hp": 4, "ref": "Pedro Ramirez",
+    "text": "첫 장을 버림 더미에서 뽑을 수 있습니다.",
+    "details": [
+      "뽑기 단계의 첫 장을 덱 대신 버림 더미 맨 위에서 가져옵니다.",
+      "두 번째 장은 덱에서 뽑습니다."
+    ] },
+  { "id": "char-iori", "code": "C11", "type": "character", "name": "로즈 둘런", "hp": 4, "ref": "Rose Doolan",
+    "text": "항상 조준경을 가진 것으로 칩니다.",
+    "details": [
+      "내가 다른 플레이어를 볼 때 거리가 1 줄어듭니다.",
+      "실제 조준경 카드가 있으면 함께 적용됩니다."
+    ] },
+  { "id": "char-serina", "code": "C12", "type": "character", "name": "시드 케첨", "hp": 4, "ref": "Sid Ketchum",
+    "text": "카드 2장을 버리고 생명력 1점을 회복합니다.",
+    "details": [
+      "언제든 쓸 수 있고, 횟수 제한이 없습니다.",
+      "생명력을 모두 잃는 순간에도 써서 살아남을 수 있습니다."
+    ] },
+  { "id": "char-hina", "code": "C13", "type": "character", "name": "슬랩 더 킬러", "hp": 4, "ref": "Slab the Killer",
+    "text": "내 뱅!을 피하려면 빗나감! 2장이 필요합니다.",
+    "details": [
+      "술통 판정에 성공하면 빗나감! 1장을 낸 것으로 칩니다."
+    ] },
+  { "id": "char-yuuka", "code": "C14", "type": "character", "name": "수지 라파예트", "hp": 4, "ref": "Suzy Lafayette",
+    "text": "손패가 0장이 되면 카드를 1장 뽑습니다.",
+    "details": [
+      "자기 턴이 아니어도 손패가 0장이 되는 즉시 적용됩니다."
+    ] },
+  { "id": "char-aris", "code": "C15", "type": "character", "name": "벌처 샘", "hp": 4, "ref": "Vulture Sam",
+    "text": "탈락한 플레이어의 카드를 모두 가져옵니다.",
+    "details": [
+      "탈락한 플레이어의 손패와 앞에 놓인 카드를 모두 가져와 손패에 더합니다."
+    ] },
+  { "id": "char-tsurugi", "code": "C16", "type": "character", "name": "윌리 더 키드", "hp": 4, "ref": "Willy the Kid",
+    "text": "뱅!을 횟수 제한 없이 쓸 수 있습니다.",
+    "details": [
+      "자기 턴에 뱅!을 원하는 만큼 쓸 수 있습니다."
+    ] }
 ]

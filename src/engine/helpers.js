@@ -1,6 +1,6 @@
 /**
  * 엔진 공용 도우미. 모든 함수는 ctx = { s: 작업 중인 상태(복사본), db: 카드 데이터 } 를 받는다.
- * db = { cardsById: Map, printsBySerial: Map }
+ * db = { cardsById: Map, copiesById: Map }
  */
 import { shuffleInPlace } from './rng.js'
 
@@ -16,18 +16,18 @@ export function fail(message) {
   throw new RuleError(message)
 }
 
-export const printOf = (db, serial) => db.printsBySerial.get(serial)
-export const cardOf = (db, serial) => {
-  const print = db.printsBySerial.get(serial)
-  return print ? db.cardsById.get(print.card) : undefined
+export const copyOf = (db, copyId) => db.copiesById.get(copyId)
+export const cardOf = (db, copyId) => {
+  const copy = db.copiesById.get(copyId)
+  return copy ? db.cardsById.get(copy.card) : undefined
 }
 
 const SUIT_SYMBOL = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' }
 
-export function cardLabel(ctx, serial) {
-  const card = cardOf(ctx.db, serial)
-  const print = printOf(ctx.db, serial)
-  return print?.suit ? `${card.name}(${print.rank}${SUIT_SYMBOL[print.suit]})` : card.name
+export function cardLabel(ctx, copyId) {
+  const card = cardOf(ctx.db, copyId)
+  const copy = copyOf(ctx.db, copyId)
+  return copy?.suit ? `${card.name}(${copy.rank}${SUIT_SYMBOL[copy.suit]})` : card.name
 }
 
 export function nameOf(ctx, i) {
@@ -64,14 +64,14 @@ export function othersInOrder(s, i) {
   return out
 }
 
-export function removeFromHand(p, serial) {
-  const idx = p.hand.indexOf(serial)
+export function removeFromHand(p, copyId) {
+  const idx = p.hand.indexOf(copyId)
   if (idx < 0) fail('손패에 없는 카드입니다.')
   p.hand.splice(idx, 1)
 }
 
-export function removeFromPlay(p, serial) {
-  const idx = p.inPlay.indexOf(serial)
+export function removeFromPlay(p, copyId) {
+  const idx = p.inPlay.indexOf(copyId)
   if (idx < 0) return false
   p.inPlay.splice(idx, 1)
   return true
@@ -79,7 +79,7 @@ export function removeFromPlay(p, serial) {
 
 /** 플레이어 앞에 놓인 카드 중 조건에 맞는 것 */
 export function findInPlay(ctx, i, pred) {
-  return ctx.s.players[i].inPlay.find((serial) => pred(cardOf(ctx.db, serial)))
+  return ctx.s.players[i].inPlay.find((copyId) => pred(cardOf(ctx.db, copyId)))
 }
 
 // ── 덱 ──
@@ -98,15 +98,15 @@ export function drawCard(ctx) {
 export function drawTo(ctx, i, n) {
   let drawn = 0
   for (; drawn < n; drawn++) {
-    const serial = drawCard(ctx)
-    if (!serial) break
-    ctx.s.players[i].hand.push(serial)
+    const copyId = drawCard(ctx)
+    if (!copyId) break
+    ctx.s.players[i].hand.push(copyId)
   }
   return drawn
 }
 
 // ── 거리·사거리 ──
-const equipOf = (ctx, i) => ctx.s.players[i].inPlay.map((serial) => cardOf(ctx.db, serial).equip ?? {})
+const equipOf = (ctx, i) => ctx.s.players[i].inPlay.map((copyId) => cardOf(ctx.db, copyId).equip ?? {})
 
 /** a 가 b 를 볼 때의 거리 (살아 있는 플레이어 기준 좌석 거리 + 장비 보정, 최소 1) */
 export function distance(ctx, a, b) {
@@ -137,19 +137,19 @@ export function hasUnlimitedShots(ctx, i) {
 // ── 판정 (뱅의 "Draw!") ──
 /** 덱 맨 위를 펼쳐 버림 더미에 놓고, 조건에 맞는지 돌려준다 */
 export function runCheck(ctx, i, check, label) {
-  const serial = drawCard(ctx)
-  if (!serial) {
+  const copyId = drawCard(ctx)
+  if (!copyId) {
     log(ctx, `${nameOf(ctx, i)} ${label} 판정: 펼칠 카드가 없어 실패`, { t: 'check', player: i, ok: false })
     return false
   }
-  ctx.s.discard.push(serial)
-  const print = printOf(ctx.db, serial)
+  ctx.s.discard.push(copyId)
+  const copy = copyOf(ctx.db, copyId)
   const m = check.match ?? {}
-  const ok = (!m.suits || m.suits.includes(print.suit)) && (!m.ranks || m.ranks.includes(print.rank))
-  log(ctx, `${nameOf(ctx, i)} ${label} 판정: ${cardLabel(ctx, serial)} → ${ok ? '성공' : '실패'}`, {
+  const ok = (!m.suits || m.suits.includes(copy.suit)) && (!m.ranks || m.ranks.includes(copy.rank))
+  log(ctx, `${nameOf(ctx, i)} ${label} 판정: ${cardLabel(ctx, copyId)} → ${ok ? '성공' : '실패'}`, {
     t: 'check',
     player: i,
-    serial,
+    copyId,
     ok,
   })
   return ok

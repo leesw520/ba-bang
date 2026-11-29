@@ -1,37 +1,128 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Card3D from '../../components/Card3D/Card3D.jsx'
-import { frontOf, backImageOf } from '../../../content/index.js'
+import CardFace from '../../components/CardFace/CardFace.jsx'
+import SerialBar from './SerialBar.jsx'
+import { backImageOf, mainArtOf } from '../../../content/index.js'
 import {
   TYPE_LABEL,
   IMAGE_SOURCE_LABEL,
-  describeEffect,
-  describeCheck,
   statsOf,
-  suitRankOf,
-  isRedSuit,
 } from '../../labels.js'
 
+const INFO_WIDTH = 400 // 오른쪽 정보 칸 폭(px)
+
+/** 창 크기를 따라가는 값 */
+function useViewport() {
+  const read = () => ({ w: window.innerWidth, h: window.innerHeight })
+  const [vp, setVp] = useState(read)
+  useEffect(() => {
+    const onResize = () => setVp(read())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return vp
+}
+
+/** 세부 정보 창의 고정 일러스트 높이: 창 안에 여유 있게 들어가는 크기 */
+function panelArtHeight({ w, h }) {
+  const byHeight = h - 170
+  const byWidth = w < 900 ? (w - 64) * 1.4 : (w - INFO_WIDTH - 160) * 1.4
+  return Math.round(Math.max(320, Math.min(780, byHeight, byWidth)))
+}
+
+/** 3D 보기 카드 높이: 기울기·광택이 잘리지 않도록 화면 가장자리에서 여유를 둔다 */
+function viewerCardHeight({ w, h }) {
+  return Math.round(Math.max(320, Math.min(1000, h - 150, (w - 80) * 1.4)))
+}
+
 /**
- * 카드 상세 보기 오버레이.
- * prints: 이 카드의 덱 안 실물 카드 목록 (시리얼을 눌러 이미지·무늬 전환), initialSerial: 처음 보여줄 시리얼.
- * ←/→ 로 이전·다음 항목, Esc 로 닫기.
+ * 카드 상세 보기.
+ * - 세부 정보 창: 왼쪽 고정 일러스트(글자 없음) + 오른쪽 설명(메인 효과·세부 효과 모두 표시)
+ * - 일러스트를 클릭하면 창 없이 카드 목록 위에 3D 카드가 뜨는 보기 모드. 카드를 다시 클릭하면 세부 정보 창으로
+ * - 콤보박스: 같은 카드군의 다른 시리얼(다른 버전, 예: 시로코 버전 뱅!)로 바꾸기
+ * - ←/→: 같은 시리얼 안에서 일러스트 후보 넘기기, ☆: 지금 일러스트를 대표 일러스트로
+ * - ↑/↓ 로 목록의 이전·다음 카드, Esc 로 닫기 (3D 보기 중이면 세부 정보 창으로)
+ * - "덱" 버튼으로 이 시리얼을 덱에 넣기/빼기 (덱 필요 장수만큼 고름)
+ * group: { card, copies, selected, note }, serials: [{ serial, url, source }]
  */
-export default function CardDetail({ card, prints, initialSerial, onClose, onPrev, onNext }) {
-  const [serial, setSerial] = useState(initialSerial ?? prints[0]?.serial)
-  useEffect(() => setSerial(initialSerial ?? prints[0]?.serial), [initialSerial, prints])
-  const print = prints.find((p) => p.serial === serial) ?? prints[0]
-  const front = frontOf(print)
+export default function CardDetail({ group, serials, initialSerial, mains = {}, onSetMain, onClose, onPrevCard, onNextCard, onToggleSerial }) {
+  const { card, copies, selected, note } = group
+  const need = copies.length
+  const [serial, setSerial] = useState(initialSerial ?? serials[0]?.serial)
+  const [art, setArt] = useState(null) // 지금 보는 일러스트 (null = 대표 일러스트)
+  const [viewing, setViewing] = useState(false)
+  const [overlay, setOverlay] = useState(false) // 시리얼 드롭다운·선택 목록 창이 열려 있으면 키 입력은 그쪽 몫
+  // 덱이 바뀌면 serials 배열이 새로 만들어지므로, 내용(시리얼 목록)이 바뀔 때만 처음 위치로 되돌린다
+  const serialsKey = serials.map((s) => s.serial).join()
+  useEffect(() => setSerial(initialSerial ?? serials[0]?.serial), [initialSerial, serialsKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const index = Math.max(0, serials.findIndex((s) => s.serial === serial))
+  const current = serials[index]
+  const arts = current?.arts ?? []
+  const mainArt = current ? mainArtOf(current, mains) : undefined
+  const shown = arts.find((a) => a.art === art) ?? mainArt
+  const artIndex = Math.max(0, arts.findIndex((a) => a.art === shown?.art))
+  // 직접 고른 대표 일러스트 (없으면 첫 번째 일러스트가 대신 쓰이지만 ☆ 는 비어 있음)
+  const pickedMain = current ? (current.serial in mains ? mains[current.serial] : current.main) : null
+  const isMain = !!shown && shown.art === pickedMain
+  const vp = useViewport()
+  const details = card.details ?? []
+
+  /** 다른 시리얼(다른 버전)로: 그 시리얼의 대표 일러스트부터 */
+  const selectSerial = useCallback((s) => {
+    setSerial(s)
+    setArt(null)
+  }, [])
+
+  /** 같은 시리얼 안에서 일러스트 후보 넘기기 */
+  const step = useCallback(
+    (d) => {
+      if (arts.length < 2) return
+      setArt(arts[(artIndex + d + arts.length) % arts.length].art)
+    },
+    [arts, artIndex],
+  )
+
+  /** ☆: 지금 보는 일러스트를 대표로 / 이미 대표면 지정 해제 */
+  const toggleMain = () => {
+    if (!current || !shown) return
+    onSetMain?.(current.serial, isMain ? null : shown.art)
+  }
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
-      else if (e.key === 'ArrowLeft') onPrev?.()
-      else if (e.key === 'ArrowRight') onNext?.()
+      if (overlay) return
+      if (e.key === 'Escape') (viewing ? setViewing(false) : onClose())
+      else if (e.key === 'ArrowLeft') step(-1)
+      else if (e.key === 'ArrowRight') step(1)
+      else if (e.key === 'ArrowUp') onPrevCard?.()
+      else if (e.key === 'ArrowDown') onNextCard?.()
+      else return
+      e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, onPrev, onNext])
+  }, [onClose, onPrevCard, onNextCard, viewing, step, overlay])
 
+  if (viewing) {
+    return (
+      <div className="viewer-backdrop" onClick={() => setViewing(false)} role="dialog" aria-modal="true" aria-label={`${card.name} 3D 보기`}>
+        <div onClick={(e) => e.stopPropagation()}>
+          <Card3D
+            key={shown?.art}
+            size={viewerCardHeight(vp)}
+            frontImage={shown?.url}
+            backImage={backImageOf(card)}
+            overlay={<CardFace card={card} serial={current?.serial} name={current?.name} />}
+            onSingleClick={() => setViewing(false)}
+            doubleClickFlips
+          />
+        </div>
+        <p className="viewer-hint">클릭: 돌아가기 · 더블클릭: 뒤집기 · ←/→: 이전·다음 일러스트</p>
+      </div>
+    )
+  }
+
+  const artH = panelArtHeight(vp)
   return (
     <div className="detail-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={card.name}>
       <div className="detail-panel" onClick={(e) => e.stopPropagation()}>
@@ -40,27 +131,44 @@ export default function CardDetail({ card, prints, initialSerial, onClose, onPre
         </button>
 
         <div className="detail-card">
-          <Card3D key={print.serial} frontImage={front.url} backImage={backImageOf(card)} maxEdge={460} />
-          <p className="detail-hint">클릭: 뒤집기 · 더블클릭: 확대</p>
+          <button className="detail-art" onClick={() => setViewing(true)} title="3D로 보기" style={{ height: artH, width: Math.round((artH * 5) / 7) }}>
+            {shown ? <img src={shown.url} alt={`${current.name} ${shown.art}`} draggable={false} /> : <span className="detail-noimg">이미지 없음</span>}
+          </button>
+          <p className="detail-hint">클릭: 3D로 보기</p>
         </div>
 
-        <div className="detail-info">
+        <div className="detail-info" style={{ height: artH + 30 }}>
+          <div className="detail-scroll">
           <div className="detail-tags">
             <span className={`type-chip type-${card.type}`}>{TYPE_LABEL[card.type]}</span>
-            <span className="tag">덱에 {prints.length}장</span>
-            <span className={`tag ${front.source === 'sample' ? 'tag-muted' : ''}`}>{IMAGE_SOURCE_LABEL[front.source]}</span>
-          </div>
-          <h2>{card.name}</h2>
-          <p className="detail-text">{card.text}</p>
-
-          <dl className="detail-stats">
-            {statsOf(card).map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
+            <span className="tag">덱에 {copies.length}장</span>
+            {shown && <span className={`tag ${shown.source === 'sample' ? 'tag-muted' : ''}`}>{IMAGE_SOURCE_LABEL[shown.source]}</span>}
+            {current?.allTags.map((tg) => (
+              <span key={tg} className={`tag serial-tag ${tg === card.name ? 'base' : ''}`} title={tg === card.name ? '카드군' : '태그'}>
+                #{tg}
+              </span>
             ))}
-          </dl>
+          </div>
+          <h2>{current?.name ?? card.name}</h2>
+
+          <section className="main-effect">
+            <h3>메인 효과 <small>카드에 표시</small></h3>
+            <p className="detail-text">{card.text}</p>
+          </section>
+
+          <section>
+            <h3>세부 효과</h3>
+            {details.length > 0 ? (
+              <ul className="detail-details">
+                {details.map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="detail-empty">추가 설명이 없습니다.</p>
+            )}
+            {card.type === 'character' && <p className="detail-empty">캐릭터 능력은 아직 엔진에 구현되지 않았습니다.</p>}
+          </section>
 
           {card.type === 'role' && (
             <section>
@@ -68,59 +176,40 @@ export default function CardDetail({ card, prints, initialSerial, onClose, onPre
               <p>{card.goal}</p>
             </section>
           )}
-          {card.effects?.length > 0 && (
-            <section>
-              <h3>엔진 효과</h3>
-              <ul className="effect-list">
-                {card.effects.map((e, i) => (
-                  <li key={i}>{describeEffect(e)}</li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {card.equip?.check && (
-            <section>
-              <h3>판정</h3>
-              <ul className="effect-list">
-                {describeCheck(card.equip.check).map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-            </section>
-          )}
 
-          <section>
-            <h3>시리얼 ({prints.length})</h3>
-            <ul className="serial-list">
-              {prints.map((p) => (
-                <li key={p.serial}>
-                  <button
-                    className={`serial-chip ${p.serial === print.serial ? 'active' : ''}`}
-                    onClick={() => setSerial(p.serial)}
-                    title={p.note ?? p.serial}
-                  >
-                    <span className="serial-code">{p.serial}</span>
-                    {p.suit && <span className={`suit ${isRedSuit(p.suit) ? 'red' : ''}`}>{suitRankOf(p)}</span>}
-                    {p.note && <span className="serial-warn">!</span>}
-                  </button>
-                </li>
+          {statsOf(card).length > 0 && (
+            <dl className="detail-stats">
+              {statsOf(card).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
               ))}
-            </ul>
-            {print.note && <p className="serial-note">⚠ {print.serial}: {print.note}</p>}
-          </section>
+            </dl>
+          )}
 
           <p className="detail-id">
-            카드 id: {card.id} · 시리얼: {print.serial}
+            카드 코드 {card.code} · id {card.id}
           </p>
-
-          <div className="detail-nav">
-            <button onClick={onPrev} disabled={!onPrev}>
-              ← 이전
-            </button>
-            <button onClick={onNext} disabled={!onNext}>
-              다음 →
-            </button>
           </div>
+
+          <SerialBar
+            serials={serials}
+            current={current}
+            selected={selected}
+            need={need}
+            baseName={card.name}
+            note={note}
+            arts={arts}
+            shown={shown}
+            artIndex={artIndex}
+            isMain={isMain}
+            onSelectSerial={selectSerial}
+            onStepArt={step}
+            onToggleMain={toggleMain}
+            onToggleDeck={(s) => onToggleSerial?.(card.id, s)}
+            onOverlayChange={setOverlay}
+          />
         </div>
       </div>
     </div>

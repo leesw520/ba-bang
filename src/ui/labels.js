@@ -8,10 +8,10 @@ export const TYPE_LABEL = {
 }
 
 export const ROLE_LABEL = {
-  leader: '리더 (뱅: 보안관)',
-  guard: '아군 (뱅: 부관)',
-  outlaw: '적대 (뱅: 무법자)',
-  renegade: '단독 (뱅: 배신자)',
+  leader: '보안관 팀',
+  guard: '보안관 팀 (숨김)',
+  outlaw: '무법자 팀',
+  renegade: '단독',
 }
 
 export const SUIT_SYMBOL = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' }
@@ -21,11 +21,8 @@ export const isRedSuit = (suit) => suit === 'hearts' || suit === 'diamonds'
 export const suitRankOf = (print) => (print?.suit ? `${print.rank}${SUIT_SYMBOL[print.suit]}` : '')
 
 export const IMAGE_SOURCE_LABEL = {
-  variant: '바리에이션 이미지',
-  serial: '시리얼 전용 이미지',
-  card: '카드 공통 이미지',
+  image: '실제 이미지',
   sample: '샘플 이미지',
-  missing: '이미지 없음',
 }
 
 const TARGET_LABEL = {
@@ -36,16 +33,16 @@ const TARGET_LABEL = {
   all: '모든 플레이어',
 }
 
-const SLOT_LABEL = { weapon: '무기', gear: '장비', status: '상태 (다른 사람 앞에 놓거나 넘겨짐)' }
+const SLOT_LABEL = { weapon: '무기', gear: '장비', status: '상태 (감옥·다이너마이트)' }
 
 /** 엔진 효과 데이터를 사람이 읽는 한 줄로 */
 export function describeEffect(e) {
   const t = TARGET_LABEL[e.target] ?? e.target
   switch (e.kind) {
     case 'attack':
-      return `공격 → ${t}${e.countsAsShot ? ' (턴당 사격 1회 제한에 포함)' : ''}`
+      return `공격 → ${t}${e.countsAsShot ? ' (턴당 뱅! 1장 제한에 포함)' : ''}`
     case 'attack_all':
-      return `전체 공격 → 다른 모두 (막기: ${e.respondWith === 'dodge' ? '엄폐' : '사격'} 카드)`
+      return `전체 공격 → 다른 모두 (막기: ${e.respondWith === 'dodge' ? '빗나감!' : '뱅!'})`
     case 'dodge':
       return '공격 1회 무효'
     case 'heal': {
@@ -76,7 +73,7 @@ const OUTCOME_LABEL = {
   skip_turn: '턴 건너뜀',
   pass_left: '왼쪽 플레이어에게 넘김',
 }
-const outcome = (o) => (o.do === 'damage' ? `체력 −${o.amount}` : (OUTCOME_LABEL[o.do] ?? o.do))
+const outcome = (o) => (o.do === 'damage' ? `생명력 −${o.amount}` : (OUTCOME_LABEL[o.do] ?? o.do))
 
 /** 판정 규칙을 사람이 읽는 줄 목록으로 */
 export function describeCheck(c) {
@@ -96,20 +93,18 @@ export function describeCheck(c) {
 export function statsOf(card) {
   const s = []
   if (card.type === 'character') {
-    s.push(['체력', card.hp])
+    s.push(['생명력', card.hp])
     if (card.school) s.push(['학교', card.school])
   }
   if (card.type === 'role') s.push(['구분', ROLE_LABEL[card.roleKind] ?? card.roleKind])
-  if (card.type === 'action') s.push(['사용', card.reaction ? '대응 (상대 턴에도 가능)' : '내 턴'])
   if (card.type === 'equipment') {
     const eq = card.equip ?? {}
     s.push(['슬롯', SLOT_LABEL[eq.slot] ?? eq.slot])
     if (eq.range != null) s.push(['사거리', eq.range])
-    if (eq.unlimitedAttacks) s.push(['사격 제한', '없음'])
+    if (eq.unlimitedAttacks) s.push(['뱅! 제한', '없음'])
     if (eq.distanceToOthers) s.push(['내가 보는 거리', signed(eq.distanceToOthers)])
     if (eq.distanceFromOthers) s.push(['남이 보는 거리', signed(eq.distanceFromOthers)])
   }
-  if (card.ref) s.push(['뱅 원본', card.ref])
   return s
 }
 

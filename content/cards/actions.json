@@ -1,38 +1,83 @@
 [
-  { "id": "act-shot", "type": "action", "name": "사격", "ref": "BANG!",
-    "text": "사거리 안의 플레이어 1명을 공격합니다. 대상은 엄폐를 내거나 체력을 1 잃습니다. 사격은 한 턴에 1번만 쓸 수 있습니다.",
+  { "id": "act-shot", "code": "P01", "type": "action", "name": "뱅!", "ref": "BANG!",
+    "text": "사정거리 안의 플레이어 1명에게 뱅!을 쏩니다.",
+    "details": [
+      "대상은 빗나감!을 내지 않으면 생명력 1점을 잃습니다.",
+      "뱅!은 자기 턴에 1장만 쓸 수 있습니다."
+    ],
     "effects": [{ "kind": "attack", "target": "player_in_range", "countsAsShot": true }] },
-  { "id": "act-dodge", "type": "action", "name": "엄폐", "ref": "Missed!", "reaction": true,
-    "text": "나를 향한 공격 1회를 막습니다. 상대 턴에도 쓸 수 있습니다.",
+  { "id": "act-dodge", "code": "P02", "type": "action", "name": "빗나감!", "ref": "Missed!", "reaction": true,
+    "text": "나를 향한 뱅! 1발을 피합니다.",
+    "details": [
+      "자신의 턴에는 쓸 수 없고, 상대 턴에 뱅!을 맞았을 때만 쓸 수 있습니다.",
+      "개틀링의 공격도 피할 수 있습니다."
+    ],
     "effects": [{ "kind": "dodge" }] },
-  { "id": "act-heal", "type": "action", "name": "응급 처치", "ref": "Beer",
-    "text": "체력을 1 회복합니다(최대 체력까지). 남은 플레이어가 2명이면 효과가 없습니다. 체력이 0이 되는 순간에는 상대 턴에도 즉시 써서 버틸 수 있습니다.",
+  { "id": "act-heal", "code": "P03", "type": "action", "name": "맥주", "ref": "Beer",
+    "text": "생명력 1점을 회복합니다.",
+    "details": [
+      "최대 생명력을 넘어서 회복할 수 없습니다.",
+      "2명만 남았을 때는 효과가 없습니다.",
+      "생명력을 모두 잃는 순간에는 자기 턴이 아니어도 바로 마셔서 살아남을 수 있습니다."
+    ],
     "effects": [{ "kind": "heal", "target": "self", "amount": 1, "noEffectAtPlayers": 2, "lifesaver": true }] },
-  { "id": "act-steal", "type": "action", "name": "탈취", "ref": "Panic!",
-    "text": "거리 1 이내 플레이어의 카드 1장(손패 또는 앞에 놓인 카드)을 가져옵니다.",
+  { "id": "act-steal", "code": "P04", "type": "action", "name": "강탈!", "ref": "Panic!",
+    "text": "거리 1 안의 플레이어에게서 카드 1장을 가져옵니다.",
+    "details": [
+      "손패에서 무작위로 1장을 가져오거나, 앞에 놓인 카드 중 1장을 골라 가져옵니다.",
+      "거리는 무기를 뺀 장비(조준경·야생마)를 적용해서 셉니다."
+    ],
     "effects": [{ "kind": "steal", "target": "player_at_distance", "maxDistance": 1 }] },
-  { "id": "act-disarm", "type": "action", "name": "무력화", "ref": "Cat Balou",
-    "text": "거리에 상관없이 플레이어 1명의 카드 1장(손패 또는 앞에 놓인 카드)을 버리게 합니다.",
+  { "id": "act-disarm", "code": "P05", "type": "action", "name": "캣 벌로우", "ref": "Cat Balou",
+    "text": "플레이어 1명의 카드 1장을 버리게 합니다.",
+    "details": [
+      "거리에 상관없이 대상을 고를 수 있습니다.",
+      "손패에서 무작위로 1장을 버리게 하거나, 앞에 놓인 카드 중 1장을 골라 버리게 합니다."
+    ],
     "effects": [{ "kind": "force_discard", "target": "any_player" }] },
-  { "id": "act-supply", "type": "action", "name": "보급", "ref": "Stagecoach",
-    "text": "카드를 2장 뽑습니다.",
+  { "id": "act-supply", "code": "P06", "type": "action", "name": "역마차", "ref": "Stagecoach",
+    "text": "카드 2장을 뽑습니다.",
+    "details": [],
     "effects": [{ "kind": "draw", "amount": 2 }] },
-  { "id": "act-airdrop", "type": "action", "name": "긴급 보급", "ref": "Wells Fargo",
-    "text": "카드를 3장 뽑습니다.",
+  { "id": "act-airdrop", "code": "P07", "type": "action", "name": "웰스 파고", "ref": "Wells Fargo",
+    "text": "카드 3장을 뽑습니다.",
+    "details": [],
     "effects": [{ "kind": "draw", "amount": 3 }] },
-  { "id": "act-volley", "type": "action", "name": "일제 사격", "ref": "Gatling",
-    "text": "거리에 상관없이 다른 모든 플레이어를 공격합니다. 각자 엄폐를 내거나 체력을 1 잃습니다. 한 턴 1번 사격 제한에 포함되지 않습니다.",
+  { "id": "act-volley", "code": "P08", "type": "action", "name": "개틀링", "ref": "Gatling",
+    "text": "다른 모든 플레이어에게 뱅!을 쏩니다.",
+    "details": [
+      "거리에 상관없이 적용됩니다.",
+      "각자 빗나감!을 내지 않으면 생명력 1점을 잃습니다.",
+      "턴당 뱅! 1장 제한에 포함되지 않습니다."
+    ],
     "effects": [{ "kind": "attack_all", "respondWith": "dodge" }] },
-  { "id": "act-duel", "type": "action", "name": "결투", "ref": "Duel",
-    "text": "거리에 상관없이 플레이어 1명에게 결투를 신청합니다. 대상부터 번갈아 사격 카드를 버리고, 먼저 버리지 못한 쪽이 체력을 1 잃습니다.",
+  { "id": "act-duel", "code": "P09", "type": "action", "name": "결투", "ref": "Duel",
+    "text": "플레이어 1명에게 결투를 신청합니다.",
+    "details": [
+      "거리에 상관없이 대상을 고를 수 있습니다.",
+      "대상부터 번갈아 뱅!을 1장씩 버립니다.",
+      "먼저 뱅!을 버리지 못한 쪽이 생명력 1점을 잃습니다.",
+      "턴당 뱅! 1장 제한에 포함되지 않습니다."
+    ],
     "effects": [{ "kind": "duel", "target": "any_player" }] },
-  { "id": "act-barrage", "type": "action", "name": "포격", "ref": "Indians!",
-    "text": "다른 모든 플레이어는 사격 카드 1장을 버리거나 체력을 1 잃습니다.",
+  { "id": "act-barrage", "code": "P10", "type": "action", "name": "인디언!", "ref": "Indians!",
+    "text": "다른 모든 플레이어는 뱅! 1장을 버리거나 생명력 1점을 잃습니다.",
+    "details": [
+      "거리에 상관없이 적용됩니다.",
+      "빗나감!이나 술통으로는 막을 수 없습니다."
+    ],
     "effects": [{ "kind": "attack_all", "respondWith": "attack" }] },
-  { "id": "act-store", "type": "action", "name": "매점", "ref": "General Store",
-    "text": "살아 있는 플레이어 수만큼 덱 위 카드를 펼칩니다. 나부터 차례대로 1장씩 가져갑니다.",
+  { "id": "act-store", "code": "P11", "type": "action", "name": "잡화점", "ref": "General Store",
+    "text": "모두 카드를 1장씩 나눠 가집니다.",
+    "details": [
+      "살아 있는 플레이어 수만큼 덱 위에서 카드를 펼칩니다.",
+      "나부터 시계 방향으로 1장씩 골라 가져갑니다."
+    ],
     "effects": [{ "kind": "general_store" }] },
-  { "id": "act-break", "type": "action", "name": "휴식 시간", "ref": "Saloon",
-    "text": "모든 플레이어가 체력을 1 회복합니다.",
+  { "id": "act-break", "code": "P12", "type": "action", "name": "살롱", "ref": "Saloon",
+    "text": "모든 플레이어가 생명력 1점을 회복합니다.",
+    "details": [
+      "최대 생명력을 넘어서 회복할 수 없습니다."
+    ],
     "effects": [{ "kind": "heal", "target": "all", "amount": 1 }] }
 ]

@@ -9,7 +9,7 @@ export function damage(ctx, i, amount, source) {
   const p = ctx.s.players[i]
   if (!p.alive || ctx.s.winner) return
   p.hp -= amount
-  log(ctx, `${nameOf(ctx, i)} 체력 −${amount} (남은 체력 ${Math.max(p.hp, 0)}/${p.maxHp})`, {
+  log(ctx, `${nameOf(ctx, i)} 생명력 −${amount} (남은 생명력 ${Math.max(p.hp, 0)}/${p.maxHp})`, {
     t: 'damage',
     player: i,
     amount,
@@ -18,20 +18,20 @@ export function damage(ctx, i, amount, source) {
   if (p.hp > 0) return
 
   const need = 1 - p.hp
-  const savers = p.hand.filter((serial) => isLifesaverCard(cardOf(ctx.db, serial)))
+  const savers = p.hand.filter((copyId) => isLifesaverCard(cardOf(ctx.db, copyId)))
   if (alivePlayers(ctx.s).length > 2 && savers.length >= need) {
-    for (const serial of savers.slice(0, need)) {
-      removeFromHand(p, serial)
-      ctx.s.discard.push(serial)
+    for (const copyId of savers.slice(0, need)) {
+      removeFromHand(p, copyId)
+      ctx.s.discard.push(copyId)
     }
     p.hp += need
-    log(ctx, `${nameOf(ctx, i)} 응급 처치 ${need}장으로 버팁니다 (체력 ${p.hp})`, { t: 'lifesaver', player: i })
+    log(ctx, `${nameOf(ctx, i)} 맥주 ${need}장으로 버팁니다 (생명력 ${p.hp})`, { t: 'lifesaver', player: i })
     return
   }
   eliminate(ctx, i, source)
 }
 
-const ROLE_NAME = { leader: '회장', guard: '호위', outlaw: '불량배', renegade: '배신자' }
+const ROLE_NAME = { leader: '보안관', guard: '부관', outlaw: '무법자', renegade: '배신자' }
 
 export function eliminate(ctx, i, killer) {
   const s = ctx.s
@@ -47,22 +47,22 @@ export function eliminate(ctx, i, killer) {
   if (killer != null && killer !== i && s.players[killer].alive) {
     if (p.role === 'outlaw') {
       const n = drawTo(ctx, killer, 3)
-      log(ctx, `${nameOf(ctx, killer)} 불량배 처치 보상으로 카드 ${n}장을 뽑습니다.`, { t: 'reward', player: killer })
+      log(ctx, `${nameOf(ctx, killer)} 무법자 제거 보상으로 카드 ${n}장을 뽑습니다.`, { t: 'reward', player: killer })
     }
     if (p.role === 'guard' && s.players[killer].role === 'leader') {
       const k = s.players[killer]
       s.discard.push(...k.hand, ...k.inPlay)
       k.hand = []
       k.inPlay = []
-      log(ctx, `${nameOf(ctx, killer)} 아군(호위)을 처치한 벌로 모든 카드를 버립니다.`, { t: 'penalty', player: killer })
+      log(ctx, `${nameOf(ctx, killer)} 부관을 제거한 벌로 모든 카드를 버립니다.`, { t: 'penalty', player: killer })
     }
   }
   checkWin(ctx)
 }
 
 const TEAM = {
-  leader: { roles: ['leader', 'guard'], label: '회장 팀(회장·호위)' },
-  outlaw: { roles: ['outlaw'], label: '불량배' },
+  leader: { roles: ['leader', 'guard'], label: '보안관 팀(보안관·부관)' },
+  outlaw: { roles: ['outlaw'], label: '무법자' },
   renegade: { roles: ['renegade'], label: '배신자' },
 }
 

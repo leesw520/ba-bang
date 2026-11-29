@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#04161a"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="203" cy="275" r="90" fill="#5eead4" fill-opacity="0.19"/>
+  <circle cx="271" cy="620" r="109" fill="#5eead4" fill-opacity="0.14"/>
+  <circle cx="388" cy="169" r="292" fill="#5eead4" fill-opacity="0.19"/>
+  <circle cx="333" cy="134" r="280" fill="#5eead4" fill-opacity="0.23"/>
+  <circle cx="251" cy="544" r="158" fill="#5eead4" fill-opacity="0.20"/>
+  <circle cx="561" cy="473" r="174" fill="#5eead4" fill-opacity="0.11"/>
+  <circle cx="259" cy="68" r="87" fill="#5eead4" fill-opacity="0.22"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="68" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">El Gringo</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE C04-001-01</text>
+</svg>

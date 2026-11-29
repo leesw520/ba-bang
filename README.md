@@ -17,20 +17,20 @@ npm run dev
 
 ## 카드 추가하기
 
-1. `content/cards/` 의 JSON에 카드 정의(이름·효과) 추가 — 작성 규칙: [docs/CARD_SCHEMA.md](docs/CARD_SCHEMA.md)
-2. `content/prints/` 에 실물 카드(시리얼·무늬·숫자) 추가
-3. 덱에 넣으려면 `content/decks/*.json` 에 시리얼 추가
-4. 이미지: `content/images/cards/<카드 id 또는 시리얼>.png` 로 저장, 없으면 `npm run samples`
+1. `content/cards/` 의 JSON에 카드 정의(코드·이름·효과) 추가 — 작성 규칙: [docs/CARD_SCHEMA.md](docs/CARD_SCHEMA.md)
+2. 덱에 넣으려면 `content/decks/*.json` 에 카드와 장수(플레이 카드는 무늬·숫자) 추가
+3. 일러스트: `content/images/cards/<시리얼>-<번호>.png` 로 저장 (시리얼 = `<카드 코드>-<3자리>`, 예: `P01-001-03.png`). 이름·태그는 `content/serials/` 에
+4. 덱 뷰어(`npm run dev`)에서 카드를 열고, 일러스트는 ☆로 대표를 고르고, 시리얼은 `+ 덱`으로 필요 장수만큼 덱에 넣기 → 파일에 자동 저장
 5. `npm test` 로 오류 확인
 
 ## 폴더 구조
 
 ```
 content/            카드 정보·이미지 (계속 추가)
-  cards/            카드 정의 JSON (이름·효과)
-  prints/           실물 카드 JSON (시리얼·무늬·숫자·이미지 바리에이션)
-  decks/            미리 구성한 덱 JSON (시리얼 목록)
-  images/cards/     카드 앞면 (파일명 = 카드 id 또는 시리얼)
+  cards/            카드 정의 JSON (코드·이름·효과)
+  decks/            미리 구성한 덱 JSON (카드별 장수·무늬·숫자·고른 시리얼)
+  serials/          시리얼(개별 카드)별 이름·태그·대표 일러스트
+  images/cards/     일러스트 (파일명 = <시리얼>-<번호>, 예: P01-001-02.jpg)
   images/backs/     카드 뒷면
   images/samples/   임시 샘플 이미지
 src/

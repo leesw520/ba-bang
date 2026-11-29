@@ -18,7 +18,7 @@ function getResponsiveScale(width) {
   return 1.5
 }
 
-function Card3D({ name, frontImage, backImage, preview = false, previewScale, previewMaxEdge, maxEdge, forceBack = false, disableFlip = false, forcedFlipped }) {
+function Card3D({ name, frontImage, backImage, overlay, size, onSingleClick, doubleClickFlips = false, preview = false, previewScale, previewMaxEdge, maxEdge, forceBack = false, disableFlip = false, forcedFlipped }) {
   const cardRef = useRef(null)
   const [rotateX, setRotateX] = useState(0)
   const [rotateY, setRotateY] = useState(0)
@@ -48,7 +48,7 @@ function Card3D({ name, frontImage, backImage, preview = false, previewScale, pr
   }, [forcedFlipped])
 
   const scale = preview ? (typeof previewScale === 'number' ? previewScale : responsiveScale) : 1
-  const sLong = Math.round((preview ? PREVIEW_LONG : SIZE_LONG) * scale)
+  const sLong = typeof size === 'number' ? size : Math.round((preview ? PREVIEW_LONG : SIZE_LONG) * scale)
 
   const handleFrontImageLoad = useCallback((e) => {
     const img = e.target
@@ -106,9 +106,10 @@ function Card3D({ name, frontImage, backImage, preview = false, previewScale, pr
     if (flipTimeoutRef.current) return
     flipTimeoutRef.current = setTimeout(() => {
       flipTimeoutRef.current = null
-      setIsFlipped((prev) => !prev)
+      if (onSingleClick) onSingleClick()
+      else setIsFlipped((prev) => !prev)
     }, 250)
-  }, [disableFlip])
+  }, [disableFlip, onSingleClick])
 
   const handleDoubleClick = useCallback((e) => {
     e.stopPropagation()
@@ -117,8 +118,9 @@ function Card3D({ name, frontImage, backImage, preview = false, previewScale, pr
       clearTimeout(flipTimeoutRef.current)
       flipTimeoutRef.current = null
     }
-    setIsZoomed((prev) => !prev)
-  }, [disableFlip])
+    if (doubleClickFlips) setIsFlipped((prev) => !prev)
+    else setIsZoomed((prev) => !prev)
+  }, [disableFlip, doubleClickFlips])
 
   const transform = preview
     ? undefined
@@ -152,12 +154,13 @@ function Card3D({ name, frontImage, backImage, preview = false, previewScale, pr
               <img
                 src={forceBack && backImage ? backImage : frontImage}
                 alt="앞면"
-                style={{ width: cardWidth, height: cardHeight, objectFit: 'contain' }}
+                style={{ width: cardWidth, height: cardHeight, objectFit: 'cover' }}
                 onLoad={handleFrontImageLoad}
                 draggable={false}
                 onDragStart={(e) => e.preventDefault()}
                 referrerPolicy="no-referrer"
               />
+              {overlay && !forceBack && overlay}
               {!preview && <div className="card-gloss" style={glossStyle} aria-hidden="true" />}
             </div>
             <div className="card-face card-back" style={{ width: cardWidth, height: cardHeight }}>
