@@ -4,6 +4,7 @@ import { backImageOf } from '../../../content/index.js'
 import GameCard from '../../components/GameCard/GameCard.jsx'
 import Hand, { cardWidthFor } from './Hand.jsx'
 import Seat from './Seat.jsx'
+import TargetArrow from '../../components/TargetArrow/TargetArrow.jsx'
 import { cardOfCopy, describePending, distanceInfo, groupActions, playerName, seatPositions } from './gameView.js'
 import './GameTable.css'
 
@@ -36,11 +37,16 @@ export default function GameTable({ g, mains }) {
   const [cardPick, setCardPick] = useState(null) // { copyId, target, options }
   const [showLog, setShowLog] = useState(true)
   const [zoom, setZoom] = useState(null) // 크게 볼 사본 id
+  const [inspect, setInspect] = useState(null) // 손패에서 눌러 크게 보는 카드 (사용/취소 고르기)
+  const [confirm, setConfirm] = useState(null) // 되돌릴 수 없는 행동 확인 { copyId, target?, detail?, action }
+  const [lowerSignal, setLowerSignal] = useState(0) // 바뀔 때마다 손패를 내림
   useEffect(() => {
     setSelected(null)
     setDiscardMode(false)
     setDiscardSel([])
     setCardPick(null)
+    setInspect(null)
+    setConfirm(null)
   }, [state])
 
   // ── 판정·피해 알림 (새로 생긴 로그만) ──
@@ -86,7 +92,6 @@ export default function GameTable({ g, mains }) {
   const excess = Math.max(0, (myView.hand?.length ?? 0) - myView.hp)
 
   const selOpts = (selected && ga.plays.get(selected)) || []
-  const selNoTarget = selOpts.find((a) => a.target == null)
   const targetSet = new Set(selOpts.filter((a) => a.target != null).map((a) => a.target))
 
   const handCards = (myView.hand ?? []).map((copyId) => ({ copyId, copy: db.copiesById.get(copyId), card: cardOfCopy(db, copyId) }))
@@ -99,6 +104,7 @@ export default function GameTable({ g, mains }) {
     return 'idle'
   }
 
+  /** 손패 카드 누름: 바로 쓰지 않고 크게 보여 주고 사용/취소를 묻는다 */
   const onCardClick = (copyId) => {
     clearError()
     if (!canAct) return setZoom(copyId)
@@ -106,28 +112,44 @@ export default function GameTable({ g, mains }) {
       setDiscardSel((cur) => (cur.includes(copyId) ? cur.filter((x) => x !== copyId) : cur.length < excess ? [...cur, copyId] : cur))
       return
     }
-    if (responding) {
-      if (ga.responses.has(copyId)) act(ga.responses.get(copyId))
-      return
-    }
-    if (playing) {
-      if (!ga.plays.has(copyId)) return setZoom(copyId)
-      if (selected === copyId) {
-        if (selNoTarget) act(selNoTarget)
-        else setSelected(null)
-        return
-      }
-      setSelected(copyId)
+    if (responding || playing) {
+      setSelected(null)
+      setInspect(copyId)
       return
     }
     setZoom(copyId)
+  }
+
+  /** 크게 본 카드를 지금 쓸 수 있는지 */
+  const inspectUsable = inspect != null && ((responding && ga.responses.has(inspect)) || (playing && ga.plays.has(inspect)))
+
+  /** 크게 본 카드에서 "사용": 대상이 필요하면 대상 고르기로, 아니면 한 번 더 확인 */
+  const useInspected = () => {
+    const copyId = inspect
+    setInspect(null)
+    if (responding) return setConfirm({ copyId, detail: '대응으로 냅니다', action: ga.responses.get(copyId) })
+    const opts = ga.plays.get(copyId) ?? []
+    const noTarget = opts.find((a) => a.target == null)
+    if (opts.some((a) => a.target != null)) {
+      setSelected(copyId)
+      setLowerSignal((n) => n + 1)
+      return
+    }
+    if (noTarget) setConfirm({ copyId, action: noTarget })
   }
 
   const onSeatPick = (idx) => {
     const opts = selOpts.filter((a) => a.target === idx)
     if (!opts.length) return
     if (opts.some((a) => a.targetCard != null)) setCardPick({ copyId: selected, target: idx, options: opts })
-    else act(opts[0])
+    else setConfirm({ copyId: selected, target: idx, action: opts[0] })
+  }
+
+  /** 대상 카드까지 고른 뒤 (강탈!·캣 벌로우) 한 번 더 확인 */
+  const onCardPickChoose = (a) => {
+    const detail = a.targetCard === 'hand' ? '손패에서 무작위 1장' : cardOfCopy(db, a.targetCard)?.name
+    setConfirm({ copyId: cardPick.copyId, target: cardPick.target, detail, action: a })
+    setCardPick(null)
   }
 
   const endTurn = () => {
@@ -148,7 +170,7 @@ export default function GameTable({ g, mains }) {
   } else if (storePick) {
     prompt = describePending(db, state, top)
   } else if (responding) {
-    prompt = describePending(db, state, top)
+    prompt = `${describePending(db, state, top)} — 손패를 펼쳐 낼 카드를 고르세요`
     buttons = [{ label: top.type === 'duel' ? '포기 (생명력 −1)' : '막지 않음 (생명력 −1)', onClick: () => act(ga.pass), danger: true }]
   } else if (drawing) {
     prompt = '카드 2장을 뽑으세요 (가운데 덱을 눌러도 됩니다)'
@@ -166,16 +188,8 @@ export default function GameTable({ g, mains }) {
     ]
   } else if (playing && selected) {
     const card = cardOfCopy(db, selected)
-    if (selNoTarget) {
-      prompt = `${card.name}: ${card.text}`
-      buttons = [
-        { label: card.type === 'equipment' ? '앞에 놓기' : '사용', onClick: () => act(selNoTarget), primary: true },
-        { label: '취소', onClick: () => setSelected(null) },
-      ]
-    } else {
-      prompt = `${card.name} — 빛나는 플레이어 중 대상을 고르세요`
-      buttons = [{ label: '취소', onClick: () => setSelected(null) }]
-    }
+    prompt = `${card.name} — 빛나는 플레이어 중 대상을 고르세요`
+    buttons = [{ label: '취소', onClick: () => setSelected(null) }]
   } else if (playing) {
     const shots = state.turn.shotsUsed
     prompt = `쓸 카드를 고르거나 턴을 끝내세요${shots ? ` (이번 턴 뱅! ${shots}장 사용)` : ''}`
@@ -186,9 +200,11 @@ export default function GameTable({ g, mains }) {
   const discardTop = view.discard.at(-1)
 
   const cardW = cardWidthFor(window.innerWidth)
+  // 대상 고르는 중: 쓰려는 카드를 손패 앞 가운데에 꺼내 놓고, 좌석 말고는 어둡게 가린다
+  const targeting = playing && selected && targetSet.size > 0 && !confirm && !cardPick
 
   return (
-    <div className="game-table" style={{ '--card-w': `${cardW}px`, '--card-h': `${Math.round((cardW * 880) / 630)}px` }}>
+    <div className={`game-table ${targeting ? 'targeting' : ''}`} style={{ '--card-w': `${cardW}px`, '--card-h': `${Math.round((cardW * 880) / 630)}px` }}>
       <div className="table-toolbar">
         <label>
           시점
@@ -306,7 +322,7 @@ export default function GameTable({ g, mains }) {
 
       {showLog && <LogPanel log={state.log} />}
 
-      <div className="prompt-bar" role="status">
+      <div className="prompt-bar" role="status" data-keep-hand>
         {error && <p className="prompt-error">{error}</p>}
         {prompt && <p className="prompt-text">{prompt}</p>}
         {buttons.length > 0 && (
@@ -320,7 +336,78 @@ export default function GameTable({ g, mains }) {
         )}
       </div>
 
-      <Hand cards={handCards} stateOf={stateOf} onCardClick={onCardClick} pinned={discardMode} mains={mains} />
+      <Hand
+        cards={handCards.filter((c) => !(targeting && c.copyId === selected))}
+        stateOf={stateOf}
+        onCardClick={onCardClick}
+        pinned={discardMode}
+        lowerSignal={lowerSignal}
+        mains={mains}
+      />
+
+      {targeting && (
+        <>
+          <div className="target-dim" aria-hidden="true" />
+          <div className="staged-card" id="staged-card">
+            <GameCard copy={db.copiesById.get(selected)} card={cardOfCopy(db, selected)} mains={mains} compact={false} />
+          </div>
+          <TargetArrow fromSelector="#staged-card" targetSelector=".seat.is-targetable" />
+        </>
+      )}
+
+      {inspect && (
+        <Modal onClose={() => setInspect(null)}>
+          <div className="inspect">
+            <div className="zoom-card">
+              <GameCard copy={db.copiesById.get(inspect)} card={cardOfCopy(db, inspect)} mains={mains} compact={false} />
+            </div>
+            {!inspectUsable && <p className="inspect-note">지금은 쓸 수 없는 카드입니다.</p>}
+            <div className="choice-buttons">
+              {inspectUsable && (
+                <button className="btn-confirm" onClick={useInspected}>
+                  {cardOfCopy(db, inspect)?.type === 'equipment' && !responding ? '앞에 놓기' : '사용'}
+                </button>
+              )}
+              <button className="btn-cancel" onClick={() => setInspect(null)}>
+                {inspectUsable ? '취소' : '닫기'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {confirm && (
+        <Modal onClose={() => setConfirm(null)}>
+          <div className="confirm">
+            <div className="confirm-card">
+              <GameCard copy={db.copiesById.get(confirm.copyId)} card={cardOfCopy(db, confirm.copyId)} mains={mains} compact={false} />
+            </div>
+            <div className="confirm-body">
+              <h2>
+                {cardOfCopy(db, confirm.copyId)?.name}
+                {confirm.target != null && <> → {playerName(db, state.players[confirm.target])}</>}
+              </h2>
+              {confirm.detail && <p className="confirm-detail">{confirm.detail}</p>}
+              <p className="confirm-warn">사용하면 되돌릴 수 없습니다. 정말 사용할까요?</p>
+              <div className="choice-buttons">
+                <button
+                  className="btn-confirm"
+                  onClick={() => {
+                    const a = confirm.action
+                    setConfirm(null)
+                    act(a)
+                  }}
+                >
+                  사용하기
+                </button>
+                <button className="btn-cancel" onClick={() => setConfirm(null)}>
+                  취소
+                </button>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {storePick && (
         <Modal title={`${top.label}: 가져갈 카드 1장`}>
@@ -339,12 +426,12 @@ export default function GameTable({ g, mains }) {
           <div className="modal-cards">
             {cardPick.options.map((a) =>
               a.targetCard === 'hand' ? (
-                <button key="hand" className="modal-card" onClick={() => act(a)}>
+                <button key="hand" className="modal-card" onClick={() => onCardPickChoose(a)}>
                   <div className="game-card face-down">{playBack ? <img src={playBack} alt="" /> : <div className="game-card-blank" />}</div>
                   <span>손패에서 무작위 1장 ({view.players[cardPick.target].handCount}장)</span>
                 </button>
               ) : (
-                <button key={a.targetCard} className="modal-card" onClick={() => act(a)}>
+                <button key={a.targetCard} className="modal-card" onClick={() => onCardPickChoose(a)}>
                   <GameCard copy={db.copiesById.get(a.targetCard)} card={cardOfCopy(db, a.targetCard)} mains={mains} compact={false} />
                 </button>
               ),
@@ -386,7 +473,7 @@ export default function GameTable({ g, mains }) {
 
 function Modal({ title, children, onClose }) {
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={onClose} data-keep-hand>
       <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         {title && <h2>{title}</h2>}
         {children}
