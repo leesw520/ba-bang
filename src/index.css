@@ -117,3 +117,38 @@ main {
 .dice-test select option {
   background: var(--surface-strong);
 }
+
+/* 화면 전환 (덱 뷰어 / 게임) */
+.screen-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-right: auto;
+}
+.screen-tabs button {
+  padding: 0.3rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.screen-tabs button.active {
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+/* 게임 화면은 창 높이에 맞춰 스크롤 없이 */
+.app.in-game {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+.app.in-game main {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  position: relative;
+}

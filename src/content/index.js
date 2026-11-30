@@ -91,6 +91,19 @@ export function mainArtOf(s, overrides = {}) {
   return s.arts.find((a) => a.art === want) ?? s.arts[0]
 }
 
+/**
+ * 게임에서 사본 한 장에 보여 줄 일러스트 → { art, url, source } | undefined
+ * 사본 id 가 시리얼(예: P01-001)이면 그 시리얼의 대표 일러스트, 임시 id(예: P01#07)이면 카드군 첫 시리얼의 대표 일러스트.
+ */
+const serialsCache = new Map()
+export function copyArtOf(copyId, card, overrides = {}) {
+  if (!card) return undefined
+  if (!serialsCache.has(card.id)) serialsCache.set(card.id, serialsOf(card))
+  const serials = serialsCache.get(card.id)
+  const s = serials.find((x) => x.serial === copyId) ?? serials.find((x) => x.arts.length) ?? serials[0]
+  return s ? mainArtOf(s, overrides) : undefined
+}
+
 /** 일러스트 파일 이름은 형식에 맞는데 그런 카드 코드가 없는 것 (오타 점검용) */
 const orphanSerials = [...realArts.entries()]
   .filter(([serial]) => !cardsByCode.has(SERIAL_RE.exec(serial)[1]))

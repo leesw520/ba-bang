@@ -4,6 +4,9 @@ import { useDeckSerials } from './ui/useDeckSerials.js'
 import DeckViewer from './ui/screens/DeckViewer/DeckViewer.jsx'
 import DiceRoll from './ui/components/Dice/DiceRoll.jsx'
 import { secureRollDie } from './ui/random.js'
+import { useGame } from './ui/useGame.js'
+import GameSetup from './ui/screens/GameSetup/GameSetup.jsx'
+import GameTable from './ui/screens/GameTable/GameTable.jsx'
 
 const SAVE_LABEL = {
   saving: '저장 중…',
@@ -18,16 +21,28 @@ export default function App() {
   const [dice, setDice] = useState(null) // 주사위 시험: { value, key }
   const [diceFace, setDiceFace] = useState('random') // 시험용: 나올 눈 고정 (random = 무작위)
   const [diceCount, setDiceCount] = useState(1) // 시험용: 주사위 개수
+  const [screen, setScreen] = useState('viewer') // 'viewer' | 'game'
+  const game = useGame()
   const rollTest = () => {
     const face = () => (diceFace === 'random' ? secureRollDie() : Number(diceFace))
     setDice({ values: Array.from({ length: diceCount }, face), key: Date.now() })
   }
 
   return (
-    <div className="app">
+    <div className={`app ${screen === 'game' ? 'in-game' : ''}`}>
       <header className="app-bar">
         <span className="app-title">BA Bang</span>
-        {decks.length > 1 && (
+        <nav className="screen-tabs" role="tablist">
+          {[
+            ['viewer', '덱 뷰어'],
+            ['game', '게임'],
+          ].map(([key, label]) => (
+            <button key={key} role="tab" aria-selected={screen === key} className={screen === key ? 'active' : ''} onClick={() => setScreen(key)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+        {screen === 'viewer' && decks.length > 1 && (
           <select value={deckId} onChange={(e) => setDeckId(e.target.value)} aria-label="덱 선택">
             {decks.map((d) => (
               <option key={d.id} value={d.id}>
@@ -36,7 +51,7 @@ export default function App() {
             ))}
           </select>
         )}
-        <span className="dice-test">
+        {screen === 'viewer' && <span className="dice-test">
           <select value={diceCount} onChange={(e) => setDiceCount(Number(e.target.value))} aria-label="주사위 개수">
             {[1, 2, 3].map((n) => (
               <option key={n} value={n}>
@@ -55,13 +70,13 @@ export default function App() {
           <button className="dice-test-btn" onClick={rollTest} title="판정 주사위 연출 시험 (4 이상 성공)">
             🎲 주사위
           </button>
-        </span>
+        </span>}
         {status !== 'idle' && (
           <span className={`save-status save-${status}`}>{status === 'error' ? `저장 실패: ${error}` : SAVE_LABEL[status]}</span>
         )}
       </header>
 
-      {(validation.errors.length > 0 || validation.warnings.length > 0) && (
+      {screen === 'viewer' && (validation.errors.length > 0 || validation.warnings.length > 0) && (
         <details className={`content-issues ${validation.errors.length ? 'has-errors' : ''}`} open={validation.errors.length > 0}>
           <summary>
             카드 데이터 점검: 오류 {validation.errors.length}건 · 경고 {validation.warnings.length}건
@@ -86,7 +101,13 @@ export default function App() {
       )}
 
       <main>
-        {deck ? (
+        {screen === 'game' ? (
+          game.state ? (
+            <GameTable g={game} mains={mains} />
+          ) : (
+            <GameSetup decks={decks} onStart={game.start} error={game.error} />
+          )
+        ) : deck ? (
           <DeckViewer deck={deck} onToggleSerial={(cardId, serial) => toggleSerial(deck.id, cardId, serial)} mains={mains} onSetMain={setMain} />
         ) : (
           <p>content/decks/ 에 덱이 없습니다.</p>
