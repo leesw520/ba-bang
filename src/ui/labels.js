@@ -1,4 +1,5 @@
 /** 화면 표시용 한글 라벨 */
+import { describeDiceMatch, successChance } from '../engine/dice.js'
 
 export const TYPE_LABEL = {
   character: '캐릭터',
@@ -77,13 +78,8 @@ const outcome = (o) => (o.do === 'damage' ? `생명력 −${o.amount}` : (OUTCOM
 
 /** 판정 규칙을 사람이 읽는 줄 목록으로 */
 export function describeCheck(c) {
-  const cond = [
-    c.match?.suits?.map((s) => SUIT_SYMBOL[s]).join('/'),
-    c.match?.ranks && `${c.match.ranks[0]}~${c.match.ranks.at(-1)}`,
-  ]
-    .filter(Boolean)
-    .join(' ')
-  const lines = [`${WHEN_LABEL[c.when] ?? c.when} 판정: ${cond}`]
+  const pct = Math.round(successChance(c) * 1000) / 10
+  const lines = [`${WHEN_LABEL[c.when] ?? c.when} 판정: ${describeDiceMatch(c)} (확률 ${pct}%)`]
   if (c.onMatch?.length) lines.push(`나오면 → ${c.onMatch.map(outcome).join(', ')}`)
   if (c.onMiss?.length) lines.push(`안 나오면 → ${c.onMiss.map(outcome).join(', ')}`)
   return lines

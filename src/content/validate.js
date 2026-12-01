@@ -1,4 +1,5 @@
 /** 카드 정의·덱 데이터 형식 검사. 순수 함수. 규칙은 docs/CARD_SCHEMA.md 참고. */
+import { MATCH_KEYS, MAX_DICE, MIN_DICE } from '../engine/dice.js'
 
 export const CARD_TYPES = ['character', 'role', 'action', 'equipment']
 export const ROLE_KINDS = ['leader', 'guard', 'outlaw', 'renegade']
@@ -24,8 +25,14 @@ const PLAY_TYPES = ['action', 'equipment']
 function validateCheck(check, at, err) {
   const m = check.match ?? {}
   if (!check.when) err(`${at}: check.when이 필요합니다`)
-  if (m.suits?.some((s) => !SUITS.includes(s))) err(`${at}: check.match.suits에 잘못된 무늬`)
-  if (m.ranks?.some((r) => !RANKS.includes(r))) err(`${at}: check.match.ranks에 잘못된 숫자`)
+  const n = check.dice ?? 1
+  if (!isInt(n, MIN_DICE, MAX_DICE)) err(`${at}: check.dice는 ${MIN_DICE}~${MAX_DICE} 정수여야 합니다`)
+  for (const k of Object.keys(m))
+    if (!MATCH_KEYS.includes(k)) err(`${at}: check.match에 알 수 없는 조건 "${k}" (${MATCH_KEYS.join('/')} — 판정은 주사위 눈으로만 정함)`)
+  for (const k of ['allOf', 'anyOf'])
+    if (m[k] !== undefined && !(Array.isArray(m[k]) && m[k].length && m[k].every((v) => isInt(v, 1, 6))))
+      err(`${at}: check.match.${k}는 1~6 눈의 배열이어야 합니다`)
+  if (m.doubles !== undefined && (m.doubles !== true || n < 2)) err(`${at}: check.match.doubles는 주사위 2개 이상일 때 true만`)
   for (const o of [...(check.onMatch ?? []), ...(check.onMiss ?? [])])
     if (!CHECK_OUTCOMES.includes(o?.do)) err(`${at}: 알 수 없는 판정 결과 "${o?.do}"`)
 }

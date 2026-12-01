@@ -119,13 +119,27 @@
 
 ### 판정 (`equip.check`)
 
-뱅의 "Draw!"에 해당합니다. 덱 맨 위 카드를 펼쳐 그 카드의 **무늬·숫자**로 결과를 정합니다.
+뱅의 "Draw!"에 해당합니다. 원작처럼 카드를 펼치지 않고 **주사위 1~3개**를 굴려 결과를 정합니다.
+
+```json
+"check": { "when": "turn_start", "dice": 2, "match": { "allOf": [4, 5, 6] },
+  "onMatch": [{ "do": "discard_self" }], "onMiss": [{ "do": "discard_self" }, { "do": "skip_turn" }] }
+```
 
 | 항목 | 설명 |
 |------|------|
 | `when` | `attacked`(공격받을 때) / `turn_start`(내 턴 시작 시) |
-| `match` | `{ "suits": [...], "ranks": [...] }` — 이 조건에 맞으면 성공 |
+| `dice` | 굴릴 주사위 개수 1~3 (없으면 1) |
+| `match` | 성공 조건. 합 계산 없이 나온 눈만 봄. 적힌 조건을 **모두** 만족하면 성공 (아래 표) |
 | `onMatch` / `onMiss` | 결과 배열. `{ "do": "dodge" \| "discard_self" \| "skip_turn" \| "pass_left" }`, `{ "do": "damage", "amount": 3 }` |
+
+| `match` 조건 | 예 | 의미 |
+|--------------|----|------|
+| `allOf` | `[2, 4, 6]`, `[4, 5, 6]` | 모든 주사위가 이 눈 중 하나 (`[2,4,6]` = 모두 짝수) |
+| `anyOf` | `[5, 6]`, `[6]` | 하나라도 이 눈 중 하나가 나옴 (주사위 1개면 그 눈이 이 중 하나) |
+| `doubles` | `true` | 모든 눈이 같음 (주사위 2개 이상) |
+
+성공 확률은 `src/engine/dice.js`의 `successChance`로 계산합니다 (`src/engine/__tests__/dice.test.js`가 README 표의 확률과 맞는지 검사).
 
 ## 효과 종류 (`effects[].kind`)
 

@@ -9,7 +9,6 @@ import {
   handIds,
   inPlayIds,
   copyIn,
-  findCopy,
   allCards,
 } from './helpers.js'
 
@@ -19,9 +18,6 @@ const respond = (s, player, cardId) =>
   apply(s, { type: 'RESPOND', player, copyId: cardId ? copyIn(s, player, cardId) : null })
 const expectRule = (fn, msg) => expect(fn).toThrow(msg ? new RegExp(msg) : RuleError)
 
-const HEART = findCopy((p) => p.suit === 'hearts' && p.card === 'act-heal')
-const SPADE5 = findCopy((p) => p.suit === 'spades' && p.rank === '5')
-const CLUB = findCopy((p) => p.suit === 'clubs' && p.card === 'act-shot')
 
 describe('셋업', () => {
   it('4인: 보안관·배신자·무법자 2, 보안관부터 시작, 생명력만큼 손패', () => {
@@ -148,18 +144,21 @@ describe('거리와 사거리', () => {
   })
 })
 
-describe('술통 (판정)', () => {
-  it('♥가 나오면 막는다', () => {
-    const s0 = scene(newGame(4, 1), { hands: { 0: ['act-shot'], 1: ['act-dodge'] }, inPlay: { 1: ['eq-shield'] }, top: [HEART] })
+describe('술통 (주사위 2개, 모두 짝수)', () => {
+  const shot = (dice) =>
+    scene(newGame(4, 1), { hands: { 0: ['act-shot'], 1: ['act-dodge'] }, inPlay: { 1: ['eq-shield'] }, dice })
+
+  it('모두 짝수면 막는다 (덱은 그대로)', () => {
+    const s0 = shot([4, 6])
     const s = play(s0, 0, 'act-shot', { target: 1 })
     expect(s.pending).toHaveLength(0)
     expect(s.players[1].hp).toBe(s0.players[1].hp)
-    expect(s.discard).toContain(HEART)
+    expect(s.deck).toEqual(s0.deck)
+    expect(s.log.at(-2)).toMatchObject({ t: 'check', dice: [4, 6], ok: true })
   })
 
-  it('♥가 아니면 빗나감!으로 대응해야 한다', () => {
-    const s0 = scene(newGame(4, 1), { hands: { 0: ['act-shot'], 1: ['act-dodge'] }, inPlay: { 1: ['eq-shield'] }, top: [CLUB] })
-    expect(play(s0, 0, 'act-shot', { target: 1 }).pending).toHaveLength(1)
+  it('홀수가 하나라도 있으면 빗나감!으로 대응해야 한다', () => {
+    expect(play(shot([4, 5]), 0, 'act-shot', { target: 1 }).pending).toHaveLength(1)
   })
 })
 
@@ -275,20 +274,20 @@ describe('잡화점', () => {
 })
 
 describe('감옥', () => {
-  const jailed = (top) => {
-    let s = scene(newGame(4, 1), { hands: { 0: ['eq-detention'] }, roles: { 0: 'leader', 1: 'outlaw', 2: 'outlaw', 3: 'renegade' }, top })
+  const jailed = (dice) => {
+    let s = scene(newGame(4, 1), { hands: { 0: ['eq-detention'] }, roles: { 0: 'leader', 1: 'outlaw', 2: 'outlaw', 3: 'renegade' }, dice })
     s = play(s, 0, 'eq-detention', { target: 1 })
     return apply(s, { type: 'END_TURN', player: 0, discard: [] })
   }
 
-  it('♥면 풀려나 정상 진행', () => {
-    const s = jailed([HEART])
+  it('주사위 2개 모두 4·5·6이면 풀려나 정상 진행', () => {
+    const s = jailed([4, 6])
     expect(s.turn).toMatchObject({ player: 1, phase: 'draw' })
     expect(inPlayIds(s, 1)).toEqual([])
   })
 
-  it('♥가 아니면 턴을 건너뛴다', () => {
-    const s = jailed([CLUB])
+  it('하나라도 1·2·3이면 턴을 건너뛴다', () => {
+    const s = jailed([6, 3])
     expect(s.turn).toMatchObject({ player: 2, phase: 'draw' })
     expect(inPlayIds(s, 1)).toEqual([])
   })
@@ -300,29 +299,29 @@ describe('감옥', () => {
 })
 
 describe('다이너마이트', () => {
-  const armed = (top) => {
-    let s = scene(newGame(4, 1), { hands: { 0: ['eq-bomb'] }, top })
+  const armed = (dice) => {
+    let s = scene(newGame(4, 1), { hands: { 0: ['eq-bomb'] } })
     s = play(s, 0, 'eq-bomb')
     s = apply(s, { type: 'END_TURN', player: 0, discard: [] })
     // 한 바퀴 돌려 다시 0 의 턴으로
     for (let k = 0; k < 3; k++) {
       const i = s.turn.player
       s = apply(s, { type: 'DRAW', player: i })
-      s = scene(s, { hands: { [i]: [] }, turn: i, top })
+      s = scene(s, { hands: { [i]: [] }, turn: i, dice: k === 2 ? dice : undefined })
       s = apply(s, { type: 'END_TURN', player: i, discard: [] })
     }
     return s
   }
 
-  it('♠2~9면 폭발: 생명력 −3', () => {
-    const s = armed([SPADE5])
+  it('주사위 3개 모두 홀수면 폭발: 생명력 −3', () => {
+    const s = armed([1, 3, 5])
     const p = s.players[0]
     expect(p.maxHp - p.hp).toBe(3)
     expect(inPlayIds(s, 0)).not.toContain('eq-bomb')
   })
 
-  it('아니면 왼쪽으로 넘어간다', () => {
-    const s = armed([HEART])
+  it('짝수가 하나라도 있으면 왼쪽으로 넘어간다', () => {
+    const s = armed([1, 3, 4])
     expect(inPlayIds(s, 0)).not.toContain('eq-bomb')
     expect(inPlayIds(s, 1)).toContain('eq-bomb')
   })

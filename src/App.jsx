@@ -67,7 +67,7 @@ export default function App() {
               </option>
             ))}
           </select>
-          <button className="dice-test-btn" onClick={rollTest} title="판정 주사위 연출 시험 (4 이상 성공)">
+          <button className="dice-test-btn" onClick={rollTest} title="판정 주사위 연출 시험 (1개: 5·6 성공)">
             🎲 주사위
           </button>
         </span>}
@@ -93,8 +93,8 @@ export default function App() {
         <DiceRoll
           key={dice.key}
           values={dice.values}
-          label={dice.values.length > 1 ? `주사위 ${dice.values.length}개 시험` : '주사위 시험 (4 이상 성공)'}
-          result={dice.values.length > 1 ? undefined : dice.values[0] >= 4 ? '성공!' : '실패'}
+          label={dice.values.length > 1 ? `주사위 ${dice.values.length}개 시험` : '주사위 시험 (5·6 성공)'}
+          result={dice.values.length > 1 ? undefined : dice.values[0] >= 5 ? '성공!' : '실패'}
           onDone={() => setDice(null)}
           holdMs={1400}
         />

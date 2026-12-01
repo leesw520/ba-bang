@@ -29,7 +29,7 @@
   { "id": "char-nonomi", "code": "C06", "type": "character", "name": "주르도네", "hp": 4, "ref": "Jourdonnais",
     "text": "항상 술통을 가진 것으로 칩니다.",
     "details": [
-      "뱅!을 맞으면 판정해서 ♥가 나오면 피합니다.",
+      "뱅!을 맞으면 주사위 2개를 굴려 모두 짝수면 피합니다.",
       "실제 술통 카드가 있으면 판정을 두 번 할 수 있습니다."
     ] },
   { "id": "char-ayane", "code": "C07", "type": "character", "name": "킷 칼슨", "hp": 4, "ref": "Kit Carlson",
@@ -39,10 +39,10 @@
       "2장을 가져오고, 나머지 1장은 덱 위에 되돌려 놓습니다."
     ] },
   { "id": "char-hifumi", "code": "C08", "type": "character", "name": "럭키 듀크", "hp": 4, "ref": "Lucky Duke",
-    "text": "판정할 때 2장을 펼치고 하나를 고릅니다.",
+    "text": "판정할 때 주사위를 두 번 굴리고 하나를 고릅니다.",
     "details": [
-      "두 장 중 원하는 결과를 적용합니다.",
-      "판정이 끝나면 두 장 모두 버립니다."
+      "판정 주사위(1~3개)를 한 번 더 굴립니다.",
+      "두 결과 중 원하는 쪽을 적용합니다."
     ] },
   { "id": "char-shiroko", "code": "C09", "type": "character", "name": "폴 리그렛", "hp": 3, "ref": "Paul Regret",
     "text": "항상 야생마를 가진 것으로 칩니다.",

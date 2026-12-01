@@ -2,7 +2,8 @@
  * 엔진 공용 도우미. 모든 함수는 ctx = { s: 작업 중인 상태(복사본), db: 카드 데이터 } 를 받는다.
  * db = { cardsById: Map, copiesById: Map }
  */
-import { shuffleInPlace } from './rng.js'
+import { rollDie, shuffleInPlace } from './rng.js'
+import { diceCountOf, matchDice } from './dice.js'
 
 export class RuleError extends Error {
   constructor(message) {
@@ -134,22 +135,20 @@ export function hasUnlimitedShots(ctx, i) {
   return equipOf(ctx, i).some((eq) => eq.unlimitedAttacks)
 }
 
-// ── 판정 (뱅의 "Draw!") ──
-/** 덱 맨 위를 펼쳐 버림 더미에 놓고, 조건에 맞는지 돌려준다 */
+// ── 판정 (주사위) ──
+/**
+ * 주사위를 check.dice 개(1~3) 굴려 check.match 조건에 맞는지 돌려준다. 눈은 시드 RNG 로 정해진다.
+ * 덱은 건드리지 않는다 (원작의 "카드 펼치기" 대신).
+ */
 export function runCheck(ctx, i, check, label) {
-  const copyId = drawCard(ctx)
-  if (!copyId) {
-    log(ctx, `${nameOf(ctx, i)} ${label} 판정: 펼칠 카드가 없어 실패`, { t: 'check', player: i, ok: false })
-    return false
-  }
-  ctx.s.discard.push(copyId)
-  const copy = copyOf(ctx.db, copyId)
-  const m = check.match ?? {}
-  const ok = (!m.suits || m.suits.includes(copy.suit)) && (!m.ranks || m.ranks.includes(copy.rank))
-  log(ctx, `${nameOf(ctx, i)} ${label} 판정: ${cardLabel(ctx, copyId)} → ${ok ? '성공' : '실패'}`, {
+  const dice = Array.from({ length: diceCountOf(check) }, () => rollDie(ctx.s))
+  const ok = matchDice(check.match, dice)
+  const shown = dice.join(' · ')
+  log(ctx, `${nameOf(ctx, i)} ${label} 판정: 🎲 ${shown} → ${ok ? '성공' : '실패'}`, {
     t: 'check',
     player: i,
-    copyId,
+    label,
+    dice,
     ok,
   })
   return ok

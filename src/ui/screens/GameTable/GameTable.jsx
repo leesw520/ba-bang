@@ -5,6 +5,7 @@ import GameCard from '../../components/GameCard/GameCard.jsx'
 import Hand, { cardWidthFor } from './Hand.jsx'
 import Seat from './Seat.jsx'
 import TargetArrow from '../../components/TargetArrow/TargetArrow.jsx'
+import DiceRoll from '../../components/Dice/DiceRoll.jsx'
 import { cardOfCopy, describePending, distanceInfo, groupActions, playerName, seatPositions } from './gameView.js'
 import './GameTable.css'
 
@@ -50,14 +51,14 @@ export default function GameTable({ g, mains }) {
   }, [state])
 
   // ── 판정·피해 알림 (새로 생긴 로그만) ──
-  const [toast, setToast] = useState(null)
+  const [rolls, setRolls] = useState([]) // 재생할 주사위 판정 (로그 항목) 대기열
   const [flashes, setFlashes] = useState({})
   const prevLog = useRef(state.log.length)
   useEffect(() => {
     const fresh = state.log.length > prevLog.current ? state.log.slice(prevLog.current) : []
     prevLog.current = state.log.length
-    const check = fresh.filter((e) => e.t === 'check').at(-1)
-    if (check) setToast({ ...check, key: check.n })
+    const checks = fresh.filter((e) => e.t === 'check' && e.dice)
+    if (checks.length) setRolls((q) => [...q, ...checks])
     const hit = {}
     for (const e of fresh) {
       if (e.t === 'damage') hit[e.player] = 'hit'
@@ -69,11 +70,7 @@ export default function GameTable({ g, mains }) {
       return () => clearTimeout(t)
     }
   }, [state])
-  useEffect(() => {
-    if (!toast) return
-    const t = setTimeout(() => setToast(null), 2200)
-    return () => clearTimeout(t)
-  }, [toast])
+  const roll = rolls[0]
 
   const playBack = useMemo(() => {
     for (const c of db.copiesById.values()) {
@@ -312,11 +309,14 @@ export default function GameTable({ g, mains }) {
           flash={flashes[me]}
         />
 
-        {toast && (
-          <div key={toast.key} className={`check-toast ${toast.ok ? 'ok' : 'fail'}`}>
-            {toast.copyId && <GameCard copy={db.copiesById.get(toast.copyId)} card={cardOfCopy(db, toast.copyId)} mains={mains} />}
-            <p>{toast.msg}</p>
-          </div>
+        {roll && (
+          <DiceRoll
+            key={roll.n}
+            values={roll.dice}
+            label={`${playerName(db, state.players[roll.player])} · ${roll.label ?? ''} 판정`}
+            result={roll.ok ? '성공!' : '실패'}
+            onDone={() => setRolls((q) => q.slice(1))}
+          />
         )}
       </div>
 

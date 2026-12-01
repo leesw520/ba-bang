@@ -1,6 +1,7 @@
 /** 엔진 테스트용 도우미: 실제 content/ 데이터로 엔진을 만들고, 상태를 원하는 장면으로 조작한다 */
 import { decks, gameSetupOf } from '../../content/index.js'
 import { createEngine } from '../index.js'
+import { rollDie } from '../rng.js'
 
 const setup = gameSetupOf(decks.find((d) => d.id === 'base-deck'))
 export const db = setup.db
@@ -20,6 +21,15 @@ export function findCopy(pred) {
 
 export function newGame(playerCount = 4, seed = 1) {
   return engine.newGame({ deck, playerCount, seed })
+}
+
+/** 다음 주사위들이 values 순서대로 나오게 하는 난수 상태 (판정 결과 정하기) */
+export function rngFor(values) {
+  for (let seed = 1; seed < 1_000_000; seed++) {
+    const probe = { rng: seed }
+    if (values.every((v) => rollDie(probe) === v)) return seed
+  }
+  throw new Error(`주사위 ${values} 가 나오는 시드를 찾지 못함`)
 }
 
 /** 카드가 어디에 있든 떼어 낸다 */
@@ -42,8 +52,9 @@ function detach(s, copyId) {
  *   hp:      { 1: 1 }
  *   turn:    플레이어 번호 (사용 단계로 시작)
  *   roles:   { 0: 'leader', ... }
+ *   dice:    [5, 6, …]                     다음 판정 주사위 눈 (난수 상태를 맞춰 둠)
  */
-export function scene(state, { hands = {}, inPlay = {}, top = [], hp = {}, turn = 0, roles = {}, alive = {} } = {}) {
+export function scene(state, { hands = {}, inPlay = {}, top = [], hp = {}, turn = 0, roles = {}, alive = {}, dice } = {}) {
   const s = structuredClone(state)
   const used = new Set()
   const take = (cardId) => {
@@ -75,6 +86,7 @@ export function scene(state, { hands = {}, inPlay = {}, top = [], hp = {}, turn 
     s.players[i].roleRevealed = r === 'leader'
   }
   for (const [i, a] of Object.entries(alive)) s.players[i].alive = a
+  if (dice) s.rng = rngFor(dice)
   s.pending = []
   s.turn = { player: turn, phase: 'play', shotsUsed: 0, number: 1 }
   return s

@@ -105,7 +105,6 @@ export default function DiceRoll({ value, values, label, result, onDone, holdMs 
     if (e instanceof Error) setError(e.message)
     setLandedCount((n) => n + 1)
   }
-  const sum = list.reduce((a, b) => a + b, 0)
 
   return (
     <div className={`dice-overlay ${landed ? 'landed' : ''}`} onClick={() => (landed || error) && onDone?.()} role="dialog" aria-label={label ?? '주사위'}>
@@ -128,7 +127,7 @@ export default function DiceRoll({ value, values, label, result, onDone, holdMs 
         {error && <span className="dice-result-text">주사위를 불러오지 못했습니다</span>}
         {landed && !error && (
           <>
-            <span className="dice-number">{list.length > 1 ? `${list.join(' + ')} = ${sum}` : list[0]}</span>
+            <span className="dice-number">{list.join(' · ')}</span>
             {result && <span className="dice-result-text">{result}</span>}
           </>
         )}
