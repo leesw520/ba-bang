@@ -1,0 +1,34 @@
+{
+  "factions": [
+    { "id": "abydos", "name": "아비도스", "nameEn": "Abydos" },
+    { "id": "gehenna", "name": "게헨나", "nameEn": "Gehenna" },
+    { "id": "trinity", "name": "트리니티", "nameEn": "Trinity" },
+    { "id": "millennium", "name": "밀레니엄", "nameEn": "Millennium" },
+    { "id": "hyakkiyako", "name": "백귀야행", "nameEn": "Hyakkiyako" },
+    { "id": "shanhaijing", "name": "산해경", "nameEn": "Shanhaijing" },
+    { "id": "red-winter", "name": "붉은겨울", "nameEn": "Red Winter" },
+    { "id": "valkyrie", "name": "발키리", "nameEn": "Valkyrie" },
+    { "id": "srt", "name": "SRT", "nameEn": "SRT" },
+    { "id": "highlander", "name": "하이랜더", "nameEn": "Highlander" },
+    { "id": "wildhunt", "name": "와일드헌트", "nameEn": "Wildhunt" },
+    { "id": "schale", "name": "샬레", "nameEn": "SCHALE", "neutral": true }
+  ],
+  "students": [
+    { "name": "호시노", "wiki": "Hoshino", "faction": "abydos", "club": "대책위원회" },
+    { "name": "시로코", "wiki": "Shiroko", "faction": "abydos", "club": "대책위원회" },
+    { "name": "세리카", "wiki": "Serika", "faction": "abydos", "club": "대책위원회" },
+    { "name": "노노미", "wiki": "Nonomi", "faction": "abydos", "club": "대책위원회" },
+    { "name": "아야네", "wiki": "Ayane", "faction": "abydos", "club": "대책위원회" },
+    { "name": "아루", "wiki": "Aru", "faction": "gehenna", "club": "흥신소 68" },
+    { "name": "무츠키", "wiki": "Mutsuki", "faction": "gehenna", "club": "흥신소 68" },
+    { "name": "카요코", "wiki": "Kayoko", "faction": "gehenna", "club": "흥신소 68" },
+    { "name": "하루카", "wiki": "Haruka", "faction": "gehenna", "club": "흥신소 68" },
+    { "name": "히나", "wiki": "Hina", "faction": "gehenna", "club": "선도부" },
+    { "name": "이오리", "wiki": "Iori", "faction": "gehenna", "club": "선도부" },
+    { "name": "히후미", "wiki": "Hifumi", "faction": "trinity", "club": "보충수업부" },
+    { "name": "세리나", "wiki": "Serina", "faction": "trinity", "club": "구호기사단" },
+    { "name": "츠루기", "wiki": "Tsurugi", "faction": "trinity", "club": "정의실현부" },
+    { "name": "유우카", "wiki": "Yuuka", "faction": "millennium", "club": "세미나" },
+    { "name": "아리스", "wiki": "Arisu", "faction": "millennium", "club": "게임개발부" }
+  ]
+}

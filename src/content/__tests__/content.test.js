@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cards, decks, validation, serialsOf, mainArtOf, backImageOf, expandDeck, gameSetupOf } from '../index.js'
+import { cards, decks, validation, serialsOf, mainArtOf, backImageOf, expandDeck, gameSetupOf, factions, students, factionEmblemOf, NEUTRAL_FACTION } from '../index.js'
 import { validateContent } from '../validate.js'
 
 describe('content/ 데이터', () => {
@@ -38,6 +38,21 @@ describe('content/ 데이터', () => {
     const { play, characters, roles } = expandDeck(decks.find((d) => d.id === 'base-deck'))
     for (const g of [...play.groups, ...characters.groups, ...roles.groups])
       expect(serialsOf(g.card).length, `${g.card.code} ${g.card.name}`).toBe(g.copies.length)
+  })
+
+  it('세력: 모든 세력에 엠블럼이 있고, 학생은 있는 세력에 속한다', () => {
+    for (const f of factions) expect(factionEmblemOf(f.id), f.id).toBeTruthy()
+    const ids = new Set(factions.map((f) => f.id))
+    for (const s of students) expect(ids.has(s.faction), s.name).toBe(true)
+    expect(NEUTRAL_FACTION).toBe('schale')
+  })
+
+  it('시리얼의 세력: 태그 속 학생으로 찾고, 없으면 샬레', () => {
+    const shot = serialsOf(cards.find((c) => c.id === 'act-shot'))
+    const by = (id) => shot.find((s) => s.serial === id)
+    expect(by('P01-001')).toMatchObject({ faction: 'abydos', student: '호시노', club: '대책위원회' })
+    expect(by('P01-002')).toMatchObject({ faction: 'gehenna', student: '히나', club: '선도부' })
+    expect(by('P01-025').faction).toBe('schale')
   })
 
   it('대표 일러스트: 지정이 없으면 첫 번째, 화면에서 바꾸면 그것', () => {
@@ -150,6 +165,14 @@ describe('validateContent', () => {
     expect(run({ serialInfos: [{ serial: 'P01-001', credits: { 'P01-001-01': '@someone' } }] })).toBe('')
     expect(run({ serialInfos: [{ serial: 'P01-001', credits: { 'P02-001-01': '@someone' } }] })).toMatch(/credits의/)
     expect(run({ serialInfos: [{ serial: 'P01-001', credits: { 'P01-001-01': '' } }] })).toMatch(/출처가 비어/)
+  })
+
+  it('세력 표와 시리얼의 세력을 검사한다', () => {
+    const fs = [{ id: 'abydos', name: '아비도스' }, { id: 'schale', name: '샬레', neutral: true }]
+    expect(run({ factions: fs, students: [{ name: '호시노', faction: 'abydos' }] })).toBe('')
+    expect(run({ factions: fs, students: [{ name: '호시노', faction: 'nowhere' }] })).toMatch(/없는 세력 "nowhere"/)
+    expect(run({ factions: fs, students: [{ name: 'a', faction: 'abydos' }, { name: 'a', faction: 'abydos' }] })).toMatch(/두 번/)
+    expect(run({ factions: fs, serialInfos: [{ serial: 'P01-001', faction: 'nowhere' }] })).toMatch(/없는 세력/)
   })
 
   it('카드 코드가 없는 이미지 파일을 경고한다', () => {

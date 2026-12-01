@@ -1,6 +1,5 @@
 import CardFace from '../CardFace/CardFace.jsx'
-import { backImageOf, copyArtOf } from '../../../content/index.js'
-import { suitRankOf, isRedSuit } from '../../labels.js'
+import { backImageOf, copyArtOf, copySerialOf } from '../../../content/index.js'
 import './GameCard.css'
 
 /**
@@ -21,12 +20,11 @@ export default function GameCard({ copy, card, faceDown = false, compact = true,
     )
   }
   const art = copyArtOf(copy?.copyId, card, mains)
-  const sr = suitRankOf(copy)
+  const faction = copySerialOf(copy?.copyId, card)?.faction
   return (
     <div className={`game-card ${className}`} {...rest}>
       {art ? <img src={art.url} alt="" draggable={false} /> : <div className="game-card-blank" />}
-      <CardFace card={card} compact={compact} />
-      {sr && <span className={`game-card-suit ${isRedSuit(copy.suit) ? 'red' : ''}`}>{sr}</span>}
+      <CardFace card={card} faction={faction} compact={compact} />
     </div>
   )
 }

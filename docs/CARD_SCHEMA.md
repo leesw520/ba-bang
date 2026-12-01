@@ -27,6 +27,8 @@
 | `content/cards/*.json` | 카드 정의 배열. 파일 이름은 자유 (종류별로 나누는 것을 권장) |
 | `content/decks/*.json` | 덱 정의. 파일 하나에 덱 하나 |
 | `content/serials/*.json` | 시리얼(개별 카드)별 이름·태그·대표 일러스트 |
+| `content/factions.json` | 세력(학교) 목록과 학생 → 세력·동아리 표 |
+| `content/images/factions/<세력 id>.png` | 세력 엠블럼 (카드 왼쪽 위 문양) |
 | `content/images/cards/<시리얼>-<번호>.<ext>` | 일러스트 (png / webp / jpg / svg). 예: `P01-001-02.jpg` |
 | `content/images/backs/<back>.<ext>` | 카드 뒷면. `<back>` = `play` / `character` / `role` |
 | `content/images/samples/` | 자동 생성된 샘플 일러스트 (`npm run samples`, 시리얼마다 2장). 직접 수정하지 않음 |
@@ -64,6 +66,8 @@
 | `tags` | 태그 (선택). 예: 그림 속 학생 |
 | `main` | 대표 일러스트 (선택). 없으면 첫 번째 일러스트. 덱 뷰어에서 ☆를 누르면 자동으로 저장됨 |
 | `credits` | 일러스트별 출처 (선택). `{ "P02-001-03": "@s_panda_k" }`. 상세 보기 그림 아래에 "출처: …"로 표시 |
+
+| `faction` | 세력 id (선택). 없으면 태그 속 학생 이름으로 `content/factions.json`에서 찾고, 그래도 없으면 샬레(중립) |
 
 - 카드 정의 이름(예: "뱅!")은 **카드군 태그**로 모든 시리얼에 자동으로 붙습니다
 - 덱 뷰어 목록에서 태그를 눌러 거를 수 있고, 상세 보기에는 `#뱅!` `#호시노`처럼 표시됩니다
@@ -186,3 +190,19 @@
 | `note` | 메모 (선택). 상세 보기 시리얼 칸에 ⚠로 표시 |
 
 같은 카드는 구역 안에서 한 줄에 모아 적습니다 (두 줄로 나누면 오류).
+
+## 세력 (`content/factions.json`)
+
+카드 왼쪽 위 문양 자리(원작의 무늬)에 세력 엠블럼을 그립니다. 판정에는 쓰이지 않습니다 (판정은 주사위).
+
+```json
+{
+  "factions": [{ "id": "abydos", "name": "아비도스", "nameEn": "Abydos" }, { "id": "schale", "name": "샬레", "nameEn": "SCHALE", "neutral": true }],
+  "students": [{ "name": "호시노", "wiki": "Hoshino", "faction": "abydos", "club": "대책위원회" }]
+}
+```
+
+- 세력 엠블럼: `content/images/factions/<id>.png` (위키의 `Emblem_Icon_Group_<학교>.png`, 샬레는 `SCHALE.png`를 밝게 바꾼 것)
+- `neutral: true` 세력(샬레)은 학생이 정해지지 않은 카드에 쓰임
+- 시리얼의 태그에 학생 이름(`students[].name`)이 있으면 그 학생의 세력·동아리가 붙음. 상세 보기에 "아비도스 · 대책위원회"처럼 표시
+- 새 학생은 `students`에 한 줄 추가

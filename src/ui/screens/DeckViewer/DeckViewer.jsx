@@ -183,7 +183,7 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
                 previewMaxEdge={190}
                 frontImage={e.serial ? mainArtOf(e.serial, mains)?.url : undefined}
                 backImage={backImageOf(e.group.card)}
-                overlay={<CardFace card={e.group.card} name={view === 'serial' ? e.serial?.name : undefined} compact />}
+                overlay={<CardFace card={e.group.card} name={view === 'serial' ? e.serial?.name : undefined} faction={e.serial?.faction} compact />}
               />
               {view === 'card' && e.group.copies.length > 1 && <span className="count-badge">×{e.group.copies.length}</span>}
               {view === 'serial' && e.group.selected.includes(e.serial.serial) && <span className="pick-badge" title="덱에 넣음">✓</span>}

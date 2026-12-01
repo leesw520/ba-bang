@@ -891,3 +891,8 @@
 .art-credit {
   color: var(--text);
 }
+
+.faction-tag {
+  background: rgba(125, 211, 252, 0.14);
+  color: #bae6fd;
+}

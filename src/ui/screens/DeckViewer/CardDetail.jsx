@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Card3D from '../../components/Card3D/Card3D.jsx'
 import CardFace from '../../components/CardFace/CardFace.jsx'
 import SerialBar from './SerialBar.jsx'
-import { backImageOf, mainArtOf } from '../../../content/index.js'
+import { backImageOf, mainArtOf, factionsById } from '../../../content/index.js'
 import {
   TYPE_LABEL,
   IMAGE_SOURCE_LABEL,
@@ -112,7 +112,7 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
             size={viewerCardHeight(vp)}
             frontImage={shown?.url}
             backImage={backImageOf(card)}
-            overlay={<CardFace card={card} serial={current?.serial} name={current?.name} />}
+            overlay={<CardFace card={card} serial={current?.serial} name={current?.name} faction={current?.faction} />}
             onSingleClick={() => setViewing(false)}
             doubleClickFlips
           />
@@ -149,6 +149,12 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
             <span className={`type-chip type-${card.type}`}>{TYPE_LABEL[card.type]}</span>
             <span className="tag">덱에 {copies.length}장</span>
             {shown && <span className={`tag ${shown.source === 'sample' ? 'tag-muted' : ''}`}>{IMAGE_SOURCE_LABEL[shown.source]}</span>}
+            {current?.faction && factionsById.get(current.faction) && !factionsById.get(current.faction).neutral && (
+              <span className="tag faction-tag" title="세력 · 동아리">
+                {factionsById.get(current.faction).name}
+                {current.club && ` · ${current.club}`}
+              </span>
+            )}
             {current?.allTags.map((tg) => (
               <span key={tg} className={`tag serial-tag ${tg === card.name ? 'base' : ''}`} title={tg === card.name ? '카드군' : '태그'}>
                 #{tg}

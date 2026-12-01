@@ -17,6 +17,7 @@ KINDS = [
     ('full', '{n}_00.png'),              # 전신 스탠딩 (투명 배경) — 캐릭터 카드용
     ('promo', 'Card_Jp_{n}.png'),        # 모집 홍보 카드 (글자 포함) — 참고용
     ('memorial', 'Memorial_Lobby_{n}.jpg'),  # 메모리얼 로비 일러스트 (가로) — 참고용
+    ('favor', 'Emblem_Icon_Favor_{n}.png'),  # 학생 엠블럼 일러스트 (가로 242×92) — 플레이어 표시용 후보
 ]
 
 

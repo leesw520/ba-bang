@@ -6,6 +6,9 @@
  *   이름·태그·대표 일러스트는 content/serials/*.json 에 적는다.
  * - 일러스트(art): 시리얼 하나의 그림 후보. 파일 이름 `<시리얼>-<번호>` (예: content/images/cards/P01-001-02.jpg).
  *   파일을 넣기만 하면 후보가 늘어나고, 그중 하나를 대표 일러스트(main)로 고른다.
+ * - 세력(faction): 학교(아비도스·게헨나…). content/factions.json 에 세력 목록과 학생→세력·동아리 표.
+ *   시리얼의 세력 = 시리얼 정보의 faction, 없으면 태그 속 학생 이름으로 찾음, 그래도 없으면 샬레(중립).
+ *   카드 왼쪽 위 문양 자리에 세력 엠블럼(content/images/factions/<id>.png)을 그린다.
  * - 사본(copy): 덱에 실제로 들어가는 카드 한 장. 무늬·숫자를 가지며 게임 엔진은 사본 id(예: P01#07)로 카드를 다룬다.
  */
 import { validateContent, SERIAL_RE, ART_RE } from './validate.js'
@@ -13,6 +16,7 @@ import { validateContent, SERIAL_RE, ART_RE } from './validate.js'
 const cardFiles = import.meta.glob('/content/cards/*.json', { eager: true, import: 'default' })
 const deckFiles = import.meta.glob('/content/decks/*.json', { eager: true, import: 'default' })
 const serialFiles = import.meta.glob('/content/serials/*.json', { eager: true, import: 'default' })
+const factionFile = Object.values(import.meta.glob('/content/factions.json', { eager: true, import: 'default' }))[0] ?? { factions: [], students: [] }
 const imageFiles = import.meta.glob('/content/images/**/*.{png,webp,jpg,jpeg,svg}', {
   eager: true,
   query: '?url',
@@ -33,6 +37,23 @@ export const decks = Object.values(deckFiles).sort((a, b) => a.name.localeCompar
 /** 시리얼 정보 (개별 카드 이름·태그): [{ serial, name?, tags? }] */
 export const serialInfos = Object.values(serialFiles).flat()
 const serialInfoBy = new Map(serialInfos.map((s) => [s.serial, s]))
+
+/** 세력(학교)과 학생 표 */
+export const factions = factionFile.factions
+export const factionsById = new Map(factions.map((f) => [f.id, f]))
+export const students = factionFile.students
+const studentsByName = new Map(students.map((s) => [s.name, s]))
+export const NEUTRAL_FACTION = factions.find((f) => f.neutral)?.id ?? null
+
+/** 세력 엠블럼 이미지 url */
+export const factionEmblemOf = (id) => images[`factions/${id}`] ?? null
+
+/** 시리얼 정보 → { faction, student, club } (faction 은 세력 id) */
+function factionInfo(info) {
+  const student = (info?.tags ?? []).map((tag) => studentsByName.get(tag)).find(Boolean) ?? null
+  const faction = info?.faction ?? student?.faction ?? NEUTRAL_FACTION
+  return { faction, student: student?.name ?? null, club: student?.club ?? null }
+}
 
 /** 폴더(cards | samples)별 일러스트: 시리얼 → [{ art, url }] (번호순) */
 function collectArts(folder) {
@@ -74,6 +95,7 @@ function artsOf(serial) {
  *   tags: 시리얼 정보의 태그, allTags: 카드 정의 이름(카드군 태그) + tags
  *   arts: 이 카드의 일러스트 후보 (파일 이름 <시리얼>-<번호>, 예: P01-001-02). credit = 출처 (시리얼 정보의 credits)
  *   main: 대표 일러스트 이름 (시리얼 정보의 main, 없으면 첫 번째 일러스트)
+ *   faction / student / club: 세력 id, 태그에서 찾은 학생 이름, 동아리 (세력은 없으면 샬레)
  */
 export function serialsOf(card) {
   return [...(serialIdsByCode.get(card.code) ?? [])].sort().map((serial) => {
@@ -81,7 +103,7 @@ export function serialsOf(card) {
     const tags = info?.tags ?? []
     const arts = artsOf(serial).map((a) => ({ ...a, credit: info?.credits?.[a.art] ?? null }))
     const main = arts.some((a) => a.art === info?.main) ? info.main : arts[0]?.art ?? null
-    return { serial, name: info?.name ?? card.name, tags, allTags: [card.name, ...tags.filter((x) => x !== card.name)], arts, main }
+    return { serial, name: info?.name ?? card.name, tags, allTags: [card.name, ...tags.filter((x) => x !== card.name)], arts, main, ...factionInfo(info) }
   })
 }
 
@@ -96,11 +118,15 @@ export function mainArtOf(s, overrides = {}) {
  * 사본 id 가 시리얼(예: P01-001)이면 그 시리얼의 대표 일러스트, 임시 id(예: P01#07)이면 카드군 첫 시리얼의 대표 일러스트.
  */
 const serialsCache = new Map()
-export function copyArtOf(copyId, card, overrides = {}) {
+/** 사본 한 장이 어느 시리얼로 보이는지: 사본 id 가 시리얼이면 그것, 임시 id 면 그림이 있는 첫 시리얼 */
+export function copySerialOf(copyId, card) {
   if (!card) return undefined
   if (!serialsCache.has(card.id)) serialsCache.set(card.id, serialsOf(card))
   const serials = serialsCache.get(card.id)
-  const s = serials.find((x) => x.serial === copyId) ?? serials.find((x) => x.arts.length) ?? serials[0]
+  return serials.find((x) => x.serial === copyId) ?? serials.find((x) => x.arts.length) ?? serials[0]
+}
+export function copyArtOf(copyId, card, overrides = {}) {
+  const s = copySerialOf(copyId, card)
   return s ? mainArtOf(s, overrides) : undefined
 }
 
@@ -132,6 +158,8 @@ export const validation = validateContent({
   serialExists: (serial) => knownSerials.has(serial),
   artExists: (art) => knownArts.has(art),
   serialInfos,
+  factions,
+  students,
   orphanSerials,
 })
 

@@ -155,9 +155,9 @@ function validateDeck(deck, cardsById, err, warn, serialExists) {
 }
 
 /**
- * @param {{cards: object[], decks: object[], hasSerials?: (card) => boolean, serialExists?: (serial) => boolean, artExists?: (art) => boolean, serialInfos?: object[], orphanSerials?: string[]}} content
+ * @param {{cards: object[], decks: object[], hasSerials?: (card) => boolean, serialExists?: (serial) => boolean, artExists?: (art) => boolean, serialInfos?: object[], factions?: object[], students?: object[], orphanSerials?: string[]}} content
  */
-export function validateContent({ cards, decks = [], hasSerials, serialExists, artExists, serialInfos = [], orphanSerials = [] }) {
+export function validateContent({ cards, decks = [], hasSerials, serialExists, artExists, serialInfos = [], factions, students = [], orphanSerials = [] }) {
   const errors = []
   const warnings = []
   const err = (m) => errors.push(m)
@@ -178,6 +178,19 @@ export function validateContent({ cards, decks = [], hasSerials, serialExists, a
   }
   for (const s of orphanSerials) warnings.push(`이미지 ${s}: 해당하는 카드 코드가 없습니다`)
 
+  // 세력·학생 표 (content/factions.json)
+  const factionIds = factions ? new Set(factions.map((f) => f.id)) : null
+  if (factions) {
+    if (factions.filter((f) => f.neutral).length > 1) err('세력: neutral(중립) 세력은 하나만')
+    const names = new Set()
+    for (const s of students) {
+      if (!isText(s?.name)) err('학생: name이 비어 있습니다')
+      else if (names.has(s.name)) err(`학생 "${s.name}"이 두 번 적혀 있습니다`)
+      names.add(s?.name)
+      if (!factionIds.has(s?.faction)) err(`학생 "${s?.name}": 없는 세력 "${s?.faction}"`)
+    }
+  }
+
   // 시리얼 정보 (content/serials/): 형식·중복·태그
   const infoSeen = new Set()
   for (const info of serialInfos) {
@@ -192,6 +205,7 @@ export function validateContent({ cards, decks = [], hasSerials, serialExists, a
     infoSeen.add(info.serial)
     if (info.tags !== undefined && !(Array.isArray(info.tags) && info.tags.every(isText))) err(`${at}: tags는 문자열 배열이어야 합니다`)
     if (info.name !== undefined && !isText(info.name)) err(`${at}: name은 비어 있지 않은 문자열이어야 합니다`)
+    if (info.faction !== undefined && factionIds && !factionIds.has(info.faction)) err(`${at}: 없는 세력 "${info.faction}" (content/factions.json)`)
     if (info.credits !== undefined) {
       if (!info.credits || typeof info.credits !== 'object' || Array.isArray(info.credits)) err(`${at}: credits는 { "일러스트": "출처" } 형태여야 합니다`)
       else
