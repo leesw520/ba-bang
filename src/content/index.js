@@ -48,9 +48,15 @@ export const NEUTRAL_FACTION = factions.find((f) => f.neutral)?.id ?? null
 /** 세력 엠블럼 이미지 url */
 export const factionEmblemOf = (id) => images[`factions/${id}`] ?? null
 
-/** 시리얼 정보 → { faction, student, club } (faction 은 세력 id) */
-function factionInfo(info) {
-  const student = (info?.tags ?? []).map((tag) => studentsByName.get(tag)).find(Boolean) ?? null
+/** 캐릭터(학생) 초상화 url — 게임 자리 아이콘용. content/images/portraits/<위키 이름>.png */
+export function portraitOf(card) {
+  const s = card?.student ? studentsByName.get(card.student) : null
+  return s ? (images[`portraits/${s.wiki.toLowerCase()}`] ?? null) : null
+}
+
+/** 시리얼 정보 → { faction, student, club } (faction 은 세력 id). 캐릭터 카드는 카드의 student 로도 찾음 */
+function factionInfo(info, card) {
+  const student = [...(info?.tags ?? []), card?.student].map((name) => studentsByName.get(name)).find(Boolean) ?? null
   const faction = info?.faction ?? student?.faction ?? NEUTRAL_FACTION
   return { faction, student: student?.name ?? null, club: student?.club ?? null }
 }
@@ -103,7 +109,7 @@ export function serialsOf(card) {
     const tags = info?.tags ?? []
     const arts = artsOf(serial).map((a) => ({ ...a, credit: info?.credits?.[a.art] ?? null }))
     const main = arts.some((a) => a.art === info?.main) ? info.main : arts[0]?.art ?? null
-    return { serial, name: info?.name ?? card.name, tags, allTags: [card.name, ...tags.filter((x) => x !== card.name)], arts, main, ...factionInfo(info) }
+    return { serial, name: info?.name ?? card.name, tags, allTags: [card.name, ...tags.filter((x) => x !== card.name)], arts, main, ...factionInfo(info, card) }
   })
 }
 

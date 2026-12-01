@@ -51,6 +51,9 @@ function validateCard(card, err) {
   switch (card.type) {
     case 'character':
       if (!isInt(card.hp, 1, 6)) err(`${at}: hp는 1~6 정수여야 합니다`)
+      if (card.student !== undefined && !isText(card.student)) err(`${at}: student는 학생 이름이어야 합니다`)
+      for (const k of ['ability', 'exSkill'])
+        if (card[k] !== undefined && !isText(card[k])) err(`${at}: ${k}는 비어 있지 않은 문장이어야 합니다 (미정이면 적지 않음)`)
       break
     case 'role':
       if (!ROLE_KINDS.includes(card.roleKind)) err(`${at}: roleKind는 ${ROLE_KINDS.join('/')} 중 하나`)
@@ -189,6 +192,8 @@ export function validateContent({ cards, decks = [], hasSerials, serialExists, a
       names.add(s?.name)
       if (!factionIds.has(s?.faction)) err(`학생 "${s?.name}": 없는 세력 "${s?.faction}"`)
     }
+    for (const c of cards)
+      if (c?.type === 'character' && c.student && !names.has(c.student)) err(`카드 ${c.id}: 학생 "${c.student}"가 content/factions.json 에 없습니다`)
   }
 
   // 시리얼 정보 (content/serials/): 형식·중복·태그

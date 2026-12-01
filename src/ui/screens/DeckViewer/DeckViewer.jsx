@@ -25,6 +25,7 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
   const [view, setView] = useState('serial')
   const [tag, setTag] = useState(null) // 태그 필터 (null = 전체)
   const [openIndex, setOpenIndex] = useState(null)
+  const [editing, setEditing] = useState(false) // 덱 편집: 카드를 누르면 상세 대신 덱에 넣기/빼기
 
   const { play, characters, roles } = useMemo(() => expandDeck(deck), [deck])
 
@@ -78,6 +79,13 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
   }
   const changeView = (key) => {
     setView(key)
+    setOpenIndex(null)
+    if (key !== 'serial') setEditing(false)
+  }
+  // 덱 편집은 시리얼(개별 카드) 단위로 고르므로 개별 카드 보기로 바꾼다
+  const toggleEditing = () => {
+    setEditing((v) => !v)
+    setView('serial')
     setOpenIndex(null)
   }
   const changeTag = (next) => {
@@ -143,7 +151,15 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
             </button>
           ))}
         </div>
+        <button className={`edit-toggle ${editing ? 'active' : ''}`} aria-pressed={editing} onClick={toggleEditing} title="카드를 눌러 덱에 넣거나 빼기">
+          {editing ? '✓ 편집 끝내기' : '★ 덱 편집'}
+        </button>
       </div>
+      {editing && (
+        <p className="edit-hint">
+          덱 편집 중 — 카드를 누르면 덱에 넣거나 뺍니다. <span className="star">★</span> = 덱에 들어감. 필요한 장수보다 많은 시리얼은 <span className="extra-chip">추가</span> 번호로 표시합니다.
+        </p>
+      )}
 
       <div className="tag-bar" role="group" aria-label="태그로 거르기">
         <span className="tag-bar-label">태그</span>
@@ -176,7 +192,12 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
       <ul className="card-grid">
         {entries.map((e, i) => (
           <li key={e.key}>
-            <button className="card-tile" onClick={() => setOpenIndex(i)} aria-label={`${view === 'serial' ? e.serial.name : e.group.card.name} 상세 보기`}>
+            <button
+              className={`card-tile ${editing ? (inDeck(e) ? 'picked' : 'unpicked') : ''}`}
+              onClick={() => (editing ? onToggleSerial(e.group.card.id, e.serial.serial) : setOpenIndex(i))}
+              aria-pressed={editing ? inDeck(e) : undefined}
+              aria-label={editing ? `${e.serial.name} ${inDeck(e) ? '덱에서 빼기' : '덱에 넣기'}` : `${view === 'serial' ? e.serial.name : e.group.card.name} 상세 보기`}
+            >
               <Card3D
                 preview
                 previewScale={1}
@@ -186,16 +207,18 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
                 overlay={<CardFace card={e.group.card} name={view === 'serial' ? e.serial?.name : undefined} faction={e.serial?.faction} compact />}
               />
               {view === 'card' && e.group.copies.length > 1 && <span className="count-badge">×{e.group.copies.length}</span>}
-              {view === 'serial' && e.group.selected.includes(e.serial.serial) && <span className="pick-badge" title="덱에 넣음">✓</span>}
+              {view === 'serial' && inDeck(e) && <span className="pick-badge" title="덱에 들어감">★</span>}
               <span className="tile-name">{view === 'serial' ? e.serial.name : e.group.card.name}</span>
               {view === 'serial' ? (
                 <span className="tile-serial">
                   {e.serial.serial}
+                  {extraNo(e) > 0 && <span className="extra-chip" title="덱에 필요한 장수를 넘는 시리얼">추가 {extraNo(e)}</span>}
                   {e.serial.name !== e.group.card.name && <span className="tile-base">#{e.group.card.name}</span>}
                 </span>
-              ) : (
+              ) : null}
+              {(view === 'card' || editing) && (
                 <span className={`pick-count ${pickState(e.group)}`} title="선택한 시리얼 / 덱에 필요한 장수">
-                  선택 {Math.min(e.group.selected.length, 999)}/{e.group.copies.length}
+                  {view === 'card' ? '선택' : e.group.card.name} {e.group.selected.length}/{e.group.copies.length}
                 </span>
               )}
             </button>
@@ -219,6 +242,17 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
       )}
     </div>
   )
+}
+
+/** 이 시리얼이 덱에 들어가는지 */
+function inDeck(e) {
+  return !!e.serial && e.group.selected.includes(e.serial.serial)
+}
+
+/** 덱에 필요한 장수를 넘는 시리얼의 추가 번호 (카드군 시리얼 순서 기준, 필요 장수 안이면 0) */
+function extraNo(e) {
+  const i = e.serials.findIndex((s) => s.serial === e.serial?.serial)
+  return i >= e.group.copies.length ? i - e.group.copies.length + 1 : 0
 }
 
 /** 선택 진행 상태: none(0장) / partial(모자람) / done(딱 맞음) / over(넘침) */

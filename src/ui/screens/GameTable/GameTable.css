@@ -145,6 +145,17 @@
 .seat-self .seat-portrait {
   --card-w: 70px;
 }
+/* 학생 초상화 (자리 아이콘) */
+.seat-face {
+  display: block;
+  width: var(--card-w);
+  height: var(--card-w);
+  object-fit: cover;
+  object-position: 50% 15%;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #e6f3ff, #a9d3f5);
+  box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
 .seat-dead {
   position: absolute;
   inset: 35% -4px auto;

@@ -1,5 +1,6 @@
 import GameCard from '../../components/GameCard/GameCard.jsx'
 import { cardOfCopy } from './gameView.js'
+import { portraitOf } from '../../../content/index.js'
 
 const ROLE_ICON = { leader: '★', guard: '☆', outlaw: '☠', renegade: '◆' }
 
@@ -13,6 +14,7 @@ const ROLE_ICON = { leader: '★', guard: '☆', outlaw: '☠', renegade: '◆' 
  */
 export default function Seat({ p, db, mains, back, self = false, isTurn, isActor, distance, inRange, targetable, onPick, style, flash }) {
   const char = cardOfCopy(db, p.character)
+  const portrait = portraitOf(char) // 학생 초상화 (없으면 캐릭터 카드를 작게)
   const role = p.roleCard ? cardOfCopy(db, p.roleCard) : null
 
   const cls = [
@@ -31,7 +33,11 @@ export default function Seat({ p, db, mains, back, self = false, isTurn, isActor
   return (
     <Tag className={cls} style={style} onClick={targetable ? onPick : undefined} aria-label={targetable ? `P${p.index + 1} 대상으로 고르기` : undefined}>
       <div className="seat-portrait">
-        <GameCard copy={{ copyId: p.character }} card={char} mains={mains} compact />
+        {portrait ? (
+          <img className="seat-face" src={portrait} alt="" draggable={false} />
+        ) : (
+          <GameCard copy={{ copyId: p.character }} card={char} mains={mains} compact />
+        )}
         {!p.alive && <span className="seat-dead">탈락</span>}
       </div>
 

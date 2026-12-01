@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cards, decks, validation, serialsOf, mainArtOf, backImageOf, expandDeck, gameSetupOf, factions, students, factionEmblemOf, NEUTRAL_FACTION } from '../index.js'
+import { cards, decks, validation, serialsOf, mainArtOf, backImageOf, expandDeck, gameSetupOf, factions, students, factionEmblemOf, NEUTRAL_FACTION, portraitOf } from '../index.js'
 import { validateContent } from '../validate.js'
 
 describe('content/ 데이터', () => {
@@ -55,6 +55,17 @@ describe('content/ 데이터', () => {
     expect(by('P01-025').faction).toBe('schale')
   })
 
+  it('캐릭터 카드: 학생마다 스탠딩 카드 그림·초상화·세력이 있다', () => {
+    const chars = cards.filter((c) => c.type === 'character')
+    expect(chars).toHaveLength(20)
+    for (const c of chars) {
+      const [s] = serialsOf(c)
+      expect(s.arts[0].source, c.id).toBe('image')
+      expect(s.faction, c.id).not.toBe(NEUTRAL_FACTION)
+      expect(portraitOf(c), c.id).toBeTruthy()
+    }
+  })
+
   it('대표 일러스트: 지정이 없으면 첫 번째, 화면에서 바꾸면 그것', () => {
     const hoshino = serialsOf(cards.find((c) => c.id === 'act-shot')).find((s) => s.serial === 'P01-001')
     expect(mainArtOf(hoshino).art).toBe(hoshino.main ?? 'P01-001-01')
@@ -68,7 +79,7 @@ describe('content/ 데이터', () => {
     expect(play.copies).toHaveLength(80)
     expect(play.copies.filter((c) => c.card.type === 'action')).toHaveLength(63)
     expect(play.copies.filter((c) => c.card.type === 'equipment')).toHaveLength(17)
-    expect(characters.copies).toHaveLength(16)
+    expect(characters.copies).toHaveLength(20)
     expect(roles.copies.map((c) => c.card.roleKind).sort()).toEqual(
       ['guard', 'guard', 'leader', 'outlaw', 'outlaw', 'outlaw', 'renegade'],
     )
@@ -82,7 +93,8 @@ describe('content/ 데이터', () => {
     const { db, deck } = gameSetupOf(decks.find((d) => d.id === 'base-deck'))
     const all = [...deck.playCards, ...deck.characters, ...deck.roles]
     expect(new Set(all).size).toBe(all.length)
-    expect(deck.playCards[0]).toBe('P01#01')
+    // 사본 id = 덱에서 고른 시리얼 (예: P01-001), 아직 안 골랐으면 임시 id (예: P01#01)
+    expect(deck.playCards[0]).toMatch(/^P01(-\d{3}|#01)$/)
     for (const id of deck.playCards) expect(db.copiesById.get(id).suit, id).toBeTruthy()
   })
 })

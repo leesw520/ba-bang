@@ -24,7 +24,7 @@
 - 이름은 위키 영문 이름 (아리스 = `Arisu`). 다른 옷 버전은 `Shiroko_(Swimsuit)` 처럼 괄호
 - `<이름>_01.png` ~ `_07.png`는 같은 스탠딩의 표정 차분 (받지 않음)
 
-## 받은 학생 (16명)
+## 받은 학생 (25명 — 처음 16명 + 플레이어블로 정한 9명)
 
 | 학교 | 동아리 | 학생 |
 |------|--------|------|
@@ -36,6 +36,13 @@
 | 트리니티 Trinity | 정의실현부 Justice Task Force | 츠루기 |
 | 밀레니엄 Millennium | 세미나 Seminar | 유우카 |
 | 밀레니엄 Millennium | 게임개발부 Game Development Department | 아리스 |
+| 게헨나 Gehenna | 미식연구회 Gourmet Research Society | 하루나 |
+| 밀레니엄 Millennium | C&C Cleaning & Clearing | 네루, 아스나 |
+| 밀레니엄 Millennium | 베리타스 Veritas | 마키 |
+| 트리니티 Trinity | 티파티 Tea Party / 보충수업부 / 방과후 디저트부 After-School Sweets Club | 미카 / 아즈사 / 카즈사, 나츠 |
+| 백귀야행 Hyakkiyako | (동아리 없음) | 와카모 |
+
+실제 카드에 쓰는 것: 전신 스탠딩 → 캐릭터 카드 그림(`scripts/make-character-cards.py`가 5:7 바탕에 올려 `content/images/cards/C##-001-01.jpg`), 얼굴 → 게임 자리 아이콘(`content/images/portraits/`)
 
 학교 엠블럼은 12개 받음: 아비도스, 게헨나, 트리니티, 밀레니엄, 백귀야행, 산해경, 붉은겨울, 발키리, 아리우스, SRT, 하이랜더, 와일드헌트
 

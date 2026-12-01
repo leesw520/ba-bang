@@ -34,6 +34,11 @@ export default function SerialBar({
   const inDeck = current ? selected.includes(current.serial) : false
   const pick = selected.length === 0 ? 'none' : selected.length < need ? 'partial' : selected.length === need ? 'done' : 'over'
   const label = (s) => (s.name !== baseName ? s.name : '')
+  // 덱에 필요한 장수를 넘는 시리얼의 추가 번호 (필요 장수 안이면 0)
+  const extraNo = (s) => {
+    const i = serials.findIndex((x) => x.serial === s.serial)
+    return i >= need ? i - need + 1 : 0
+  }
 
   useEffect(() => onOverlayChange?.(menu || listOpen), [menu, listOpen, onOverlayChange])
 
@@ -63,6 +68,7 @@ export default function SerialBar({
   const serialText = (s) => (
     <span className="serial-combo-text">
       {s.serial}
+      {extraNo(s) > 0 && <span className="extra-chip"> 추가 {extraNo(s)}</span>}
       {label(s) && <span className="serial-menu-name"> {label(s)}</span>}
       {s.tags.length > 0 && <span className="serial-menu-tags"> {s.tags.map((tg) => `#${tg}`).join(' ')}</span>}
     </span>
@@ -104,7 +110,7 @@ export default function SerialBar({
                     }}
                   >
                     {serialText(s)}
-                    {selected.includes(s.serial) && <span className="serial-indeck">덱</span>}
+                    {selected.includes(s.serial) && <span className="serial-indeck">★ 덱</span>}
                   </button>
                 </li>
               ))}

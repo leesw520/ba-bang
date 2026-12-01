@@ -66,6 +66,8 @@ content/            카드 정보·이미지 (계속 추가)
   serials/          시리얼(개별 카드)별 이름·태그·대표 일러스트
   images/cards/     일러스트 (파일명 = <시리얼>-<번호>, 예: P01-001-02.jpg)
   images/backs/     카드 뒷면
+  images/portraits/ 학생 초상화 (게임 자리 아이콘)
+  images/factions/  세력(학교) 엠블럼 (카드 문양)
   images/samples/   임시 샘플 이미지
 src/
   engine/           게임 규칙 엔진 (순수 JS, React 의존 없음)

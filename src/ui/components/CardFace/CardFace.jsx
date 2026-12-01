@@ -10,17 +10,32 @@ const TYPE_ICON = {
   role: 'M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7L12 2z', // 별
 }
 
+/** 개별 카드 이름을 캐릭터 대사로 짓는 카드 — 카드에 적을 때 따옴표로 감싼다 (예: "이건 어떠려나?") */
+const QUOTED_NAME = new Set(['act-shot', 'act-dodge'])
+
+/** 카드에 적을 이름: 개별 이름이 대사인 카드면 따옴표를 붙인다 (카드 정의 이름 그대로일 때는 붙이지 않음) */
+export function faceNameOf(card, name) {
+  const n = name ?? card.name
+  return QUOTED_NAME.has(card.id) && n !== card.name ? `"${n}"` : n
+}
+
 /**
  * 카드 앞면 위에 겹쳐 그리는 글자 층.
  * 이미지는 카드 전체를 덮는 풀 일러스트로 쓰고, 이름·메인 효과는 아래쪽 띠에만 넣어서 그림을 최대한 가리지 않는다.
  * 크기는 카드 폭 기준(cqw)이라 미리보기·상세 어디서든 같은 비율로 보인다.
  * 왼쪽 위 문양 자리: 세력(학교) 엠블럼. 원작의 무늬(♠♥♦♣) 대신이며 판정에는 쓰이지 않는다 (판정은 주사위).
  * serial: 지금 보여 주는 시리얼 번호, name: 개별 카드 이름 (없으면 카드 정의 이름),
- * faction: 세력 id (없으면 카드 종류 아이콘). compact: 작은 미리보기용 (이름만 표시).
+ * faction: 세력 id (없으면 카드 종류 아이콘). club: 동아리 (지금은 쓰지 않음 — 캐릭터 카드는 그림에 들어 있음).
+ * compact: 작은 미리보기용 (이름만 표시).
+ * 캐릭터 카드는 아무것도 겹쳐 그리지 않는다 — 이름·소속·생명력까지 카드 그림에 들어 있음.
  */
-export default function CardFace({ card, serial, name, faction, compact = false }) {
+export default function CardFace({ card, serial, name, faction, club, compact = false }) {
   const f = faction ? factionsById.get(faction) : null
   const emblem = faction ? factionEmblemOf(faction) : null
+  // 캐릭터 카드는 이름과 소속만 (능력·EX 스킬은 별도의 작은 카드)
+  const isChar = card.type === 'character'
+  // 캐릭터 카드는 이름·틀·소속·생명력까지 카드 그림에 들어 있음 (scripts/make-character-cards.py) — 겹쳐 그리지 않음
+  if (isChar) return null
   return (
     <div className={`card-face-overlay type-${card.type} ${compact ? 'compact' : ''}`} aria-hidden="true">
       <div className={`cf-corner ${emblem ? 'has-emblem' : ''}`} title={f?.name}>
@@ -36,7 +51,7 @@ export default function CardFace({ card, serial, name, faction, compact = false 
       {card.equip?.range != null && <div className="cf-range">{card.equip.range}</div>}
 
       <div className="cf-band">
-        <div className="cf-name">{name ?? card.name}</div>
+        <div className="cf-name">{faceNameOf(card, name)}</div>
         {!compact && (
           <>
             <div className="cf-rule" />
@@ -51,3 +66,4 @@ export default function CardFace({ card, serial, name, faction, compact = false 
     </div>
   )
 }
+

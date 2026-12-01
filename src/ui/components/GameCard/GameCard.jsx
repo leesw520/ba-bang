@@ -20,11 +20,11 @@ export default function GameCard({ copy, card, faceDown = false, compact = true,
     )
   }
   const art = copyArtOf(copy?.copyId, card, mains)
-  const faction = copySerialOf(copy?.copyId, card)?.faction
+  const shown = copySerialOf(copy?.copyId, card)
   return (
     <div className={`game-card ${className}`} {...rest}>
       {art ? <img src={art.url} alt="" draggable={false} /> : <div className="game-card-blank" />}
-      <CardFace card={card} faction={faction} compact={compact} />
+      <CardFace card={card} faction={shown?.faction} club={shown?.club} compact={compact} />
     </div>
   )
 }

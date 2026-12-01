@@ -112,7 +112,7 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
             size={viewerCardHeight(vp)}
             frontImage={shown?.url}
             backImage={backImageOf(card)}
-            overlay={<CardFace card={card} serial={current?.serial} name={current?.name} faction={current?.faction} />}
+            overlay={<CardFace card={card} serial={current?.serial} name={current?.name} faction={current?.faction} club={current?.club} />}
             onSingleClick={() => setViewing(false)}
             doubleClickFlips
           />
@@ -163,24 +163,29 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
           </div>
           <h2>{current?.name ?? card.name}</h2>
 
-          <section className="main-effect">
-            <h3>메인 효과 <small>카드에 표시</small></h3>
-            <p className="detail-text">{card.text}</p>
-          </section>
+          {card.type === 'character' ? (
+            <CharacterInfo card={card} faction={current?.faction} club={current?.club} />
+          ) : (
+            <>
+              <section className="main-effect">
+                <h3>메인 효과 <small>카드에 표시</small></h3>
+                <p className="detail-text">{card.text}</p>
+              </section>
 
-          <section>
-            <h3>세부 효과</h3>
-            {details.length > 0 ? (
-              <ul className="detail-details">
-                {details.map((d) => (
-                  <li key={d}>{d}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="detail-empty">추가 설명이 없습니다.</p>
-            )}
-            {card.type === 'character' && <p className="detail-empty">캐릭터 능력은 아직 엔진에 구현되지 않았습니다.</p>}
-          </section>
+              <section>
+                <h3>세부 효과</h3>
+                {details.length > 0 ? (
+                  <ul className="detail-details">
+                    {details.map((d) => (
+                      <li key={d}>{d}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="detail-empty">추가 설명이 없습니다.</p>
+                )}
+              </section>
+            </>
+          )}
 
           {card.type === 'role' && (
             <section>
@@ -189,7 +194,7 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
             </section>
           )}
 
-          {statsOf(card).length > 0 && (
+          {card.type !== 'character' && statsOf(card).length > 0 && (
             <dl className="detail-stats">
               {statsOf(card).map(([k, v]) => (
                 <div key={k}>
@@ -225,5 +230,39 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * 캐릭터 카드 상세: 세력 → 동아리 → 생명력 → 캐릭터 능력 → EX 스킬.
+ * 능력·EX 스킬은 카드 데이터의 ability / exSkill (없으면 "미정" 자리만). 나중에 별도의 작은 카드로 만든다.
+ */
+function CharacterInfo({ card, faction, club }) {
+  const f = faction ? factionsById.get(faction) : null
+  const slot = (label, value) => (
+    <section className="main-effect">
+      <h3>{label}</h3>
+      <p className={`detail-text ${value ? '' : 'is-empty'}`}>{value ?? '미정'}</p>
+    </section>
+  )
+  return (
+    <>
+      <dl className="detail-stats char-stats">
+        <div>
+          <dt>세력</dt>
+          <dd>{f && !f.neutral ? f.name : '없음'}</dd>
+        </div>
+        <div>
+          <dt>동아리</dt>
+          <dd>{club ?? '없음'}</dd>
+        </div>
+        <div>
+          <dt>생명력</dt>
+          <dd>{'♥'.repeat(card.hp)} {card.hp}</dd>
+        </div>
+      </dl>
+      {slot('캐릭터 능력', card.ability)}
+      {slot('EX 스킬', card.exSkill)}
+    </>
   )
 }

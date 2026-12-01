@@ -1,4 +1,4 @@
-"""bluearchive.wiki 에서 학생 16명의 학교·동아리 정보와 이미지, 학교 아이콘을 받는다.
+"""bluearchive.wiki 에서 학생들의 학교·동아리 정보와 이미지, 학교 아이콘을 받는다.
 사용: python -I scripts/fetch-bluearchive-refs.py content/reference/bluearchive
 """
 import json, os, re, sys, time, urllib.parse, urllib.request
@@ -7,7 +7,8 @@ OUT = sys.argv[1]
 API = 'https://bluearchive.wiki/w/api.php'
 UA = 'Mozilla/5.0 (personal fan-project asset fetch)'
 STUDENTS = ['Hoshino', 'Serika', 'Nonomi', 'Ayane', 'Shiroko', 'Mutsuki', 'Aru', 'Kayoko', 'Haruka',
-            'Iori', 'Hina', 'Hifumi', 'Serina', 'Tsurugi', 'Yuuka', 'Arisu']
+            'Iori', 'Hina', 'Hifumi', 'Serina', 'Tsurugi', 'Yuuka', 'Arisu',
+            'Haruna', 'Neru', 'Asuna', 'Maki', 'Mika', 'Azusa', 'Kazusa', 'Natsu', 'Wakamo']
 SCHOOLS = ['Abydos', 'Gehenna', 'Trinity', 'Millennium', 'Hyakkiyako', 'Shanhaijing', 'Red Winter',
            'Valkyrie', 'Arius', 'SRT', 'Highlander', 'Wildhunt']
 # 파일 종류: (저장 이름, 위키 파일 이름 틀)

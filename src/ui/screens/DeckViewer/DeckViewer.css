@@ -70,6 +70,7 @@
   border-radius: 8px;
   padding: 2px;
   margin-bottom: 0.4rem;
+  margin-left: auto;
 }
 
 .view-toggle button {
@@ -566,9 +567,9 @@
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 50%;
-  background: #22c55e;
-  color: #04120a;
-  font-size: 0.8rem;
+  background: #fbbf24;
+  color: #3b2300;
+  font-size: 0.85rem;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -895,4 +896,60 @@
 .faction-tag {
   background: rgba(125, 211, 252, 0.14);
   color: #bae6fd;
+}
+
+/* 캐릭터 상세: 세력·동아리·생명력, 능력·EX 스킬 자리 */
+.char-stats {
+  grid-template-columns: repeat(3, 1fr);
+}
+.char-stats dd {
+  font-weight: 600;
+}
+.main-effect .detail-text.is-empty {
+  color: var(--text-muted);
+  font-style: italic;
+  border-left-color: var(--border);
+}
+
+/* 덱 편집 모드 */
+.edit-toggle {
+  margin-bottom: 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.edit-toggle:hover { color: var(--text); }
+.edit-toggle.active {
+  background: rgba(251, 191, 36, 0.18);
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #fbbf24;
+}
+.edit-hint {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px dashed rgba(251, 191, 36, 0.4);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.edit-hint .star { color: #fbbf24; }
+.card-tile.unpicked > :not(.pick-count) { opacity: 0.45; filter: grayscale(0.6); }
+.card-tile.unpicked:hover > :not(.pick-count) { opacity: 0.8; filter: none; }
+.card-tile.picked { box-shadow: inset 0 0 0 2px rgba(251, 191, 36, 0.55); }
+
+/* 필요한 장수를 넘는 시리얼 (예비) */
+.extra-chip {
+  font-family: system-ui, sans-serif;
+  font-size: 0.7rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+  white-space: nowrap;
 }

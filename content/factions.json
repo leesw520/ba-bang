@@ -29,6 +29,15 @@
     { "name": "세리나", "wiki": "Serina", "faction": "trinity", "club": "구호기사단" },
     { "name": "츠루기", "wiki": "Tsurugi", "faction": "trinity", "club": "정의실현부" },
     { "name": "유우카", "wiki": "Yuuka", "faction": "millennium", "club": "세미나" },
-    { "name": "아리스", "wiki": "Arisu", "faction": "millennium", "club": "게임개발부" }
+    { "name": "아리스", "wiki": "Arisu", "faction": "millennium", "club": "게임개발부" },
+    { "name": "하루나", "wiki": "Haruna", "faction": "gehenna", "club": "미식연구회" },
+    { "name": "네루", "wiki": "Neru", "faction": "millennium", "club": "C&C" },
+    { "name": "아스나", "wiki": "Asuna", "faction": "millennium", "club": "C&C" },
+    { "name": "마키", "wiki": "Maki", "faction": "millennium", "club": "베리타스" },
+    { "name": "미카", "wiki": "Mika", "faction": "trinity", "club": "티파티" },
+    { "name": "아즈사", "wiki": "Azusa", "faction": "trinity", "club": "보충수업부" },
+    { "name": "카즈사", "wiki": "Kazusa", "faction": "trinity", "club": "방과후 디저트부" },
+    { "name": "나츠", "wiki": "Natsu", "faction": "trinity", "club": "방과후 디저트부" },
+    { "name": "와카모", "wiki": "Wakamo", "faction": "hyakkiyako" }
   ]
 }
