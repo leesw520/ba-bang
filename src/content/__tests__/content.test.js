@@ -34,10 +34,10 @@ describe('content/ 데이터', () => {
     expect(other.arts[0].source).toBe('sample')
   })
 
-  it('카드마다 시리얼 수 = 기본 덱의 필요 장수 (뱅! 25, 빗나감! 12 …)', () => {
+  it('카드마다 시리얼 수 ≥ 기본 덱의 필요 장수 (뱅! 25, 빗나감! 12 … 넘는 건 "추가")', () => {
     const { play, characters, roles } = expandDeck(decks.find((d) => d.id === 'base-deck'))
     for (const g of [...play.groups, ...characters.groups, ...roles.groups])
-      expect(serialsOf(g.card).length, `${g.card.code} ${g.card.name}`).toBe(g.copies.length)
+      expect(serialsOf(g.card).length, `${g.card.code} ${g.card.name}`).toBeGreaterThanOrEqual(g.copies.length)
   })
 
   it('세력: 모든 세력에 엠블럼이 있고, 학생은 있는 세력에 속한다', () => {

@@ -74,7 +74,7 @@
       "나부터 시계 방향으로 1장씩 골라 가져갑니다."
     ],
     "effects": [{ "kind": "general_store" }] },
-  { "id": "act-break", "code": "P12", "type": "action", "name": "살롱", "ref": "Saloon",
+  { "id": "act-break", "code": "P12", "type": "action", "name": "주점", "ref": "Saloon",
     "text": "모든 플레이어가 생명력 1점을 회복합니다.",
     "details": [
       "최대 생명력을 넘어서 회복할 수 없습니다."

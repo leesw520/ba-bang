@@ -137,10 +137,7 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
           <button className="detail-art" onClick={() => setViewing(true)} title="3D로 보기" style={{ height: artH, width: Math.round((artH * 5) / 7) }}>
             {shown ? <img src={shown.url} alt={`${current.name} ${shown.art}`} draggable={false} /> : <span className="detail-noimg">이미지 없음</span>}
           </button>
-          <p className="detail-hint">
-            클릭: 3D로 보기
-            {shown?.credit && <span className="art-credit"> · 출처: {shown.credit}</span>}
-          </p>
+          <p className="detail-hint">클릭: 3D로 보기</p>
         </div>
 
         <div className="detail-info" style={{ height: artH + 30 }}>
@@ -209,6 +206,12 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
             카드 코드 {card.code} · id {card.id}
           </p>
           </div>
+
+          {shown?.credit && (
+            <p className="art-credit">
+              출처: <span>{shown.credit}</span>
+            </p>
+          )}
 
           <SerialBar
             serials={serials}

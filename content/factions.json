@@ -38,6 +38,7 @@
     { "name": "아즈사", "wiki": "Azusa", "faction": "trinity", "club": "보충수업부" },
     { "name": "카즈사", "wiki": "Kazusa", "faction": "trinity", "club": "방과후 디저트부" },
     { "name": "나츠", "wiki": "Natsu", "faction": "trinity", "club": "방과후 디저트부" },
-    { "name": "와카모", "wiki": "Wakamo", "faction": "hyakkiyako" }
+    { "name": "와카모", "wiki": "Wakamo", "faction": "hyakkiyako" },
+    { "name": "시구레", "wiki": "Shigure", "faction": "red-winter" }
   ]
 }

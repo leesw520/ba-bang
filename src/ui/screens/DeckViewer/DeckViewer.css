@@ -889,7 +889,16 @@
   min-width: auto;
 }
 
+/* 일러스트 출처: 설명 칸 아래, 시리얼 구분선 바로 위. 길면 줄바꿈 */
 .art-credit {
+  flex: none;
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.art-credit span {
   color: var(--text);
 }
 
