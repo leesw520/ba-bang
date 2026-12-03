@@ -51,32 +51,32 @@
       "check": { "when": "turn_start", "dice": 3, "match": { "allOf": [1, 3, 5] },
         "onMatch": [{ "do": "damage", "amount": 3 }, { "do": "discard_self" }],
         "onMiss": [{ "do": "pass_left" }] } } },
-  { "id": "wpn-smg", "code": "P18", "type": "equipment", "name": "볼캐닉", "ref": "Volcanic",
+  { "id": "wpn-smg", "code": "P18", "type": "equipment", "name": "트윈 드래곤", "tags": ["볼캐닉", "SMG"], "ref": "Volcanic",
     "text": "사정거리 1. 뱅!을 횟수 제한 없이 쓸 수 있습니다.",
     "details": [
       "자기 턴에 뱅!을 원하는 만큼 쓸 수 있습니다.",
       "무기는 1개만 놓을 수 있습니다. 새 무기를 놓으면 이전 무기는 버립니다."
     ],
     "equip": { "slot": "weapon", "range": 1, "unlimitedAttacks": true } },
-  { "id": "wpn-hg", "code": "P19", "type": "equipment", "name": "스코필드", "ref": "Schofield",
+  { "id": "wpn-hg", "code": "P19", "type": "equipment", "name": "화이트 팽 465", "tags": ["스코필드", "AR"], "ref": "Schofield",
     "text": "사정거리 2",
     "details": [
       "무기는 1개만 놓을 수 있습니다. 새 무기를 놓으면 이전 무기는 버립니다."
     ],
     "equip": { "slot": "weapon", "range": 2 } },
-  { "id": "wpn-sg", "code": "P20", "type": "equipment", "name": "레밍턴", "ref": "Remington",
+  { "id": "wpn-sg", "code": "P20", "type": "equipment", "name": "마이 네세시티", "tags": ["레밍턴", "AR"], "ref": "Remington",
     "text": "사정거리 3",
     "details": [
       "무기는 1개만 놓을 수 있습니다. 새 무기를 놓으면 이전 무기는 버립니다."
     ],
     "equip": { "slot": "weapon", "range": 3 } },
-  { "id": "wpn-ar", "code": "P21", "type": "equipment", "name": "카빈", "ref": "Rev. Carabine",
+  { "id": "wpn-ar", "code": "P21", "type": "equipment", "name": "와인레드 어드마이어", "tags": ["카빈", "SR"], "ref": "Rev. Carabine",
     "text": "사정거리 4",
     "details": [
       "무기는 1개만 놓을 수 있습니다. 새 무기를 놓으면 이전 무기는 버립니다."
     ],
     "equip": { "slot": "weapon", "range": 4 } },
-  { "id": "wpn-sr", "code": "P22", "type": "equipment", "name": "윈체스터", "ref": "Winchester",
+  { "id": "wpn-sr", "code": "P22", "type": "equipment", "name": "호크아이", "tags": ["윈체스터", "SR"], "ref": "Winchester",
     "text": "사정거리 5",
     "details": [
       "무기는 1개만 놓을 수 있습니다. 새 무기를 놓으면 이전 무기는 버립니다."

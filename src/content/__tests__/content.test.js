@@ -40,7 +40,7 @@ describe('content/ 데이터', () => {
   })
 
   it('실제 이미지가 없는 카드는 샘플 일러스트', () => {
-    const scope = serialsOf(cards.find((c) => c.id === 'eq-scope'))
+    const scope = serialsOf(cards.find((c) => c.id === 'role-leader'))
     expect(scope.every((s) => s.source === 'sample')).toBe(true)
     expect(scope[0].faction).toBe('schale')
   })

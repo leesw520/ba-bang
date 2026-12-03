@@ -68,7 +68,6 @@ export default function SerialBar({ card, serials, current, copies, selected, co
   const groupText = (g) => (
     <span className="serial-combo-text">
       {g.labelName}
-      {g.line && <span className="serial-menu-name"> {g.line}</span>}
       <span className="serial-menu-tags"> {g.list.length}종</span>
     </span>
   )

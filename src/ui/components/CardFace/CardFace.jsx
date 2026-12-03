@@ -10,13 +10,9 @@ const TYPE_ICON = {
   role: 'M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7L12 2z', // 별
 }
 
-/** 개별 카드 이름을 캐릭터 대사로 짓는 카드 — 카드에 적을 때 따옴표로 감싼다 (예: "이건 어떠려나?") */
-const QUOTED_NAME = new Set(['act-shot', 'act-dodge'])
-
-/** 카드에 적을 이름: 개별 이름이 대사인 카드면 따옴표를 붙인다 (카드 정의 이름 그대로일 때는 붙이지 않음) */
+/** 카드에 적을 이름: 대사가 있으면 대사, 없으면 카드 정의 이름 (따옴표 없이) */
 export function faceNameOf(card, name) {
-  const n = name ?? card.name
-  return QUOTED_NAME.has(card.id) && n !== card.name ? `"${n}"` : n
+  return name ?? card.name
 }
 
 /**

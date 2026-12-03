@@ -39,7 +39,7 @@
     "text": "카드 2장을 뽑습니다.",
     "details": [],
     "effects": [{ "kind": "draw", "amount": 2 }] },
-  { "id": "act-airdrop", "code": "P07", "type": "action", "name": "웰스 파고", "ref": "Wells Fargo",
+  { "id": "act-airdrop", "code": "P07", "type": "action", "name": "하이랜더 철도 폭주", "tags": ["웰스 파고 은행"], "ref": "Wells Fargo",
     "text": "카드 3장을 뽑습니다.",
     "details": [],
     "effects": [{ "kind": "draw", "amount": 3 }] },

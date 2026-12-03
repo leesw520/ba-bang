@@ -107,7 +107,7 @@ describe('뱅!과 빗나감!', () => {
     expect(s.players[1].hp).toBe(s0.players[1].hp - 1)
   })
 
-  it('뱅!은 한 턴 1번, 볼캐닉이 있으면 제한 없음', () => {
+  it('뱅!은 한 턴 1번, 트윈 드래곤(#볼캐닉)이 있으면 제한 없음', () => {
     let s = respond(play(base(), 0, 'act-shot', { target: 1 }), 1, null)
     expectRule(() => play(s, 0, 'act-shot', { target: 1 }), '한 턴에 1장만')
     s = scene(newGame(4, 1), { hands: { 0: ['act-shot', 'act-shot'], 1: [] }, inPlay: { 0: ['wpn-smg'] } })
