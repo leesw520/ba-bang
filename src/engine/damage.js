@@ -25,7 +25,7 @@ export function damage(ctx, i, amount, source) {
       ctx.s.discard.push(copyId)
     }
     p.hp += need
-    log(ctx, `${nameOf(ctx, i)} 맥주 ${need}장으로 버팁니다 (생명력 ${p.hp})`, { t: 'lifesaver', player: i })
+    log(ctx, `${nameOf(ctx, i)} 회복 ${need}장으로 버팁니다 (생명력 ${p.hp})`, { t: 'lifesaver', player: i })
     return
   }
   eliminate(ctx, i, source)

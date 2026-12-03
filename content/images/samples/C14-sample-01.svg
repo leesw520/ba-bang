@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#04161a"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="16" cy="648" r="209" fill="#5eead4" fill-opacity="0.09"/>
+  <circle cx="115" cy="126" r="237" fill="#5eead4" fill-opacity="0.11"/>
+  <circle cx="265" cy="659" r="299" fill="#5eead4" fill-opacity="0.14"/>
+  <circle cx="592" cy="24" r="201" fill="#5eead4" fill-opacity="0.20"/>
+  <circle cx="310" cy="45" r="188" fill="#5eead4" fill-opacity="0.16"/>
+  <circle cx="63" cy="203" r="120" fill="#5eead4" fill-opacity="0.16"/>
+  <circle cx="144" cy="529" r="276" fill="#5eead4" fill-opacity="0.17"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="68" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">char-arisu</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE C14-sample-01</text>
+</svg>

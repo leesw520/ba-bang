@@ -12,7 +12,7 @@ const ROLE_ICON = { leader: '★', guard: '☆', outlaw: '☠', renegade: '◆' 
  *   targetable / onPick : 대상으로 고를 수 있으면 강조 + 클릭
  *   onCardPick : 앞에 놓인 카드를 직접 고를 수 있을 때 (강탈·캣 벌로우) copyId → void
  */
-export default function Seat({ p, db, mains, back, self = false, isTurn, isActor, distance, inRange, targetable, onPick, style, flash }) {
+export default function Seat({ p, db, back, self = false, isTurn, isActor, distance, inRange, targetable, onPick, style, flash }) {
   const char = cardOfCopy(db, p.character)
   const portrait = portraitOf(char) // 학생 초상화 (없으면 캐릭터 카드를 작게)
   const role = p.roleCard ? cardOfCopy(db, p.roleCard) : null
@@ -36,7 +36,7 @@ export default function Seat({ p, db, mains, back, self = false, isTurn, isActor
         {portrait ? (
           <img className="seat-face" src={portrait} alt="" draggable={false} />
         ) : (
-          <GameCard copy={{ copyId: p.character }} card={char} mains={mains} compact />
+          <GameCard copy={{ copyId: p.character }} card={char} compact />
         )}
         {!p.alive && <span className="seat-dead">탈락</span>}
       </div>

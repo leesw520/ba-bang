@@ -9,7 +9,7 @@
     → 목록·상세·3D 보기·인쇄 어디서든 같은 그림. 이름·소속·생명력을 바꾸면 이 스크립트를 다시 실행
 
 입력: content/reference/bluearchive/ (scripts/fetch-bluearchive-refs.py 로 받은 것), content/factions.json, content/cards/characters.json
-출력: content/images/cards/<캐릭터 코드>-001-01.jpg, content/images/portraits/<위키 이름>.png (자리 아이콘용 얼굴)
+출력: content/images/cards/<캐릭터 코드>-<위키 이름 소문자>-01.jpg (예: C19-natsu-01.jpg), content/images/portraits/<위키 이름>.png (자리 아이콘용 얼굴)
 사용: python -I scripts/make-character-cards.py   (윈도우 기본 글꼴 arialbd.ttf 사용)
 """
 import json
@@ -248,7 +248,7 @@ for c in chars:
     card = background(s['faction'], s['wiki'].upper())
     card = place_figure(card, Image.open(full).convert('RGBA'))
     card = decorate(card, c, s)
-    out = f"content/images/cards/{c['code']}-001-01.jpg"
+    out = f"content/images/cards/{c['code']}-{s['wiki'].lower()}-01.jpg"
     card.convert('RGB').save(out, quality=90)
     face = os.path.join(folder, 'face.png')
     if os.path.exists(face):

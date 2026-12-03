@@ -14,10 +14,15 @@ export const MAX_PLAYERS = 7
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
 /** 카드 코드: 영문 대문자 1자 + 숫자 2자리 (P01, C01, R01 …) */
 export const CODE_RE = /^[A-Z][0-9]{2}$/
-/** 시리얼 = 이미지 후보: <카드 코드>-<숫자 3자리> (P01-001). 1번 그룹 = 카드 코드 */
-export const SERIAL_RE = /^([A-Z][0-9]{2})-([0-9]{3})$/
-/** 일러스트 = 시리얼의 그림 후보: <시리얼>-<숫자 2~3자리> (P01-001-01). 1번 그룹 = 카드 코드, 2번 그룹 = 시리얼 */
-export const ART_RE = /^(([A-Z][0-9]{2})-[0-9]{3})-([0-9]{2,3})$/
+/**
+ * 시리얼 = 일러스트 한 장: <카드 코드>-<묶음 이름(영문 소문자)>-<숫자 2~3자리> (P01-hoshino-02, P06-base-01).
+ * 1번 그룹 = 카드 코드, 2번 그룹 = 묶음 이름 (보통 캐릭터 태그). 이미지 파일 이름이 곧 시리얼.
+ */
+export const SERIAL_RE = /^([A-Z][0-9]{2})-([a-z][a-z0-9]*)-([0-9]{2,3})$/
+/** 묶음 = 같은 카드의 일러스트 모음 (대사·플레이버 텍스트·태그를 함께 씀): <카드 코드>-<묶음 이름> (P01-hoshino) */
+export const GROUP_RE = /^([A-Z][0-9]{2})-([a-z][a-z0-9]*)$/
+/** 시리얼 → 묶음 (P01-hoshino-02 → P01-hoshino) */
+export const groupOfSerial = (serial) => serial.replace(/-[0-9]{2,3}$/, '')
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
 const isText = (v) => typeof v === 'string' && v.trim().length > 0
 const PLAY_TYPES = ['action', 'equipment']
@@ -47,6 +52,8 @@ function validateCard(card, err) {
   if (typeof card.text !== 'string') err(`${at}: text가 없습니다`)
   if (card.details !== undefined && !(Array.isArray(card.details) && card.details.every(isText)))
     err(`${at}: details는 문장 문자열 배열이어야 합니다`)
+  if (card.tags !== undefined && !(Array.isArray(card.tags) && card.tags.every(isText))) err(`${at}: tags는 문자열 배열이어야 합니다`)
+  if (card.flavor !== undefined && !isText(card.flavor)) err(`${at}: flavor(플레이버 텍스트)는 비어 있지 않은 문자열이어야 합니다`)
 
   switch (card.type) {
     case 'character':
@@ -86,7 +93,6 @@ function validateDeck(deck, cardsById, err, warn, serialExists) {
     err(`${at}: playerCount는 ${MIN_PLAYERS}~${MAX_PLAYERS} 범위의 {min, max}여야 합니다`)
 
   /** 구역 하나 검사 → [카드, 장수] 목록 */
-  const usedSerials = new Set()
   const section = (key, allowed) => {
     const list = Array.isArray(deck?.[key]) ? deck[key] : []
     if (list.length === 0) err(`${at}: ${key}가 비어 있습니다`)
@@ -118,12 +124,11 @@ function validateDeck(deck, cardsById, err, warn, serialExists) {
       if (entry.serials !== undefined) {
         if (!Array.isArray(entry.serials)) err(`${at}: "${card.id}" serials는 시리얼 배열이어야 합니다`)
         else {
+          // 같은 일러스트(시리얼)를 여러 장에 써도 된다
           for (const s of entry.serials) {
-            const m = SERIAL_RE.exec(s)
-            if (!m || m[1] !== card.code) err(`${at}: "${card.id}" serials에 이 카드의 시리얼이 아닌 "${s}" (예: ${card.code}-001)`)
-            else if (usedSerials.has(s)) err(`${at}: 시리얼 "${s}"이 두 번 들어 있습니다`)
-            else if (serialExists && !serialExists(s)) warn(`${at}: "${card.id}" 시리얼 ${s}이 없습니다 (이미지도 시리얼 정보도 없음)`)
-            usedSerials.add(s)
+            const m = SERIAL_RE.exec(s ?? '')
+            if (!m || m[1] !== card.code) err(`${at}: "${card.id}" serials에 이 카드의 시리얼이 아닌 "${s}" (예: ${card.code}-base-01)`)
+            else if (serialExists && !serialExists(s)) warn(`${at}: "${card.id}" 시리얼 ${s}의 이미지가 없습니다`)
           }
           if (entry.serials.length > n) warn(`${at}: ${card.code} ${card.name} 시리얼을 ${entry.serials.length}장 골랐는데 필요한 장수는 ${n}장 (앞의 ${n}장만 사용)`)
         }
@@ -196,35 +201,31 @@ export function validateContent({ cards, decks = [], hasSerials, serialExists, a
       if (c?.type === 'character' && c.student && !names.has(c.student)) err(`카드 ${c.id}: 학생 "${c.student}"가 content/factions.json 에 없습니다`)
   }
 
-  // 시리얼 정보 (content/serials/): 형식·중복·태그
+  // 일러스트 묶음 정보 (content/serials/): 형식·중복·태그·출처
   const infoSeen = new Set()
   for (const info of serialInfos) {
-    const at = `시리얼 정보 ${info?.serial ?? '(없음)'}`
-    const m = SERIAL_RE.exec(info?.serial ?? '')
+    const at = `묶음 정보 ${info?.group ?? '(없음)'}`
+    const m = GROUP_RE.exec(info?.group ?? '')
     if (!m) {
-      err(`${at}: serial은 <카드 코드>-<숫자 3자리> (예: P01-001)`)
+      err(`${at}: group은 <카드 코드>-<묶음 이름(영문 소문자)> (예: P01-hoshino)`)
       continue
     }
     if (!codes.has(m[1])) err(`${at}: 카드 코드 ${m[1]}가 없습니다`)
-    if (infoSeen.has(info.serial)) err(`${at}: 두 번 적혀 있습니다`)
-    infoSeen.add(info.serial)
+    if (infoSeen.has(info.group)) err(`${at}: 두 번 적혀 있습니다`)
+    infoSeen.add(info.group)
     if (info.tags !== undefined && !(Array.isArray(info.tags) && info.tags.every(isText))) err(`${at}: tags는 문자열 배열이어야 합니다`)
     if (info.name !== undefined && !isText(info.name)) err(`${at}: name은 비어 있지 않은 문자열이어야 합니다`)
+    if (info.line !== undefined && !isText(info.line)) err(`${at}: line(대사)은 비어 있지 않은 문자열이어야 합니다`)
+    if (info.flavor !== undefined && !isText(info.flavor)) err(`${at}: flavor는 비어 있지 않은 문자열이어야 합니다`)
     if (info.faction !== undefined && factionIds && !factionIds.has(info.faction)) err(`${at}: 없는 세력 "${info.faction}" (content/factions.json)`)
     if (info.credits !== undefined) {
-      if (!info.credits || typeof info.credits !== 'object' || Array.isArray(info.credits)) err(`${at}: credits는 { "일러스트": "출처" } 형태여야 합니다`)
+      if (!info.credits || typeof info.credits !== 'object' || Array.isArray(info.credits)) err(`${at}: credits는 { "시리얼": "출처" } 형태여야 합니다`)
       else
-        for (const [art, credit] of Object.entries(info.credits)) {
-          const am = ART_RE.exec(art)
-          if (!am || am[1] !== info.serial) err(`${at}: credits의 "${art}"는 이 시리얼의 일러스트 이름이어야 합니다`)
-          else if (artExists && !artExists(art)) warnings.push(`${at}: 출처를 적은 일러스트 ${art} 이미지가 없습니다`)
-          if (!isText(credit)) err(`${at}: credits["${art}"] 출처가 비어 있습니다`)
+        for (const [serial, credit] of Object.entries(info.credits)) {
+          if (!SERIAL_RE.test(serial) || groupOfSerial(serial) !== info.group) err(`${at}: credits의 "${serial}"는 이 묶음의 시리얼이어야 합니다`)
+          else if (artExists && !artExists(serial)) warnings.push(`${at}: 출처를 적은 시리얼 ${serial}의 이미지가 없습니다`)
+          if (!isText(credit)) err(`${at}: credits["${serial}"] 출처가 비어 있습니다`)
         }
-    }
-    if (info.main !== undefined) {
-      const am = ART_RE.exec(info.main ?? '')
-      if (!am || am[1] !== info.serial) err(`${at}: main은 이 시리얼의 일러스트 이름이어야 합니다 (예: ${info.serial}-01)`)
-      else if (artExists && !artExists(info.main)) warnings.push(`${at}: 대표 일러스트 ${info.main} 이미지가 없습니다`)
     }
   }
 

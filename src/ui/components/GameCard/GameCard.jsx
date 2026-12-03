@@ -1,16 +1,16 @@
 import CardFace from '../CardFace/CardFace.jsx'
-import { backImageOf, copyArtOf, copySerialOf } from '../../../content/index.js'
+import { backImageOf, copySerialOf } from '../../../content/index.js'
 import './GameCard.css'
 
 /**
  * 게임 화면용 가벼운 카드 한 장 (Card3D 처럼 기울기·뒤집기 없음).
  * 크기는 부모가 정한 --card-w 를 따른다 (높이는 630×880 비율).
- *   copy  : db.copiesById 의 값 { copyId, card, suit, rank }
+ *   copy  : db.copiesById 의 값 { copyId, card, serial, suit, rank } (serial = 이 카드에 고른 일러스트)
  *   card  : 카드 정의
  *   faceDown : 뒷면으로
  *   compact  : 이름만 (작은 카드)
  */
-export default function GameCard({ copy, card, faceDown = false, compact = true, mains, className = '', ...rest }) {
+export default function GameCard({ copy, card, faceDown = false, compact = true, className = '', ...rest }) {
   if (faceDown || !card) {
     const back = card ? backImageOf(card) : null
     return (
@@ -19,11 +19,10 @@ export default function GameCard({ copy, card, faceDown = false, compact = true,
       </div>
     )
   }
-  const art = copyArtOf(copy?.copyId, card, mains)
-  const shown = copySerialOf(copy?.copyId, card)
+  const shown = copySerialOf(copy?.serial, card)
   return (
     <div className={`game-card ${className}`} {...rest}>
-      {art ? <img src={art.url} alt="" draggable={false} /> : <div className="game-card-blank" />}
+      {shown ? <img src={shown.url} alt="" draggable={false} /> : <div className="game-card-blank" />}
       <CardFace card={card} faction={shown?.faction} club={shown?.club} compact={compact} />
     </div>
   )

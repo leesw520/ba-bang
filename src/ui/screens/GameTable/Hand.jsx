@@ -21,7 +21,7 @@ const RELEASE_MARGIN = 90
  *   pinned  : true 면 항상 펼친 상태 (버릴 카드 고르기 등)
  *   lowerSignal : 값이 바뀔 때마다 손패를 내림 (예: 카드를 쓰고 대상을 고르기 시작할 때)
  */
-export default function Hand({ cards, stateOf, onCardClick, pinned = false, lowerSignal, mains }) {
+export default function Hand({ cards, stateOf, onCardClick, pinned = false, lowerSignal }) {
   const ref = useRef(null)
   const fanRef = useRef(null)
   const [width, setWidth] = useState(() => window.innerWidth)
@@ -131,7 +131,7 @@ export default function Hand({ cards, stateOf, onCardClick, pinned = false, lowe
               aria-label={active ? `${card.name}${st === 'disabled' ? ' (지금 쓸 수 없음)' : ''}` : '손패 펼치기'}
               aria-pressed={st === 'selected'}
             >
-              <GameCard copy={copy} card={card} mains={mains} compact={!isHover} />
+              <GameCard copy={copy} card={card} compact={!isHover} />
             </button>
           )
         })}

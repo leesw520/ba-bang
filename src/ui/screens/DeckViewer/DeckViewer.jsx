@@ -1,7 +1,7 @@
 import { useMemo, useState, useCallback } from 'react'
 import Card3D from '../../components/Card3D/Card3D.jsx'
 import CardFace from '../../components/CardFace/CardFace.jsx'
-import { expandDeck, serialsOf, backImageOf, mainArtOf } from '../../../content/index.js'
+import { expandDeck, serialsOf, copySerialOf, backImageOf } from '../../../content/index.js'
 import CardDetail from './CardDetail.jsx'
 import './DeckViewer.css'
 
@@ -14,18 +14,17 @@ const TABS = [
   { key: 'role', label: '역할', group: 'extra' },
 ]
 
-/** 개별 카드 = 시리얼 1개당 1칸 (그림·이름이 다른 카드), 카드군 = 같은 효과의 카드 종류 1개당 1칸 */
+/** 개별 카드 = 덱 카드(사본) 1장당 1칸 (뱅! 25장이면 25칸), 카드군 = 같은 효과의 카드 종류 1개당 1칸 */
 const VIEWS = [
   { key: 'serial', label: '개별 카드' },
   { key: 'card', label: '카드군' },
 ]
 
-export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain }) {
+export default function DeckViewer({ deck, onAssignSerial }) {
   const [tab, setTab] = useState('all')
   const [view, setView] = useState('serial')
   const [tag, setTag] = useState(null) // 태그 필터 (null = 전체)
   const [openIndex, setOpenIndex] = useState(null)
-  const [editing, setEditing] = useState(false) // 덱 편집: 카드를 누르면 상세 대신 덱에 넣기/빼기
 
   const { play, characters, roles } = useMemo(() => expandDeck(deck), [deck])
 
@@ -34,34 +33,43 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
 
   const hasTag = (s) => !tag || s.allTags.includes(tag)
 
-  /** 탭의 항목 목록. tag 가 있으면 그 태그가 붙은 개별 카드(시리얼)만 */
+  /** 탭의 항목 목록. tag 가 있으면 그 태그가 붙은 일러스트를 쓰는 카드만 */
   const entriesFor = (tabKey) => {
     const groups = sectionOf(tabKey).groups.filter(filterType(tabKey))
     return groups.flatMap((group) => {
       const serials = serialsOf(group.card)
-      const matched = serials.filter(hasTag)
-      if (matched.length === 0) return []
-      if (view === 'card') return [{ key: group.card.id, group, serials, serial: matched[0] }]
-      return matched.map((s) => ({ key: s.serial, group, serials, serial: s }))
+      if (view === 'card') {
+        const matched = serials.filter(hasTag)
+        if (matched.length === 0) return []
+        // 카드군 칸의 그림: 첫 사본의 일러스트 (태그로 거르면 그 태그의 첫 일러스트)
+        const first = copySerialOf(group.selected[0], group.card)
+        return [{ key: group.card.id, group, serials, serial: hasTag(first) ? first : matched[0], copyIndex: null }]
+      }
+      return group.copies
+        .map((copy, i) => ({ key: copy.copyId, copyId: copy.copyId, group, serials, serial: copySerialOf(group.selected[i], group.card), copyIndex: i }))
+        .filter((e) => e.serial && hasTag(e.serial))
     })
   }
 
   /**
-   * 화면 항목: { key, group, serials, serial }
-   * - 개별 카드: 시리얼 1개당 1칸 (시리얼마다 이름·그림이 다를 수 있음)
-   * - 카드군: 카드 종류 1개당 1칸
-   * serials 는 상세 보기에서 이전/다음으로 넘겨 볼 같은 카드군의 전체 시리얼.
+   * 화면 항목: { key, group, serials, serial, copyIndex }
+   * - 개별 카드: 덱 카드(사본) 1장당 1칸. serial = 그 사본이 쓰는 일러스트 (안 골랐으면 첫 일러스트)
+   * - 카드군: 카드 종류 1개당 1칸 (copyIndex = null)
+   * serials 는 같은 카드의 전체 일러스트 목록.
    */
   const entries = useMemo(() => entriesFor(tab), [tab, view, tag, play, characters, roles]) // eslint-disable-line react-hooks/exhaustive-deps
   const tabCount = (key) => entriesFor(key).length
 
-  /** 지금 탭에서 고를 수 있는 태그: 시리얼에 직접 단 태그(앞) + 카드군 이름(뒤) */
+  /** 지금 탭에서 고를 수 있는 태그: 묶음 태그(앞, 숫자 = 그 태그 일러스트를 쓰는 덱 카드 수) + 카드군 이름(뒤) */
   const tagOptions = useMemo(() => {
     const custom = new Map()
     const base = []
     for (const g of sectionOf(tab).groups.filter(filterType(tab))) {
       base.push(g.card.name)
-      for (const s of serialsOf(g.card)) for (const x of s.tags) custom.set(x, (custom.get(x) ?? 0) + 1)
+      for (const s of serialsOf(g.card)) for (const x of s.tags) if (!custom.has(x)) custom.set(x, 0)
+      g.copies.forEach((_, i) => {
+        for (const x of copySerialOf(g.selected[i], g.card)?.tags ?? []) custom.set(x, custom.get(x) + 1)
+      })
     }
     return { custom: [...custom.entries()], base: [...new Set(base)].filter((b) => !custom.has(b)) }
   }, [tab, play, characters, roles]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -79,13 +87,6 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
   }
   const changeView = (key) => {
     setView(key)
-    setOpenIndex(null)
-    if (key !== 'serial') setEditing(false)
-  }
-  // 덱 편집은 시리얼(개별 카드) 단위로 고르므로 개별 카드 보기로 바꾼다
-  const toggleEditing = () => {
-    setEditing((v) => !v)
-    setView('serial')
     setOpenIndex(null)
   }
   const changeTag = (next) => {
@@ -151,15 +152,7 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
             </button>
           ))}
         </div>
-        <button className={`edit-toggle ${editing ? 'active' : ''}`} aria-pressed={editing} onClick={toggleEditing} title="카드를 눌러 덱에 넣거나 빼기">
-          {editing ? '✓ 편집 끝내기' : '★ 덱 편집'}
-        </button>
       </div>
-      {editing && (
-        <p className="edit-hint">
-          덱 편집 중 — 카드를 누르면 덱에 넣거나 뺍니다. <span className="star">★</span> = 덱에 들어감. 필요한 장수보다 많은 시리얼은 <span className="extra-chip">추가</span> 번호로 표시합니다.
-        </p>
-      )}
 
       <div className="tag-bar" role="group" aria-label="태그로 거르기">
         <span className="tag-bar-label">태그</span>
@@ -192,34 +185,18 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
       <ul className="card-grid">
         {entries.map((e, i) => (
           <li key={e.key}>
-            <button
-              className={`card-tile ${editing ? (inDeck(e) ? 'picked' : 'unpicked') : ''}`}
-              onClick={() => (editing ? onToggleSerial(e.group.card.id, e.serial.serial) : setOpenIndex(i))}
-              aria-pressed={editing ? inDeck(e) : undefined}
-              aria-label={editing ? `${e.serial.name} ${inDeck(e) ? '덱에서 빼기' : '덱에 넣기'}` : `${view === 'serial' ? e.serial.name : e.group.card.name} 상세 보기`}
-            >
+            <button className="card-tile" onClick={() => setOpenIndex(i)} aria-label={`${e.serial?.name ?? e.group.card.name} 상세 보기`}>
               <Card3D
                 preview
                 previewScale={1}
                 previewMaxEdge={190}
-                frontImage={e.serial ? mainArtOf(e.serial, mains)?.url : undefined}
+                frontImage={e.serial?.url}
                 backImage={backImageOf(e.group.card)}
                 overlay={<CardFace card={e.group.card} name={view === 'serial' ? e.serial?.name : undefined} faction={e.serial?.faction} compact />}
               />
               {view === 'card' && e.group.copies.length > 1 && <span className="count-badge">×{e.group.copies.length}</span>}
-              {view === 'serial' && inDeck(e) && <span className="pick-badge" title="덱에 들어감">★</span>}
-              <span className="tile-name">{view === 'serial' ? e.serial.name : e.group.card.name}</span>
-              {view === 'serial' ? (
-                <span className="tile-serial">
-                  {e.serial.serial}
-                  {extraNo(e) > 0 && <span className="extra-chip" title="덱에 필요한 장수를 넘는 시리얼">추가 {extraNo(e)}</span>}
-                  {e.serial.name !== e.group.card.name && <span className="tile-base">#{e.group.card.name}</span>}
-                </span>
-              ) : null}
-              {(view === 'card' || editing) && (
-                <span className={`pick-count ${pickState(e.group)}`} title="선택한 시리얼 / 덱에 필요한 장수">
-                  {view === 'card' ? '선택' : e.group.card.name} {e.group.selected.length}/{e.group.copies.length}
-                </span>
+              {e.serial && (
+                <span className="tile-name">{view === 'serial' ? e.group.card.name : `${e.group.card.name} · 일러스트 ${e.serials.length}종`}</span>
               )}
             </button>
           </li>
@@ -228,13 +205,12 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
 
       {open && (
         <CardDetail
-          key={open.group.card.id}
+          key={`${open.group.card.id}${open.copyIndex ?? ''}`}
           group={open.group}
           serials={open.serials}
-          onToggleSerial={onToggleSerial}
-          mains={mains}
-          onSetMain={onSetMain}
+          copyIndex={open.copyIndex}
           initialSerial={open.serial?.serial}
+          onAssign={(index, serial) => onAssignSerial?.(open.group.card.id, index, serial, open.group.copies.length, open.serials[0]?.serial)}
           onClose={close}
           onPrevCard={openIndex > 0 ? () => setOpenIndex(openIndex - 1) : undefined}
           onNextCard={openIndex < entries.length - 1 ? () => setOpenIndex(openIndex + 1) : undefined}
@@ -242,24 +218,4 @@ export default function DeckViewer({ deck, onToggleSerial, mains = {}, onSetMain
       )}
     </div>
   )
-}
-
-/** 이 시리얼이 덱에 들어가는지 */
-function inDeck(e) {
-  return !!e.serial && e.group.selected.includes(e.serial.serial)
-}
-
-/** 덱에 필요한 장수를 넘는 시리얼의 추가 번호 (카드군 시리얼 순서 기준, 필요 장수 안이면 0) */
-function extraNo(e) {
-  const i = e.serials.findIndex((s) => s.serial === e.serial?.serial)
-  return i >= e.group.copies.length ? i - e.group.copies.length + 1 : 0
-}
-
-/** 선택 진행 상태: none(0장) / partial(모자람) / done(딱 맞음) / over(넘침) */
-function pickState(group) {
-  const n = group.selected.length
-  const need = group.copies.length
-  if (n === 0) return 'none'
-  if (n < need) return 'partial'
-  return n === need ? 'done' : 'over'
 }

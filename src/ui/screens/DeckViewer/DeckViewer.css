@@ -230,11 +230,6 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
-.tile-name {
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
 .type-chip {
   font-size: 0.7rem;
   border-radius: 999px;
@@ -557,25 +552,6 @@
 .pick-count.partial { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
 .pick-count.done { background: rgba(74, 222, 128, 0.15); color: #4ade80; }
 .pick-count.over { background: rgba(248, 113, 113, 0.15); color: #f87171; }
-.card-tile .pick-count { margin-left: 0; }
-
-/* 시리얼별 보기: 덱에 선택된 이미지 표시 */
-.pick-badge {
-  position: absolute;
-  top: 0.4rem;
-  left: 0.4rem;
-  width: 1.4rem;
-  height: 1.4rem;
-  border-radius: 50%;
-  background: #fbbf24;
-  color: #3b2300;
-  font-size: 0.85rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-}
 
 /* 오른쪽 칸: 설명은 스크롤, 시리얼 줄은 맨 아래 고정 */
 .detail-info {
@@ -612,25 +588,6 @@
 }
 .serial-bar .pick-count {
   margin-left: 0;
-}
-.picked-list-btn {
-  margin-left: auto;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.78rem;
-  padding: 0.2rem 0.65rem;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.picked-list-btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.picked-list-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 
 /* 시리얼 드롭다운 (위로 열림, 짧게) */
@@ -693,80 +650,6 @@
   color: #facc15;
 }
 
-/* 찜(덱에 넣기) 버튼 */
-.star-btn {
-  font-size: 1.15rem !important;
-  line-height: 1;
-  color: var(--text-muted) !important;
-}
-.star-btn.on {
-  color: #facc15 !important;
-  border-color: rgba(250, 204, 21, 0.6) !important;
-  background: rgba(250, 204, 21, 0.12) !important;
-}
-
-/* 선택한 시리얼 작은 창 */
-.picked-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: rgba(3, 6, 16, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.picked-window {
-  position: relative;
-  width: min(360px, calc(100vw - 2rem));
-  max-height: min(420px, calc(100vh - 2rem));
-  display: flex;
-  flex-direction: column;
-  background: var(--surface-strong);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 0.9rem 1rem 1rem;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7);
-}
-.picked-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.6rem;
-  padding-right: 1.5rem;
-}
-.picked-head .pick-count {
-  margin-left: 0;
-}
-.picked-head .detail-close {
-  top: 0.35rem;
-  right: 0.5rem;
-}
-.picked-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
-  gap: 0.3rem;
-}
-.picked-list button {
-  width: 100%;
-  background: rgba(250, 204, 21, 0.08);
-  border: 1px solid rgba(250, 204, 21, 0.3);
-  color: var(--text);
-  font-family: monospace;
-  font-size: 0.85rem;
-  padding: 0.3rem;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.picked-list button:hover,
-.picked-list button.active {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 /* 시리얼 태그 (예: #호시노) */
 .serial-tag {
   background: rgba(244, 114, 182, 0.15);
@@ -826,23 +709,12 @@
   opacity: 0.7;
   font-size: 0.7rem;
 }
-.tile-base {
-  margin-left: 0.35rem;
-  color: var(--text-muted);
-  font-family: system-ui, sans-serif;
-}
 .serial-menu-name {
   font-family: system-ui, sans-serif;
   font-size: 0.8rem;
 }
 .serial-menu {
   min-width: 14rem;
-}
-.picked-name {
-  display: block;
-  font-family: system-ui, sans-serif;
-  font-size: 0.72rem;
-  color: var(--text-muted);
 }
 
 /* 시리얼 줄: 덱 버튼 · 일러스트 줄 */
@@ -852,17 +724,7 @@
   white-space: nowrap;
   text-align: left;
 }
-.deck-btn {
-  width: auto !important;
-  padding: 0 0.7rem;
-  font-size: 0.85rem !important;
-  white-space: nowrap;
-}
-.deck-btn.on {
-  color: #4ade80 !important;
-  border-color: rgba(74, 222, 128, 0.6) !important;
-  background: rgba(74, 222, 128, 0.12) !important;
-}
+
 .serial-indeck {
   font-family: system-ui, sans-serif;
   font-size: 0.7rem;
@@ -920,45 +782,37 @@
   border-left-color: var(--border);
 }
 
-/* 덱 편집 모드 */
-.edit-toggle {
-  margin-bottom: 0.4rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 0.85rem;
-  padding: 0.3rem 0.8rem;
-  border-radius: 8px;
-  cursor: pointer;
+/* 상세 창: 일러스트 콤보 (썸네일 목록) */
+.art-menu {
+  max-height: 20rem;
+  left: auto;
+  min-width: 100%;
+  width: max-content;
+  max-width: 22rem;
 }
-.edit-toggle:hover { color: var(--text); }
-.edit-toggle.active {
-  background: rgba(251, 191, 36, 0.18);
-  border-color: rgba(251, 191, 36, 0.6);
+.art-menu .serial-indeck {
+  margin-left: 0.6rem;
+  flex: none;
+}
+.serial-row .art-step {
+  flex: none;
+}
+.tile-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.detail-line {
+  margin: -0.35rem 0 0.9rem;
   color: #fbbf24;
+  font-style: italic;
+  font-size: 1rem;
 }
-.edit-hint {
-  margin: 0 0 0.75rem;
-  padding: 0.5rem 0.8rem;
-  border-radius: 8px;
-  background: rgba(251, 191, 36, 0.08);
-  border: 1px dashed rgba(251, 191, 36, 0.4);
-  font-size: 0.85rem;
+.detail-flavor {
+  margin: -0.4rem 0 0.9rem;
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--border);
   color: var(--text-muted);
-}
-.edit-hint .star { color: #fbbf24; }
-.card-tile.unpicked > :not(.pick-count) { opacity: 0.45; filter: grayscale(0.6); }
-.card-tile.unpicked:hover > :not(.pick-count) { opacity: 0.8; filter: none; }
-.card-tile.picked { box-shadow: inset 0 0 0 2px rgba(251, 191, 36, 0.55); }
-
-/* 필요한 장수를 넘는 시리얼 (예비) */
-.extra-chip {
-  font-family: system-ui, sans-serif;
-  font-size: 0.7rem;
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.18);
-  color: #cbd5e1;
-  white-space: nowrap;
+  font-style: italic;
+  font-size: 0.88rem;
+  line-height: 1.5;
 }

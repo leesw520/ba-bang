@@ -15,7 +15,7 @@ const SAVE_LABEL = {
 }
 
 export default function App() {
-  const { decks, toggleSerial, mains, setMain, status, error } = useDeckSerials(contentDecks)
+  const { decks, assignSerial, status, error } = useDeckSerials(contentDecks)
   const [deckId, setDeckId] = useState(decks[0]?.id)
   const deck = decks.find((d) => d.id === deckId)
   const [dice, setDice] = useState(null) // 주사위 시험: { value, key }
@@ -103,12 +103,15 @@ export default function App() {
       <main>
         {screen === 'game' ? (
           game.state ? (
-            <GameTable g={game} mains={mains} />
+            <GameTable g={game} />
           ) : (
             <GameSetup decks={decks} onStart={game.start} error={game.error} />
           )
         ) : deck ? (
-          <DeckViewer deck={deck} onToggleSerial={(cardId, serial) => toggleSerial(deck.id, cardId, serial)} mains={mains} onSetMain={setMain} />
+          <DeckViewer
+            deck={deck}
+            onAssignSerial={(cardId, index, serial, need, fallback) => assignSerial(deck.id, cardId, index, serial, need, fallback)}
+          />
         ) : (
           <p>content/decks/ 에 덱이 없습니다.</p>
         )}

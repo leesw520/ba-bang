@@ -51,9 +51,9 @@ export function findDeckFile(decksDir, deckId) {
   return null
 }
 
-/** 시리얼 정보 파일: 한 줄에 시리얼 하나 */
+/** 일러스트 묶음 정보 파일 (content/serials/*.json): 한 줄에 묶음 하나 */
 export function formatSerials(list) {
-  const order = ['serial', 'name', 'tags', 'main', 'credits']
+  const order = ['group', 'name', 'line', 'flavor', 'tags', 'faction', 'credits']
   const line = (o) => {
     const keys = [...order.filter((k) => o[k] !== undefined), ...Object.keys(o).filter((k) => !order.includes(k))]
     const val = (v) =>
@@ -63,22 +63,4 @@ export function formatSerials(list) {
     return `  { ${keys.map((k) => `${j(k)}: ${val(o[k])}`).join(', ')} }`
   }
   return `[\n${list.map(line).join(',\n')}\n]\n`
-}
-
-/** content/serials/ 에서 시리얼이 적힌 파일 찾기. 없으면 base.json (없으면 새로 만듦) → { file, list, entry } */
-export function findSerialEntry(serialsDir, serial) {
-  fs.mkdirSync(serialsDir, { recursive: true })
-  for (const f of fs.readdirSync(serialsDir)) {
-    if (!f.endsWith('.json')) continue
-    const file = path.join(serialsDir, f)
-    const list = JSON.parse(fs.readFileSync(file, 'utf8'))
-    const entry = list.find((e) => e.serial === serial)
-    if (entry) return { file, list, entry }
-  }
-  const file = path.join(serialsDir, 'base.json')
-  const list = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : []
-  const entry = { serial }
-  list.push(entry)
-  list.sort((a, b) => a.serial.localeCompare(b.serial))
-  return { file, list, entry }
 }

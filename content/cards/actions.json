@@ -13,7 +13,7 @@
       "개틀링의 공격도 피할 수 있습니다."
     ],
     "effects": [{ "kind": "dodge" }] },
-  { "id": "act-heal", "code": "P03", "type": "action", "name": "맥주", "ref": "Beer",
+  { "id": "act-heal", "code": "P03", "type": "action", "name": "회복", "tags": ["맥주"], "ref": "Beer",
     "text": "생명력 1점을 회복합니다.",
     "details": [
       "최대 생명력을 넘어서 회복할 수 없습니다.",
@@ -25,7 +25,7 @@
     "text": "거리 1 안의 플레이어에게서 카드 1장을 가져옵니다.",
     "details": [
       "손패에서 무작위로 1장을 가져오거나, 앞에 놓인 카드 중 1장을 골라 가져옵니다.",
-      "거리는 무기를 뺀 장비(조준경·야생마)를 적용해서 셉니다."
+      "거리는 무기를 뺀 장비(조준경·탈것)를 적용해서 셉니다."
     ],
     "effects": [{ "kind": "steal", "target": "player_at_distance", "maxDistance": 1 }] },
   { "id": "act-disarm", "code": "P05", "type": "action", "name": "캣 벌로우", "ref": "Cat Balou",
@@ -35,7 +35,7 @@
       "손패에서 무작위로 1장을 버리게 하거나, 앞에 놓인 카드 중 1장을 골라 버리게 합니다."
     ],
     "effects": [{ "kind": "force_discard", "target": "any_player" }] },
-  { "id": "act-supply", "code": "P06", "type": "action", "name": "역마차", "ref": "Stagecoach",
+  { "id": "act-supply", "code": "P06", "type": "action", "name": "수송 차량", "tags": ["역마차"], "ref": "Stagecoach",
     "text": "카드 2장을 뽑습니다.",
     "details": [],
     "effects": [{ "kind": "draw", "amount": 2 }] },
@@ -60,11 +60,11 @@
       "턴당 뱅! 1장 제한에 포함되지 않습니다."
     ],
     "effects": [{ "kind": "duel", "target": "any_player" }] },
-  { "id": "act-barrage", "code": "P10", "type": "action", "name": "인디언!", "ref": "Indians!",
+  { "id": "act-barrage", "code": "P10", "type": "action", "name": "무장 습격", "tags": ["인디언!"], "ref": "Indians!",
     "text": "다른 모든 플레이어는 뱅! 1장을 버리거나 생명력 1점을 잃습니다.",
     "details": [
       "거리에 상관없이 적용됩니다.",
-      "빗나감!이나 술통으로는 막을 수 없습니다."
+      "빗나감!이나 엄폐물로는 막을 수 없습니다."
     ],
     "effects": [{ "kind": "attack_all", "respondWith": "attack" }] },
   { "id": "act-store", "code": "P11", "type": "action", "name": "잡화점", "ref": "General Store",
@@ -74,7 +74,7 @@
       "나부터 시계 방향으로 1장씩 골라 가져갑니다."
     ],
     "effects": [{ "kind": "general_store" }] },
-  { "id": "act-break", "code": "P12", "type": "action", "name": "주점", "ref": "Saloon",
+  { "id": "act-break", "code": "P12", "type": "action", "name": "온천", "tags": ["주점"], "ref": "Saloon",
     "text": "모든 플레이어가 생명력 1점을 회복합니다.",
     "details": [
       "최대 생명력을 넘어서 회복할 수 없습니다."

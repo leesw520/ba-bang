@@ -17,7 +17,7 @@ const TEAM_LABEL = { leader: '보안관 팀 (보안관·부관)', outlaw: '무�
  * 화면에는 viewFor 로 걸러진 정보만 그린다 — 시점 플레이어의 손패·역할, 다른 사람은 손패 장수·공개된 정보만.
  *   g : useGame() 결과
  */
-export default function GameTable({ g, mains }) {
+export default function GameTable({ g }) {
   const { state, db, actions, act, error, clearError } = g
   const n = state.players.length
 
@@ -247,7 +247,7 @@ export default function GameTable({ g, mains }) {
               key={sp.index}
               p={p}
               db={db}
-              mains={mains}
+             
               back={playBack}
               isTurn={state.turn?.player === sp.index}
               isActor={actor === sp.index}
@@ -287,7 +287,7 @@ export default function GameTable({ g, mains }) {
             <button className="pile discard-pile" onClick={discardTop ? () => setZoom(discardTop) : undefined} title="버림 더미 맨 위 카드">
               <span className="pile-stack">
                 {discardTop ? (
-                  <GameCard copy={db.copiesById.get(discardTop)} card={cardOfCopy(db, discardTop)} mains={mains} />
+                  <GameCard copy={db.copiesById.get(discardTop)} card={cardOfCopy(db, discardTop)} />
                 ) : (
                   <div className="pile-empty">버림 더미</div>
                 )}
@@ -301,7 +301,7 @@ export default function GameTable({ g, mains }) {
         <Seat
           p={myView}
           db={db}
-          mains={mains}
+         
           back={playBack}
           self
           isTurn={state.turn?.player === me}
@@ -342,14 +342,14 @@ export default function GameTable({ g, mains }) {
         onCardClick={onCardClick}
         pinned={discardMode}
         lowerSignal={lowerSignal}
-        mains={mains}
+       
       />
 
       {targeting && (
         <>
           <div className="target-dim" aria-hidden="true" />
           <div className="staged-card" id="staged-card">
-            <GameCard copy={db.copiesById.get(selected)} card={cardOfCopy(db, selected)} mains={mains} compact={false} />
+            <GameCard copy={db.copiesById.get(selected)} card={cardOfCopy(db, selected)} compact={false} />
           </div>
           <TargetArrow fromSelector="#staged-card" targetSelector=".seat.is-targetable" />
         </>
@@ -359,7 +359,7 @@ export default function GameTable({ g, mains }) {
         <Modal onClose={() => setInspect(null)}>
           <div className="inspect">
             <div className="zoom-card">
-              <GameCard copy={db.copiesById.get(inspect)} card={cardOfCopy(db, inspect)} mains={mains} compact={false} />
+              <GameCard copy={db.copiesById.get(inspect)} card={cardOfCopy(db, inspect)} compact={false} />
             </div>
             {!inspectUsable && <p className="inspect-note">지금은 쓸 수 없는 카드입니다.</p>}
             <div className="choice-buttons">
@@ -380,7 +380,7 @@ export default function GameTable({ g, mains }) {
         <Modal onClose={() => setConfirm(null)}>
           <div className="confirm">
             <div className="confirm-card">
-              <GameCard copy={db.copiesById.get(confirm.copyId)} card={cardOfCopy(db, confirm.copyId)} mains={mains} compact={false} />
+              <GameCard copy={db.copiesById.get(confirm.copyId)} card={cardOfCopy(db, confirm.copyId)} compact={false} />
             </div>
             <div className="confirm-body">
               <h2>
@@ -414,7 +414,7 @@ export default function GameTable({ g, mains }) {
           <div className="modal-cards">
             {top.revealed.map((copyId) => (
               <button key={copyId} className="modal-card" onClick={() => act({ type: 'RESPOND', player: me, copyId })}>
-                <GameCard copy={db.copiesById.get(copyId)} card={cardOfCopy(db, copyId)} mains={mains} compact={false} />
+                <GameCard copy={db.copiesById.get(copyId)} card={cardOfCopy(db, copyId)} compact={false} />
               </button>
             ))}
           </div>
@@ -432,7 +432,7 @@ export default function GameTable({ g, mains }) {
                 </button>
               ) : (
                 <button key={a.targetCard} className="modal-card" onClick={() => onCardPickChoose(a)}>
-                  <GameCard copy={db.copiesById.get(a.targetCard)} card={cardOfCopy(db, a.targetCard)} mains={mains} compact={false} />
+                  <GameCard copy={db.copiesById.get(a.targetCard)} card={cardOfCopy(db, a.targetCard)} compact={false} />
                 </button>
               ),
             )}
@@ -443,7 +443,7 @@ export default function GameTable({ g, mains }) {
       {zoom && (
         <Modal onClose={() => setZoom(null)}>
           <div className="zoom-card">
-            <GameCard copy={db.copiesById.get(zoom)} card={cardOfCopy(db, zoom)} mains={mains} compact={false} />
+            <GameCard copy={db.copiesById.get(zoom)} card={cardOfCopy(db, zoom)} compact={false} />
           </div>
         </Modal>
       )}

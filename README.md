@@ -47,13 +47,13 @@ npm run dev
 `master`에 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 테스트 → 빌드 → 배포합니다.
 주소: https://leesw520.github.io/ba-bang/
 
-온라인 페이지에서는 시리얼 선택·대표 일러스트 변경이 저장되지 않습니다 (화면에서만 바뀜). 저장은 `npm run dev`에서.
+온라인 페이지에서는 덱 카드별 일러스트(시리얼) 선택이 저장되지 않습니다 (화면에서만 바뀜). 저장은 `npm run dev`에서.
 
 ## 카드 추가하기
 
 1. `content/cards/` 의 JSON에 카드 정의(코드·이름·효과) 추가 — 작성 규칙: [docs/CARD_SCHEMA.md](docs/CARD_SCHEMA.md)
 2. 덱에 넣으려면 `content/decks/*.json` 에 카드와 장수(플레이 카드는 무늬·숫자) 추가
-3. 일러스트: `content/images/cards/<시리얼>-<번호>.png` 로 저장 (시리얼 = `<카드 코드>-<3자리>`, 예: `P01-001-03.png`). 이름·태그는 `content/serials/` 에
+3. 일러스트: `content/images/cards/<시리얼>.png` 로 저장 (시리얼 = `<카드 코드>-<묶음(영문 소문자)>-<번호>`, 예: `P01-hoshino-03.png`). 대사·태그는 `content/serials/` 에 묶음별로
 4. 덱 뷰어(`npm run dev`)에서 카드를 열고, 일러스트는 ☆로 대표를 고르고, 시리얼은 `+ 덱`으로 필요 장수만큼 덱에 넣기 → 파일에 자동 저장
 5. `npm test` 로 오류 확인
 
@@ -63,8 +63,8 @@ npm run dev
 content/            카드 정보·이미지 (계속 추가)
   cards/            카드 정의 JSON (코드·이름·효과)
   decks/            미리 구성한 덱 JSON (카드별 장수·무늬·숫자·고른 시리얼)
-  serials/          시리얼(개별 카드)별 이름·태그·대표 일러스트
-  images/cards/     일러스트 (파일명 = <시리얼>-<번호>, 예: P01-001-02.jpg)
+  serials/          묶음별 대사·플레이버 텍스트·태그·출처
+  images/cards/     일러스트 (파일명 = 시리얼, 예: P01-hoshino-02.jpg)
   images/backs/     카드 뒷면
   images/portraits/ 학생 초상화 (게임 자리 아이콘)
   images/factions/  세력(학교) 엠블럼 (카드 문양)

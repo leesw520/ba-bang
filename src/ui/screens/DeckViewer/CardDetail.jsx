@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Card3D from '../../components/Card3D/Card3D.jsx'
 import CardFace from '../../components/CardFace/CardFace.jsx'
 import SerialBar from './SerialBar.jsx'
-import { backImageOf, mainArtOf, factionsById } from '../../../content/index.js'
+import { backImageOf, factionsById } from '../../../content/index.js'
 import {
   TYPE_LABEL,
   IMAGE_SOURCE_LABEL,
@@ -39,54 +39,42 @@ function viewerCardHeight({ w, h }) {
  * 카드 상세 보기.
  * - 세부 정보 창: 왼쪽 고정 일러스트(글자 없음) + 오른쪽 설명(메인 효과·세부 효과 모두 표시)
  * - 일러스트를 클릭하면 창 없이 카드 목록 위에 3D 카드가 뜨는 보기 모드. 카드를 다시 클릭하면 세부 정보 창으로
- * - 콤보박스: 같은 카드군의 다른 시리얼(다른 버전, 예: 시로코 버전 뱅!)로 바꾸기
- * - ←/→: 같은 시리얼 안에서 일러스트 후보 넘기기, ☆: 지금 일러스트를 대표 일러스트로
+ * - 개별 카드(copyIndex 있음): 이 덱 카드(예: P01#01) 한 장에 입힐 일러스트 고르기 — 캐릭터 콤보 → 그 캐릭터의 일러스트 콤보. 바로 저장
+ * - 카드군(copyIndex = null): 일러스트 둘러보기만
  * - ↑/↓ 로 목록의 이전·다음 카드, Esc 로 닫기 (3D 보기 중이면 세부 정보 창으로)
- * - "덱" 버튼으로 이 시리얼을 덱에 넣기/빼기 (덱 필요 장수만큼 고름)
- * group: { card, copies, selected, note }, serials: [{ serial, url, source }]
+ * group: { card, copies, selected, note }, serials: serialsOf(card)
  */
-export default function CardDetail({ group, serials, initialSerial, mains = {}, onSetMain, onClose, onPrevCard, onNextCard, onToggleSerial }) {
-  const { card, copies, selected, note } = group
-  const need = copies.length
+export default function CardDetail({ group, serials, copyIndex, initialSerial, onAssign, onClose, onPrevCard, onNextCard }) {
+  const { card, copies, selected } = group
   const [serial, setSerial] = useState(initialSerial ?? serials[0]?.serial)
-  const [art, setArt] = useState(null) // 지금 보는 일러스트 (null = 대표 일러스트)
   const [viewing, setViewing] = useState(false)
-  const [overlay, setOverlay] = useState(false) // 시리얼 드롭다운·선택 목록 창이 열려 있으면 키 입력은 그쪽 몫
-  // 덱이 바뀌면 serials 배열이 새로 만들어지므로, 내용(시리얼 목록)이 바뀔 때만 처음 위치로 되돌린다
-  const serialsKey = serials.map((s) => s.serial).join()
-  useEffect(() => setSerial(initialSerial ?? serials[0]?.serial), [initialSerial, serialsKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  const index = Math.max(0, serials.findIndex((s) => s.serial === serial))
-  const current = serials[index]
-  const arts = current?.arts ?? []
-  const mainArt = current ? mainArtOf(current, mains) : undefined
-  const shown = arts.find((a) => a.art === art) ?? mainArt
-  const artIndex = Math.max(0, arts.findIndex((a) => a.art === shown?.art))
-  // 직접 고른 대표 일러스트 (없으면 첫 번째 일러스트가 대신 쓰이지만 ☆ 는 비어 있음)
-  const pickedMain = current ? (current.serial in mains ? mains[current.serial] : current.main) : null
-  const isMain = !!shown && shown.art === pickedMain
+  const [overlay, setOverlay] = useState(false) // 캐릭터 드롭다운이 열려 있으면 키 입력은 그쪽 몫
+  useEffect(() => setSerial(initialSerial ?? serials[0]?.serial), [initialSerial, serials])
+  const current = serials.find((s) => s.serial === serial) ?? serials[0]
+  const shown = current
+  // ←/→ 로 넘겨 볼 같은 묶음(캐릭터)의 일러스트
+  const groupSerials = current ? serials.filter((s) => s.group === current.group) : []
+  const groupIndex = Math.max(0, groupSerials.findIndex((s) => s.serial === current?.serial))
   const vp = useViewport()
   const details = card.details ?? []
 
-  /** 다른 시리얼(다른 버전)로: 그 시리얼의 대표 일러스트부터 */
-  const selectSerial = useCallback((s) => {
-    setSerial(s)
-    setArt(null)
-  }, [])
-
-  /** 같은 시리얼 안에서 일러스트 후보 넘기기 */
-  const step = useCallback(
-    (d) => {
-      if (arts.length < 2) return
-      setArt(arts[(artIndex + d + arts.length) % arts.length].art)
+  /** 다른 일러스트로: 개별 카드면 그 카드에 바로 저장 */
+  const selectSerial = useCallback(
+    (s) => {
+      setSerial(s)
+      if (copyIndex != null && s !== initialSerial) onAssign?.(copyIndex, s)
     },
-    [arts, artIndex],
+    [copyIndex, initialSerial, onAssign],
   )
 
-  /** ☆: 지금 보는 일러스트를 대표로 / 이미 대표면 지정 해제 */
-  const toggleMain = () => {
-    if (!current || !shown) return
-    onSetMain?.(current.serial, isMain ? null : shown.art)
-  }
+  /** 같은 묶음 안에서 일러스트 넘기기 */
+  const step = useCallback(
+    (d) => {
+      if (groupSerials.length < 2) return
+      selectSerial(groupSerials[(groupIndex + d + groupSerials.length) % groupSerials.length].serial)
+    },
+    [groupSerials, groupIndex, selectSerial],
+  )
 
   useEffect(() => {
     const onKey = (e) => {
@@ -108,7 +96,7 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
       <div className="viewer-backdrop" onClick={() => setViewing(false)} role="dialog" aria-modal="true" aria-label={`${card.name} 3D 보기`}>
         <div onClick={(e) => e.stopPropagation()}>
           <Card3D
-            key={shown?.art}
+            key={shown?.serial}
             size={viewerCardHeight(vp)}
             frontImage={shown?.url}
             backImage={backImageOf(card)}
@@ -118,7 +106,7 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
           />
         </div>
         <p className="viewer-hint">
-          클릭: 돌아가기 · 더블클릭: 뒤집기 · ←/→: 이전·다음 일러스트
+          클릭: 돌아가기 · 더블클릭: 뒤집기 · ←/→: 같은 캐릭터의 이전·다음 일러스트
           {shown?.credit && ` · 출처: ${shown.credit}`}
         </p>
       </div>
@@ -135,7 +123,7 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
 
         <div className="detail-card">
           <button className="detail-art" onClick={() => setViewing(true)} title="3D로 보기" style={{ height: artH, width: Math.round((artH * 5) / 7) }}>
-            {shown ? <img src={shown.url} alt={`${current.name} ${shown.art}`} draggable={false} /> : <span className="detail-noimg">이미지 없음</span>}
+            {shown ? <img src={shown.url} alt={`${current.name} ${shown.serial}`} draggable={false} /> : <span className="detail-noimg">이미지 없음</span>}
           </button>
           <p className="detail-hint">클릭: 3D로 보기</p>
         </div>
@@ -144,7 +132,7 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
           <div className="detail-scroll">
           <div className="detail-tags">
             <span className={`type-chip type-${card.type}`}>{TYPE_LABEL[card.type]}</span>
-            <span className="tag">덱에 {copies.length}장</span>
+            <span className="tag">{copyIndex != null ? `카드 ${copies[copyIndex].copyId} (${copyIndex + 1} / ${copies.length})` : `덱에 ${copies.length}장`}</span>
             {shown && <span className={`tag ${shown.source === 'sample' ? 'tag-muted' : ''}`}>{IMAGE_SOURCE_LABEL[shown.source]}</span>}
             {current?.faction && factionsById.get(current.faction) && !factionsById.get(current.faction).neutral && (
               <span className="tag faction-tag" title="세력 · 동아리">
@@ -158,7 +146,13 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
               </span>
             ))}
           </div>
-          <h2>{current?.name ?? card.name}</h2>
+          <h2>{card.name}</h2>
+          {current?.line && (
+            <p className="detail-line" title="대사 (카드 앞면에는 카드 이름 대신 표시)">
+              “{current.line}”
+            </p>
+          )}
+          {current?.flavor && <p className="detail-flavor" title="플레이버 텍스트">{current.flavor}</p>}
 
           {card.type === 'character' ? (
             <CharacterInfo card={card} faction={current?.faction} club={current?.club} />
@@ -203,7 +197,9 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
           )}
 
           <p className="detail-id">
-            카드 코드 {card.code} · id {card.id}
+            카드 코드 {card.code}
+            {copyIndex != null && ` · 카드 번호 ${copies[copyIndex].copyId}`}
+            {current && ` · 일러스트 ${current.serial}`} · id {card.id}
           </p>
           </div>
 
@@ -214,20 +210,17 @@ export default function CardDetail({ group, serials, initialSerial, mains = {}, 
           )}
 
           <SerialBar
+            card={card}
             serials={serials}
             current={current}
+            copies={copies}
             selected={selected}
-            need={need}
-            baseName={card.name}
-            note={note}
-            arts={arts}
-            shown={shown}
-            artIndex={artIndex}
-            isMain={isMain}
+            copyIndex={copyIndex}
+            note={group.note}
+            groupSerials={groupSerials}
+            groupIndex={groupIndex}
             onSelectSerial={selectSerial}
-            onStepArt={step}
-            onToggleMain={toggleMain}
-            onToggleDeck={(s) => onToggleSerial?.(card.id, s)}
+            onStep={step}
             onOverlayChange={setOverlay}
           />
         </div>

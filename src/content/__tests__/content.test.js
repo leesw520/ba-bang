@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cards, decks, validation, serialsOf, mainArtOf, backImageOf, expandDeck, gameSetupOf, factions, students, factionEmblemOf, NEUTRAL_FACTION, portraitOf } from '../index.js'
+import { cards, decks, validation, serialsOf, copySerialOf, backImageOf, expandDeck, gameSetupOf, factions, students, factionEmblemOf, NEUTRAL_FACTION, portraitOf } from '../index.js'
 import { validateContent } from '../validate.js'
 
 describe('content/ 데이터', () => {
@@ -7,37 +7,54 @@ describe('content/ 데이터', () => {
     expect(validation.errors).toEqual([])
   })
 
-  it('모든 카드에 시리얼이 있고, 모든 시리얼에 일러스트와 뒷면 이미지가 있다', () => {
+  it('모든 카드에 시리얼(일러스트)과 뒷면 이미지가 있다', () => {
     for (const c of cards) {
       const serials = serialsOf(c)
       expect(serials.length, c.id).toBeGreaterThan(0)
       for (const s of serials) {
-        expect(s.serial.startsWith(`${c.code}-`), s.serial).toBe(true)
-        expect(s.arts.length, s.serial).toBeGreaterThan(0)
-        for (const a of s.arts) expect(a.art.startsWith(`${s.serial}-`), a.art).toBe(true)
+        expect(s.serial.startsWith(`${s.group}-`), s.serial).toBe(true)
+        expect(s.group.startsWith(`${c.code}-`), s.serial).toBe(true)
+        expect(s.url, s.serial).toBeTruthy()
       }
       expect(backImageOf(c), c.id).toBeTruthy()
     }
   })
 
-  it('시리얼 하나에 일러스트 여러 장: 실제 일러스트가 있으면 그것만, 없으면 샘플', () => {
+  it('시리얼 = <카드 코드>-<묶음>-<번호>. 묶음의 대사·태그를 함께 쓴다', () => {
     const shot = cards.find((c) => c.id === 'act-shot')
     const serials = serialsOf(shot)
-    expect(serials.length).toBeGreaterThanOrEqual(25)
-    const hoshino = serials.find((s) => s.serial === 'P01-001')
-    expect(hoshino.arts.map((a) => a.art)).toEqual(['P01-001-01', 'P01-001-02'])
-    expect(hoshino.arts.every((a) => a.source === 'image')).toBe(true)
-    expect(hoshino.tags).toContain('호시노')
-    expect(hoshino.allTags[0]).toBe('뱅!') // 카드군 이름이 첫 태그
-    const other = serials.find((s) => s.serial === 'P01-025') // 아직 그림이 없는 시리얼
-    expect(other.name).toBe('뱅!') // 이름이 없으면 카드군 이름
-    expect(other.arts[0].source).toBe('sample')
+    const hoshino = serials.filter((s) => s.group === 'P01-hoshino')
+    expect(hoshino.map((s) => s.serial)).toEqual(['P01-hoshino-01', 'P01-hoshino-02'])
+    expect(hoshino.every((s) => s.source === 'image' && s.label === 'hoshino' && s.labelName === '호시노')).toBe(true)
+    expect(hoshino[0]).toMatchObject({ line: '자, 준비됐지?', flavor: null, name: '자, 준비됐지?' })
+    expect(hoshino[0].tags).toContain('호시노')
+    expect(hoshino[0].allTags[0]).toBe('뱅!') // 카드 이름이 첫 태그
   })
 
-  it('카드마다 시리얼 수 ≥ 기본 덱의 필요 장수 (뱅! 25, 빗나감! 12 … 넘는 건 "추가")', () => {
-    const { play, characters, roles } = expandDeck(decks.find((d) => d.id === 'base-deck'))
-    for (const g of [...play.groups, ...characters.groups, ...roles.groups])
-      expect(serialsOf(g.card).length, `${g.card.code} ${g.card.name}`).toBeGreaterThanOrEqual(g.copies.length)
+  it('대사가 없으면 카드 이름, 카드의 옛 이름은 태그로', () => {
+    const supply = serialsOf(cards.find((c) => c.id === 'act-supply'))
+    expect(supply[0]).toMatchObject({ line: null, name: '수송 차량' })
+    expect(supply[0].allTags).toEqual(['수송 차량', '역마차'])
+    const raid = serialsOf(cards.find((c) => c.id === 'act-barrage'))
+    expect(raid.find((s) => s.group === 'P10-sukeban').name).toBe('스케반!')
+  })
+
+  it('실제 이미지가 없는 카드는 샘플 일러스트', () => {
+    const scope = serialsOf(cards.find((c) => c.id === 'eq-scope'))
+    expect(scope.every((s) => s.source === 'sample')).toBe(true)
+    expect(scope[0].faction).toBe('schale')
+  })
+
+  it('덱 카드마다 고른 시리얼: 같은 일러스트를 여러 장 써도 되고, 안 골랐으면 첫 시리얼', () => {
+    const base = decks.find((d) => d.id === 'base-deck')
+    const picked = { ...base, playCards: base.playCards.map((e) => (e.card === 'act-supply' ? { ...e, serials: ['P06-base-02', 'P06-base-02'] } : e)) }
+    const { play } = expandDeck(picked)
+    const supply = play.copies.filter((c) => c.card.id === 'act-supply')
+    expect(supply.map((c) => c.serial)).toEqual(['P06-base-02', 'P06-base-02'])
+    expect(supply.map((c) => c.copyId)).toEqual(['P06#01', 'P06#02'])
+    const card = cards.find((c) => c.id === 'act-supply')
+    expect(copySerialOf('P06-base-02', card).serial).toBe('P06-base-02')
+    expect(copySerialOf(null, card).serial).toBe(serialsOf(card)[0].serial)
   })
 
   it('세력: 모든 세력에 엠블럼이 있고, 학생은 있는 세력에 속한다', () => {
@@ -47,12 +64,12 @@ describe('content/ 데이터', () => {
     expect(NEUTRAL_FACTION).toBe('schale')
   })
 
-  it('시리얼의 세력: 태그 속 학생으로 찾고, 없으면 샬레', () => {
+  it('시리얼의 세력: 묶음 태그 속 학생으로 찾고, 없으면 샬레', () => {
     const shot = serialsOf(cards.find((c) => c.id === 'act-shot'))
     const by = (id) => shot.find((s) => s.serial === id)
-    expect(by('P01-001')).toMatchObject({ faction: 'abydos', student: '호시노', club: '대책위원회' })
-    expect(by('P01-002')).toMatchObject({ faction: 'gehenna', student: '히나', club: '선도부' })
-    expect(by('P01-025').faction).toBe('schale')
+    expect(by('P01-hoshino-01')).toMatchObject({ faction: 'abydos', student: '호시노', club: '대책위원회' })
+    expect(by('P01-hina-01')).toMatchObject({ faction: 'gehenna', student: '히나', club: '선도부' })
+    expect(serialsOf(cards.find((c) => c.id === 'act-supply'))[0].faction).toBe('schale')
   })
 
   it('캐릭터 카드: 학생마다 스탠딩 카드 그림·초상화·세력이 있다', () => {
@@ -60,17 +77,10 @@ describe('content/ 데이터', () => {
     expect(chars).toHaveLength(20)
     for (const c of chars) {
       const [s] = serialsOf(c)
-      expect(s.arts[0].source, c.id).toBe('image')
+      expect(s.source, c.id).toBe('image')
       expect(s.faction, c.id).not.toBe(NEUTRAL_FACTION)
       expect(portraitOf(c), c.id).toBeTruthy()
     }
-  })
-
-  it('대표 일러스트: 지정이 없으면 첫 번째, 화면에서 바꾸면 그것', () => {
-    const hoshino = serialsOf(cards.find((c) => c.id === 'act-shot')).find((s) => s.serial === 'P01-001')
-    expect(mainArtOf(hoshino).art).toBe(hoshino.main ?? 'P01-001-01')
-    expect(mainArtOf(hoshino, { 'P01-001': 'P01-001-02' }).art).toBe('P01-001-02')
-    expect(mainArtOf(hoshino, { 'P01-001': null }).art).toBe('P01-001-01')
   })
 
   it('기본 덱은 뱅! 기본판 구성과 같다', () => {
@@ -93,8 +103,9 @@ describe('content/ 데이터', () => {
     const { db, deck } = gameSetupOf(decks.find((d) => d.id === 'base-deck'))
     const all = [...deck.playCards, ...deck.characters, ...deck.roles]
     expect(new Set(all).size).toBe(all.length)
-    // 사본 id = 덱에서 고른 시리얼 (예: P01-001), 아직 안 골랐으면 임시 id (예: P01#01)
-    expect(deck.playCards[0]).toMatch(/^P01(-\d{3}|#01)$/)
+    // 사본 id = <카드 코드>#<순번>, 고른 시리얼은 사본 정보에
+    expect(deck.playCards[0]).toBe('P01#01')
+    expect(db.copiesById.get('P01#01').serial).toMatch(/^P01-/)
     for (const id of deck.playCards) expect(db.copiesById.get(id).suit, id).toBeTruthy()
   })
 })
@@ -151,40 +162,35 @@ describe('validateContent', () => {
     expect(run({ decks: [d] })).toMatch(/outlaw 2장이 필요한데 덱에는 1장/)
   })
 
-  it('고른 시리얼(serials)을 검사한다', () => {
-    const withSerials = (serials) => ({ ...deck, playCards: [{ card: 'act-shot', copies: [{ suit: 'spades', rank: 'A' }], serials }] })
-    expect(run({ decks: [withSerials(['P01-001'])] })).toBe('')
-    expect(run({ decks: [withSerials(['P02-001'])] })).toMatch(/이 카드의 시리얼이 아닌 "P02-001"/)
-    expect(run({ decks: [withSerials(['P01-001', 'P01-001'])] })).toMatch(/두 번/)
-    const over = validateContent({ cards, decks: [withSerials(['P01-001', 'P01-002'])] })
+  it('고른 시리얼(serials)을 검사한다 (같은 시리얼 여러 번 가능)', () => {
+    const withSerials = (serials, n = 1) => ({ ...deck, playCards: [{ card: 'act-shot', copies: Array.from({ length: n }, () => ({ suit: 'spades', rank: 'A' })), serials }] })
+    expect(run({ decks: [withSerials(['P01-hoshino-01'])] })).toBe('')
+    expect(run({ decks: [withSerials(['P01-hoshino-01', 'P01-hoshino-01'], 2)] })).toBe('')
+    expect(run({ decks: [withSerials(['P02-hoshino-01'])] })).toMatch(/이 카드의 시리얼이 아닌 "P02-hoshino-01"/)
+    expect(run({ decks: [withSerials(['P01-001'])] })).toMatch(/이 카드의 시리얼이 아닌/)
+    expect(run({ decks: [withSerials(['P01-호시노-01'])] })).toMatch(/이 카드의 시리얼이 아닌/) // 묶음 이름은 영문 소문자
+    const over = validateContent({ cards, decks: [withSerials(['P01-hoshino-01', 'P01-hina-01'])] })
     expect(over.warnings.join()).toMatch(/2장 골랐는데 필요한 장수는 1장/)
   })
 
-  it('고른 시리얼은 엔진 사본 id가 된다', () => {
-    const base = decks.find((d) => d.id === 'base-deck')
-    const picked = { ...base, playCards: base.playCards.map((e) => (e.card === 'act-shot' ? { ...e, serials: ['P01-005', 'P01-009'] } : e)) }
-    const { deck: d } = gameSetupOf(picked)
-    expect(d.playCards.slice(0, 3)).toEqual(['P01-005', 'P01-009', 'P01#03'])
+  it('묶음 정보(플레이버 텍스트·태그·출처)를 검사한다', () => {
+    expect(run({ serialInfos: [{ group: 'P01-hoshino', line: '자, 준비됐지?', flavor: '카드 코멘트', tags: ['호시노'] }] })).toBe('')
+    expect(run({ serialInfos: [{ group: 'P01-001-01' }] })).toMatch(/group은/)
+    expect(run({ serialInfos: [{ group: 'Z99-hoshino' }] })).toMatch(/카드 코드 Z99가 없습니다/)
+    expect(run({ serialInfos: [{ group: 'P01-hoshino', tags: 'x' }] })).toMatch(/tags는/)
+    expect(run({ serialInfos: [{ group: 'P01-hoshino', line: '' }] })).toMatch(/line\(대사\)은/)
+    expect(run({ serialInfos: [{ group: 'P01-hoshino', flavor: '' }] })).toMatch(/flavor는/)
+    expect(run({ serialInfos: [{ group: 'P01-hoshino', credits: { 'P01-hoshino-01': '@someone' } }] })).toBe('')
+    expect(run({ serialInfos: [{ group: 'P01-hoshino', credits: { 'P01-hina-01': '@someone' } }] })).toMatch(/credits의/)
+    expect(run({ serialInfos: [{ group: 'P01-hoshino', credits: { 'P01-hoshino-01': '' } }] })).toMatch(/출처가 비어/)
   })
 
-  it('시리얼 정보(태그)를 검사한다', () => {
-    expect(run({ serialInfos: [{ serial: 'P01-001', tags: ['호시노'] }] })).toBe('')
-    expect(run({ serialInfos: [{ serial: 'P1-1' }] })).toMatch(/serial은/)
-    expect(run({ serialInfos: [{ serial: 'Z99-001' }] })).toMatch(/카드 코드 Z99가 없습니다/)
-    expect(run({ serialInfos: [{ serial: 'P01-001', tags: 'x' }] })).toMatch(/tags는/)
-    expect(run({ serialInfos: [{ serial: 'P01-001', name: '' }] })).toMatch(/name은/)
-    expect(run({ serialInfos: [{ serial: 'P01-001', main: 'P01-002-01' }] })).toMatch(/main은/)
-    expect(run({ serialInfos: [{ serial: 'P01-001', credits: { 'P01-001-01': '@someone' } }] })).toBe('')
-    expect(run({ serialInfos: [{ serial: 'P01-001', credits: { 'P02-001-01': '@someone' } }] })).toMatch(/credits의/)
-    expect(run({ serialInfos: [{ serial: 'P01-001', credits: { 'P01-001-01': '' } }] })).toMatch(/출처가 비어/)
-  })
-
-  it('세력 표와 시리얼의 세력을 검사한다', () => {
+  it('세력 표와 묶음의 세력을 검사한다', () => {
     const fs = [{ id: 'abydos', name: '아비도스' }, { id: 'schale', name: '샬레', neutral: true }]
     expect(run({ factions: fs, students: [{ name: '호시노', faction: 'abydos' }] })).toBe('')
     expect(run({ factions: fs, students: [{ name: '호시노', faction: 'nowhere' }] })).toMatch(/없는 세력 "nowhere"/)
     expect(run({ factions: fs, students: [{ name: 'a', faction: 'abydos' }, { name: 'a', faction: 'abydos' }] })).toMatch(/두 번/)
-    expect(run({ factions: fs, serialInfos: [{ serial: 'P01-001', faction: 'nowhere' }] })).toMatch(/없는 세력/)
+    expect(run({ factions: fs, serialInfos: [{ group: 'P01-hoshino', faction: 'nowhere' }] })).toMatch(/없는 세력/)
   })
 
   it('카드 코드가 없는 이미지 파일을 경고한다', () => {

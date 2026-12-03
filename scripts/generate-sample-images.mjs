@@ -1,7 +1,6 @@
 /**
- * content/cards/*.json(카드 정의)을 읽어 카드 코드마다 샘플 시리얼을 덱 필요 장수만큼(기본판 매수, 최소 1개) 만들고,
- * 시리얼마다 샘플 일러스트를 ARTS_PER_SERIAL장 만든다.
- * 파일 이름 = 일러스트 = <시리얼>-<번호> (예: content/images/samples/P01-001-02.svg).
+ * content/cards/*.json(카드 정의)을 읽어 카드 코드마다 샘플 일러스트(시리얼)를 SAMPLES_PER_CARD장 만든다.
+ * 파일 이름 = 시리얼 = <카드 코드>-sample-<번호> (예: content/images/samples/P01-sample-02.svg).
  * 카드 이미지는 글자 없는 "풀 일러스트"로 쓰고, 이름·효과·문양은 화면(CardFace)이 위에 겹쳐 그린다.
  * 그래서 샘플도 그림 자리만 채운다 (시리얼마다 무늬가 조금씩 달라 후보끼리 구분 가능).
  * 실제 이미지가 준비되기 전까지 쓰는 임시 이미지. 카드를 추가하면 `npm run samples` 로 다시 생성.
@@ -95,19 +94,7 @@ function readJsonDir(dir) {
 }
 
 const cardsById = new Map(readJsonDir(CARDS_DIR).map((c) => [c.id, c]))
-const DECKS_DIR = path.join(ROOT, "content/decks")
-const SAMPLE_EXTRA = 0 // 덱 필요 장수보다 더 만들 샘플 시리얼 수 (기본판 매수와 맞추려고 0)
-const SAMPLE_MIN = 1
-const ARTS_PER_SERIAL = 2 // 시리얼마다 샘플 일러스트 후보 수
-
-/** 덱들에서 카드별 최대 필요 장수 */
-const needOf = new Map()
-for (const deck of readJsonDir(DECKS_DIR))
-  for (const key of ["playCards", "characters", "roles"])
-    for (const e of deck[key] ?? []) {
-      const n = e.copies?.length ?? e.count ?? 0
-      needOf.set(e.card, Math.max(needOf.get(e.card) ?? 0, n))
-    }
+const SAMPLES_PER_CARD = 2 // 카드마다 샘플 일러스트 수
 
 fs.mkdirSync(OUT_DIR, { recursive: true })
 for (const f of fs.readdirSync(OUT_DIR)) if (f.endsWith('.svg')) fs.unlinkSync(path.join(OUT_DIR, f))
@@ -118,14 +105,10 @@ for (const card of cardsById.values()) {
     console.warn(`건너뜀: ${card.id} (code가 없거나 type이 잘못됨)`)
     continue
   }
-  const total = Math.max(SAMPLE_MIN, (needOf.get(card.id) ?? 0) + SAMPLE_EXTRA)
-  for (let i = 1; i <= total; i++) {
-    const serial = `${card.code}-${String(i).padStart(3, '0')}`
-    for (let a = 1; a <= ARTS_PER_SERIAL; a++) {
-      const art = `${serial}-${String(a).padStart(2, '0')}`
-      fs.writeFileSync(path.join(OUT_DIR, `${art}.svg`), frontSvg(card, art))
-      count++
-    }
+  for (let a = 1; a <= SAMPLES_PER_CARD; a++) {
+    const serial = `${card.code}-sample-${String(a).padStart(2, '0')}`
+    fs.writeFileSync(path.join(OUT_DIR, `${serial}.svg`), frontSvg(card, serial))
+    count++
   }
 }
 for (const [key, theme] of Object.entries(BACKS)) {

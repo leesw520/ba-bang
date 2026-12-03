@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#9a3412"/>
+      <stop offset="1" stop-color="#1c0d06"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="357" cy="121" r="217" fill="#fdba74" fill-opacity="0.10"/>
+  <circle cx="172" cy="40" r="297" fill="#fdba74" fill-opacity="0.19"/>
+  <circle cx="573" cy="248" r="150" fill="#fdba74" fill-opacity="0.23"/>
+  <circle cx="45" cy="509" r="81" fill="#fdba74" fill-opacity="0.25"/>
+  <circle cx="361" cy="160" r="165" fill="#fdba74" fill-opacity="0.23"/>
+  <circle cx="24" cy="504" r="232" fill="#fdba74" fill-opacity="0.25"/>
+  <circle cx="407" cy="216" r="111" fill="#fdba74" fill-opacity="0.15"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="68" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">Duel</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE P09-sample-01</text>
+</svg>
