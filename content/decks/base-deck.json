@@ -26,7 +26,7 @@
     { "card": "eq-scope", "copies": [{ "suit": "spades", "rank": "A" }] },
     { "card": "eq-bike", "copies": [{ "suit": "hearts", "rank": "8" }, { "suit": "hearts", "rank": "9" }], "serials": ["P15-shiroko-01", "P15-himari-03"] },
     { "card": "eq-detention", "copies": [{ "suit": "spades", "rank": "J" }, { "suit": "hearts", "rank": "4" }, { "suit": "spades", "rank": "10" }], "serials": ["P16-kanna-02", "P16-kanna-03", "P16-kanna-04"] },
-    { "card": "eq-bomb", "copies": [{ "suit": "hearts", "rank": "2" }], "serials": ["P17-mutsuki-02"] },
+    { "card": "eq-bomb", "copies": [{ "suit": "hearts", "rank": "2" }], "serials": ["P17-mutsuki-03"] },
     { "card": "wpn-smg", "copies": [{ "suit": "spades", "rank": "10" }, { "suit": "clubs", "rank": "10" }], "note": "무늬·숫자 출처 미확인 (공식 목록에 표기 없음)" },
     { "card": "wpn-hg", "copies": [{ "suit": "clubs", "rank": "J" }, { "suit": "clubs", "rank": "Q" }, { "suit": "spades", "rank": "K" }] },
     { "card": "wpn-sg", "copies": [{ "suit": "clubs", "rank": "K" }] },
