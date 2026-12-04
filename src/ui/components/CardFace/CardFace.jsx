@@ -1,5 +1,6 @@
 import { TYPE_LABEL } from '../../labels.js'
 import { factionsById, factionEmblemOf } from '../../../content/index.js'
+import CardEffect, { useEffectLayout } from './CardEffect.jsx'
 import './CardFace.css'
 
 /** 세력을 모를 때 쓰는 카드 종류별 아이콘 (24×24 SVG path) */
@@ -23,9 +24,11 @@ export function faceNameOf(card, name) {
  * serial: 지금 보여 주는 시리얼 번호, name: 개별 카드 이름 (없으면 카드 정의 이름),
  * faction: 세력 id (없으면 카드 종류 아이콘). club: 동아리 (지금은 쓰지 않음 — 캐릭터 카드는 그림에 들어 있음).
  * compact: 작은 미리보기용 (이름만 표시).
+ * 메인 효과: 큰 아이콘 줄(card.icons) → 작은 보충 글자(card.text) → ※ 문구(card.note), 반투명 검은 판 위에 (CardEffect.jsx).
  * 캐릭터 카드는 아무것도 겹쳐 그리지 않는다 — 이름·소속·생명력까지 카드 그림에 들어 있음.
  */
 export default function CardFace({ card, serial, name, faction, club, compact = false }) {
+  const layout = useEffectLayout()
   const f = faction ? factionsById.get(faction) : null
   const emblem = faction ? factionEmblemOf(faction) : null
   // 캐릭터 카드는 이름과 소속만 (능력·EX 스킬은 별도의 작은 카드)
@@ -51,7 +54,7 @@ export default function CardFace({ card, serial, name, faction, club, compact = 
         {!compact && (
           <>
             <div className="cf-rule" />
-            <p className="cf-text">{card.text}</p>
+            <CardEffect card={card} layout={layout} className="cf-effect" />
             <div className="cf-foot">
               <span>{TYPE_LABEL[card.type]}</span>
               {serial && <span className="cf-serial">{serial}</span>}

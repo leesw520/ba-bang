@@ -163,7 +163,7 @@ describe('술통 (주사위 2개, 모두 짝수)', () => {
 })
 
 describe('전체 공격', () => {
-  it('개틀링: 좌석 순서대로 빗나감! 대응, 뱅! 횟수에 포함 안 됨', () => {
+  it('기관총: 좌석 순서대로 빗나감! 대응, 뱅! 횟수에 포함 안 됨', () => {
     let s = scene(newGame(4, 1), { hands: { 0: ['act-volley', 'act-shot'], 1: ['act-dodge'], 2: ['act-dodge'], 3: ['act-heal'] } })
     const hp3 = s.players[3].hp
     s = play(s, 0, 'act-volley')

@@ -1,6 +1,6 @@
 [
   { "id": "eq-shield", "code": "P13", "type": "equipment", "name": "엄폐물", "tags": ["술통"], "ref": "Barrel",
-    "text": "뱅!을 맞으면 주사위 2개를 굴려 모두 짝수면 피합니다.",
+    "text": "**뱅!**을 맞으면 주사위 2개를 굴려\n모두 짝수면 피합니다.",
     "details": [
       "판정: 주사위 2개를 굴립니다.",
       "두 개 모두 짝수(2·4·6)면 빗나감!을 낸 것으로 칩니다.",
@@ -40,7 +40,7 @@
         "onMatch": [{ "do": "discard_self" }],
         "onMiss": [{ "do": "discard_self" }, { "do": "skip_turn" }] } } },
   { "id": "eq-bomb", "code": "P17", "type": "equipment", "name": "다이너마이트", "ref": "Dynamite",
-    "text": "턴 시작에 주사위 3개를 굴려 모두 홀수면 폭발합니다.",
+    "text": "턴 시작에 주사위 3개를 굴려\n모두 홀수면 폭발합니다.",
     "details": [
       "내 앞에 놓습니다.",
       "폭발하면 생명력 3점을 잃고 다이너마이트를 버립니다.",
@@ -52,7 +52,7 @@
         "onMatch": [{ "do": "damage", "amount": 3 }, { "do": "discard_self" }],
         "onMiss": [{ "do": "pass_left" }] } } },
   { "id": "wpn-smg", "code": "P18", "type": "equipment", "name": "트윈 드래곤", "tags": ["볼캐닉", "SMG"], "ref": "Volcanic",
-    "text": "사정거리 1. 뱅!을 횟수 제한 없이 쓸 수 있습니다.",
+    "text": "사정거리 1.\n**뱅!**을 횟수 제한 없이 쓸 수 있습니다.",
     "details": [
       "자기 턴에 뱅!을 원하는 만큼 쓸 수 있습니다.",
       "무기는 1개만 놓을 수 있습니다. 새 무기를 놓으면 이전 무기는 버립니다."

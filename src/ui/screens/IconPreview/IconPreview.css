@@ -1,0 +1,181 @@
+.icon-preview {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.icon-preview h1 { font-size: 1.8rem; }
+.icon-preview h2 { font-size: 1.1rem; margin: 1.5rem 0 0.75rem; color: var(--text-muted); }
+.ip-desc { color: var(--text-muted); margin-top: 0.25rem; }
+.ip-empty { padding: 2rem; color: var(--text-muted); }
+
+.ip-cards {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 1.5rem 1rem;
+}
+.ip-tile {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+.ip-tile > span { font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+
+/* 글자 사이 아이콘: 글자 높이에 맞춤 */
+.ip-text { line-height: 1.6; }
+.card-face img.ip-inline,
+.ip-inline {
+  display: inline-block;
+  border-radius: 0;
+  height: 1.45em;
+  width: auto;
+  vertical-align: -0.38em;
+  margin: 0 0.1em;
+  filter: drop-shadow(0 0 0.3cqw rgba(0, 0, 0, 0.6));
+}
+.card-face img.ip-inline.big { height: 1.8em; vertical-align: -0.55em; }
+.card-face img.ip-inline.weapon { height: 1.6em; vertical-align: -0.45em; }
+.ip-missing { color: #f87171; font-size: 0.8em; }
+
+/* 오른쪽 위: 하트 체력 */
+.ip-hp {
+  position: absolute;
+  top: 3.5cqw;
+  right: 3.5cqw;
+  display: flex;
+  gap: 0.6cqw;
+  padding: 1.2cqw 1.6cqw;
+  border-radius: 2.5cqw;
+  background: rgba(10, 12, 20, 0.62);
+}
+.ip-hp img { width: 3.4cqw; height: auto; }
+
+/* 오른쪽 위: 사정거리 (아이콘 + 숫자) */
+.ip-range {
+  position: absolute;
+  top: 3.5cqw;
+  right: 3.5cqw;
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  padding: 1.2cqw 2cqw;
+  border-radius: 2.5cqw;
+  background: rgba(10, 12, 20, 0.62);
+  color: var(--cf-accent);
+  line-height: 1;
+}
+.ip-range-icons { display: flex; flex-direction: column; align-items: center; gap: 0.6cqw; }
+.ip-range-icons img { width: 8cqw; height: auto; }
+.ip-range-icons img.ip-range-weapon { width: 11cqw; }
+.ip-range b { font-size: 7.5cqw; font-weight: 800; }
+
+/* 아이콘 목록 한 장 */
+.ip-catalog { padding: 5cqw 4cqw; display: flex; flex-direction: column; }
+.ip-cat-title {
+  font-size: 3.4cqw;
+  font-weight: 800;
+  color: #fbbf24;
+  margin-bottom: 2.5cqw;
+  text-align: center;
+}
+.ip-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.6cqw 1cqw;
+  align-content: start;
+}
+.ip-grid li { display: flex; flex-direction: column; align-items: center; gap: 0.6cqw; min-width: 0; }
+.ip-grid img { height: 8cqw; max-width: 100%; object-fit: contain; }
+.ip-grid span {
+  font-size: 1.55cqw;
+  line-height: 1.15;
+  color: #cbd5e1;
+  text-align: center;
+  word-break: break-all;
+}
+
+/* 진한 색 아이콘(전투 버프 모음)은 밝은 판 위에 */
+.ip-catalog.light .ip-grid { background: #e2e8f0; border-radius: 2cqw; padding: 2cqw; }
+.ip-catalog.light .ip-grid span { color: #334155; }
+.ip-catalog.light .ip-grid img { height: 6.5cqw; }
+
+/* 큰 아이콘 카드: 아이콘이 주인공, 글자는 작은 보충 설명 */
+.ip-band { padding-top: 6cqw; }
+.ip-bigrow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3cqw;
+  margin: 0.5cqw 0 2cqw;
+}
+/* 설명을 아이콘 옆에: 아이콘 왼쪽, 글자 오른쪽(왼쪽 정렬) */
+.ip-side { display: flex; align-items: center; gap: 3cqw; margin-bottom: 1cqw; }
+.ip-side .ip-bigrow { margin: 0; flex-shrink: 0; }
+.ip-side .cf-text { text-align: left; flex: 1; }
+.ip-bigrow img {
+  width: auto;
+  filter: drop-shadow(0 0.5cqw 1.5cqw rgba(0, 0, 0, 0.8));
+}
+
+/* 후보를 크게 늘어놓은 판 */
+.ip-showcase section { margin-bottom: 3cqw; }
+.ip-showcase h3 {
+  font-size: 2.8cqw;
+  color: #94a3b8;
+  margin: 0 0 1.4cqw;
+  text-align: center;
+}
+.ip-showcase ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2.5cqw 5cqw;
+}
+.ip-showcase li { display: flex; flex-direction: column; align-items: center; gap: 1cqw; }
+.ip-showcase img { height: var(--ip-show, 24cqw); width: auto; max-width: 26cqw; object-fit: contain; }
+.ip-showcase span { font-size: 2cqw; color: #cbd5e1; }
+
+.ip-panel {
+  margin: 0.5cqw 0 1cqw;
+  padding: 2.4cqw 3cqw;
+  border-radius: 2.5cqw;
+  background: rgba(4, 6, 14, 0.42);
+  box-shadow: 0 0.6cqw 2cqw rgba(0, 0, 0, 0.25);
+}
+.ip-panel .ip-bigrow { margin: 0 0 1.6cqw; }
+.ip-panel.ip-side { margin-bottom: 1cqw; }
+.ip-panel.ip-side .ip-bigrow { margin: 0; }
+
+/* 진한 색 아이콘을 흰 실루엣으로 */
+.card-face img.ip-white, img.ip-white { filter: brightness(0) invert(1) drop-shadow(0 0.4cqw 1cqw rgba(0, 0, 0, 0.6)); }
+
+/* 위치 점검: 아이콘 파일 영역(빨간 점선)과 가운데 높이(파란 선), 한 줄로 */
+.ip-debug ul { flex-wrap: nowrap; gap: 1.5cqw; }
+.ip-debug li { position: relative; }
+.ip-debug img { outline: 0.3cqw dashed #f87171; max-width: none; }
+.ip-debug li::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--ip-show, 24cqw) / 2);
+  border-top: 0.25cqw solid #38bdf8;
+}
+.ip-debug span { font-size: 1.4cqw; }
+
+.ip-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 1.5rem 0 0.75rem; }
+.ip-toolbar h2 { margin: 0; }

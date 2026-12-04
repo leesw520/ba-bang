@@ -816,3 +816,15 @@
   font-size: 0.88rem;
   line-height: 1.5;
 }
+
+/* 상세 창의 메인 효과: 카드와 같은 아이콘·글자, 크기만 창에 맞게 */
+.detail-effect .ce-row img { height: 3.2rem; }
+.detail-effect .ce-icons.rows-2 .ce-row img { height: 2.3rem; }
+.detail-effect .ce-row { gap: 0.6rem; }
+.detail-effect .ce-icons { gap: 0.3rem; }
+.detail-effect .ce-text { font-size: inherit; color: inherit; }
+.detail-effect .ce-note { font-size: 0.9rem; color: #f59e0b; }
+.detail-effect .layout-side { gap: 1rem; }
+.detail-effect .ce-row img { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
+.detail-effect .ce-strong { color: #f59e0b; }
+.detail-effect .ce-note .ce-strong { color: inherit; font-weight: 800; }

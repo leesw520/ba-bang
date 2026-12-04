@@ -116,3 +116,60 @@
 .card-face-overlay.compact .cf-range { font-size: 8cqw; }
 .card-face-overlay.compact .cf-range::before { display: none; }
 
+
+/* 메인 효과: 큰 아이콘이 주인공, 글자는 작은 보충 설명. 그림 위에서도 잘 보이게 반투명 검은 판 */
+.card-effect.cf-effect {
+  margin: 0.5cqw 0 0;
+  padding: 2.4cqw 3cqw;
+  border-radius: 2.5cqw;
+  background: rgba(4, 6, 14, 0.42);
+  box-shadow: 0 0.6cqw 2cqw rgba(0, 0, 0, 0.25);
+}
+.card-effect.cf-effect.no-icons { padding: 2cqw 3cqw; }
+.ce-icons { display: flex; flex-direction: column; align-items: center; gap: 1cqw; }
+.ce-row { display: flex; justify-content: center; align-items: center; gap: 3cqw; }
+.card-face .ce-row img,
+.ce-row img {
+  display: block;
+  height: 20cqw;
+  width: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 0.5cqw 1.5cqw rgba(0, 0, 0, 0.8));
+}
+.card-face .ce-icons.rows-2 .ce-row img,
+.ce-icons.rows-2 .ce-row img { height: 13cqw; }
+.layout-below .ce-icons { margin-bottom: 1.6cqw; }
+.layout-side { display: flex; align-items: center; gap: 3cqw; }
+.layout-side .ce-icons { flex-shrink: 0; }
+.layout-side .ce-body { flex: 1; text-align: left; }
+.ce-text {
+  white-space: pre-line; /* 글자 속 줄바꿈(
+)을 그대로 — 텍스트만 있는 카드는 끊을 자리를 직접 정함 */
+  text-wrap: balance;
+  font-size: 2.25cqw;
+  line-height: 1.6;
+  color: #f1f5f9;
+  word-break: keep-all;
+  margin: 0;
+}
+.ce-strong { color: #fbbf24; font-weight: 800; }
+.ce-note {
+  margin: 0.8cqw 0 0;
+  font-size: 2cqw;
+  line-height: 1.45;
+  font-style: italic;
+  color: #fcd34d;
+  word-break: keep-all;
+}
+.card-face img.ce-inline,
+.ce-inline {
+  display: inline-block;
+  height: 1.45em;
+  width: auto;
+  border-radius: 0;
+  vertical-align: -0.38em;
+  margin: 0 0.1em;
+  filter: drop-shadow(0 0 0.3cqw rgba(0, 0, 0, 0.6));
+}
+/* ※ 문구는 이미 노란색이라, 그 안의 강조는 흰색 굵게 */
+.ce-note .ce-strong { color: #fff; font-style: normal; }

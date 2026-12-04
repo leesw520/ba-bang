@@ -53,6 +53,9 @@ const studentsByName = new Map(students.map((s) => [s.name, s]))
 const studentsByWiki = new Map(students.map((s) => [s.wiki.toLowerCase().replace(/[^a-z0-9]/g, ""), s]))
 export const NEUTRAL_FACTION = factions.find((f) => f.neutral)?.id ?? null
 
+/** 카드 효과 아이콘 url — content/images/icons/<이름>.png (scripts/fetch-ui-icons.py 의 CARD_ICONS) */
+export const iconOf = (name) => images[`icons/${name}`] ?? null
+
 /** 세력 엠블럼 이미지 url */
 export const factionEmblemOf = (id) => images[`factions/${id}`] ?? null
 
@@ -104,7 +107,7 @@ export function serialsOf(card) {
     const group = groupOfSerial(serial)
     const info = groupInfoBy.get(group)
     const tags = info?.tags ?? []
-    const base = [card.name, ...(card.tags ?? [])]
+    const base = [...new Set([card.name, ...(card.tags ?? [])])] // 이름과 같은 태그(기관총)는 한 번만
     return {
       serial,
       group,

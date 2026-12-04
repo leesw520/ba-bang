@@ -1,4 +1,5 @@
 import GameCard from '../../components/GameCard/GameCard.jsx'
+import { plainText } from '../../components/CardFace/CardEffect.jsx'
 import { cardOfCopy } from './gameView.js'
 import { portraitOf } from '../../../content/index.js'
 
@@ -85,7 +86,7 @@ export default function Seat({ p, db, back, self = false, isTurn, isActor, dista
           {p.inPlay.map((copyId) => {
             const card = cardOfCopy(db, copyId)
             return (
-              <li key={copyId} className={`inplay-chip slot-${card.equip?.slot ?? 'x'}`} title={card.text}>
+              <li key={copyId} className={`inplay-chip slot-${card.equip?.slot ?? 'x'}`} title={plainText(card.text)}>
                 {card.name}
                 {card.equip?.range != null && <b>{card.equip.range}</b>}
               </li>

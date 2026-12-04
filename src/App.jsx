@@ -7,6 +7,7 @@ import { secureRollDie } from './ui/random.js'
 import { useGame } from './ui/useGame.js'
 import GameSetup from './ui/screens/GameSetup/GameSetup.jsx'
 import GameTable from './ui/screens/GameTable/GameTable.jsx'
+import IconPreview from './ui/screens/IconPreview/IconPreview.jsx'
 
 const SAVE_LABEL = {
   saving: '저장 중…',
@@ -21,7 +22,7 @@ export default function App() {
   const [dice, setDice] = useState(null) // 주사위 시험: { value, key }
   const [diceFace, setDiceFace] = useState('random') // 시험용: 나올 눈 고정 (random = 무작위)
   const [diceCount, setDiceCount] = useState(1) // 시험용: 주사위 개수
-  const [screen, setScreen] = useState('viewer') // 'viewer' | 'game'
+  const [screen, setScreen] = useState('viewer') // 'viewer' | 'game' | 'icons'(개발용)
   const game = useGame()
   const rollTest = () => {
     const face = () => (diceFace === 'random' ? secureRollDie() : Number(diceFace))
@@ -36,6 +37,7 @@ export default function App() {
           {[
             ['viewer', '덱 뷰어'],
             ['game', '게임'],
+            ...(import.meta.env.DEV ? [['icons', '아이콘 시안']] : []), // 참고 폴더 아이콘을 쓰므로 개발 서버에서만
           ].map(([key, label]) => (
             <button key={key} role="tab" aria-selected={screen === key} className={screen === key ? 'active' : ''} onClick={() => setScreen(key)}>
               {label}
@@ -101,7 +103,9 @@ export default function App() {
       )}
 
       <main>
-        {screen === 'game' ? (
+        {screen === 'icons' ? (
+          <IconPreview />
+        ) : screen === 'game' ? (
           game.state ? (
             <GameTable g={game} />
           ) : (

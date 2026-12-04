@@ -1,6 +1,7 @@
 import { useMemo, useState, useCallback } from 'react'
 import Card3D from '../../components/Card3D/Card3D.jsx'
 import CardFace from '../../components/CardFace/CardFace.jsx'
+import { useEffectLayout, setEffectLayout } from '../../components/CardFace/CardEffect.jsx'
 import { expandDeck, serialsOf, copySerialOf, backImageOf } from '../../../content/index.js'
 import CardDetail from './CardDetail.jsx'
 import './DeckViewer.css'
@@ -21,6 +22,7 @@ const VIEWS = [
 ]
 
 export default function DeckViewer({ deck, onAssignSerial }) {
+  const effectLayout = useEffectLayout() // 카드 효과 설명을 아이콘 아래/옆에 (정하는 중)
   const [tab, setTab] = useState('all')
   const [view, setView] = useState('serial')
   const [tag, setTag] = useState(null) // 태그 필터 (null = 전체)
@@ -145,6 +147,16 @@ export default function DeckViewer({ deck, onAssignSerial }) {
             </button>,
           ])}
         </nav>
+        <div className="view-toggle" role="group" aria-label="효과 설명 위치" title="카드 효과 설명을 아이콘 아래 또는 옆에">
+          {[
+            ['below', '설명 아래'],
+            ['side', '설명 옆'],
+          ].map(([k, label]) => (
+            <button key={k} className={effectLayout === k ? 'active' : ''} aria-pressed={effectLayout === k} onClick={() => setEffectLayout(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="view-toggle" role="group" aria-label="보기 방식">
           {VIEWS.map((v) => (
             <button key={v.key} className={view === v.key ? 'active' : ''} aria-pressed={view === v.key} onClick={() => changeView(v.key)}>

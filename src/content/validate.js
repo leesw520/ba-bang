@@ -11,6 +11,16 @@ export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q
 export const MIN_PLAYERS = 4
 export const MAX_PLAYERS = 7
 
+/** 카드 효과 아이콘 이름 (content/images/icons/<이름>.png). 카드의 icons 줄과 글자 속 {이름} 에 쓴다 */
+export const ICON_NAMES = ['inRange', 'bang', 'evade', 'heal', 'duel', 'cover', 'cloud', 'dice', 'one', 'others', 'everyone']
+const INLINE_ICON_RE = /\{([a-zA-Z]+)\}/g
+
+function validateRichText(at, field, text, err) {
+  for (const [, name] of text.matchAll(INLINE_ICON_RE))
+    if (!ICON_NAMES.includes(name)) err(`${at}: ${field}의 {${name}}은 알 수 없는 아이콘입니다 (${ICON_NAMES.join('·')})`)
+  if ((text.match(/\*\*/g) ?? []).length % 2) err(`${at}: ${field}의 **강조** 표시가 짝이 맞지 않습니다`)
+}
+
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
 /** 카드 코드: 영문 대문자 1자 + 숫자 2자리 (P01, C01, R01 …) */
 export const CODE_RE = /^[A-Z][0-9]{2}$/
@@ -50,6 +60,17 @@ function validateCard(card, err) {
   if (!CARD_TYPES.includes(card.type)) err(`${at}: 알 수 없는 type "${card.type}"`)
   if (!isText(card.name)) err(`${at}: name이 비어 있습니다`)
   if (typeof card.text !== 'string') err(`${at}: text가 없습니다`)
+  else validateRichText(at, 'text', card.text, err)
+  if (card.note !== undefined) {
+    if (!isText(card.note)) err(`${at}: note(※ 보충 문구)는 비어 있지 않은 문자열이어야 합니다`)
+    else validateRichText(at, 'note', card.note, err)
+  }
+  if (
+    card.icons !== undefined &&
+    !(Array.isArray(card.icons) && card.icons.length > 0 && card.icons.every((row) => Array.isArray(row) && row.length > 0))
+  )
+    err(`${at}: icons는 아이콘 이름 줄의 배열이어야 합니다 (예: [["inRange", "bang"]])`)
+  else for (const name of (card.icons ?? []).flat()) if (!ICON_NAMES.includes(name)) err(`${at}: icons의 "${name}"은 알 수 없는 아이콘입니다`)
   if (card.details !== undefined && !(Array.isArray(card.details) && card.details.every(isText)))
     err(`${at}: details는 문장 문자열 배열이어야 합니다`)
   if (card.tags !== undefined && !(Array.isArray(card.tags) && card.tags.every(isText))) err(`${at}: tags는 문자열 배열이어야 합니다`)

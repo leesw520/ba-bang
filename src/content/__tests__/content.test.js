@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { cards, decks, validation, serialsOf, copySerialOf, backImageOf, expandDeck, gameSetupOf, factions, students, factionEmblemOf, NEUTRAL_FACTION, portraitOf } from '../index.js'
-import { validateContent } from '../validate.js'
+import { cards, decks, validation, serialsOf, copySerialOf, backImageOf, expandDeck, gameSetupOf, factions, students, factionEmblemOf, NEUTRAL_FACTION, portraitOf, iconOf } from '../index.js'
+import { validateContent, ICON_NAMES } from '../validate.js'
 
 describe('content/ 데이터', () => {
   it('형식 오류가 없다', () => {
     expect(validation.errors).toEqual([])
+  })
+
+  it('효과 아이콘 이름마다 이미지가 있다', () => {
+    for (const n of ICON_NAMES) expect(iconOf(n), n).toBeTruthy()
   })
 
   it('모든 카드에 시리얼(일러스트)과 뒷면 이미지가 있다', () => {
@@ -132,6 +136,16 @@ describe('validateContent', () => {
 
   it('정상 데이터는 통과한다', () => {
     expect(run()).toBe('')
+  })
+
+  it('효과 아이콘·※ 문구·글자 속 표시를 검사한다', () => {
+    const withShot = (over) => run({ cards: [{ ...shot, ...over }, ...cards.slice(1)] })
+    expect(withShot({ text: '{bang}공격을 **회피**', icons: [['inRange', 'bang']], note: '한 턴에 한 번' })).toBe('')
+    expect(withShot({ icons: [['nope']] })).toMatch(/"nope"은 알 수 없는 아이콘/)
+    expect(withShot({ icons: ['bang'] })).toMatch(/icons는 아이콘 이름 줄의 배열/)
+    expect(withShot({ text: '{zzz} 공격' })).toMatch(/\{zzz\}은 알 수 없는 아이콘/)
+    expect(withShot({ text: '**뱅! 공격' })).toMatch(/짝이 맞지 않습니다/)
+    expect(withShot({ note: '' })).toMatch(/note/)
   })
 
   it('중복 id와 중복 카드 코드를 잡는다', () => {

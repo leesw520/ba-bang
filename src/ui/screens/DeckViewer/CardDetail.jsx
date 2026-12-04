@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Card3D from '../../components/Card3D/Card3D.jsx'
 import CardFace from '../../components/CardFace/CardFace.jsx'
+import CardEffect from '../../components/CardFace/CardEffect.jsx'
 import SerialBar from './SerialBar.jsx'
 import { backImageOf, factionsById } from '../../../content/index.js'
 import {
@@ -160,7 +161,9 @@ export default function CardDetail({ group, serials, copyIndex, initialSerial, o
             <>
               <section className="main-effect">
                 <h3>메인 효과 <small>카드에 표시</small></h3>
-                <p className="detail-text">{card.text}</p>
+                <div className="detail-text detail-effect">
+                  <CardEffect card={card} layout="side" />
+                </div>
               </section>
 
               <section>
