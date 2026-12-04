@@ -28,7 +28,7 @@
     "text": "거리 1인 상대의 카드를 하나\n빼앗아 손으로 가져온다.",
     "details": [
       "손패에서 무작위로 1장을 가져오거나, 앞에 놓인 카드 중 1장을 골라 가져옵니다.",
-      "거리는 무기를 뺀 장비(조준경·탈것)를 적용해서 셉니다."
+      "거리는 무기를 뺀 장비(조준경·라이딩)를 적용해서 셉니다."
     ],
     "effects": [{ "kind": "steal", "target": "player_at_distance", "maxDistance": 1 }] },
   { "id": "act-disarm", "code": "P05", "type": "action", "name": "캣 벌로우", "ref": "Cat Balou",

@@ -18,7 +18,7 @@
       "같은 이름의 장비는 앞에 2장 놓을 수 없습니다."
     ],
     "equip": { "slot": "gear", "distanceToOthers": -1 } },
-  { "id": "eq-bike", "code": "P15", "type": "equipment", "name": "탈것", "tags": ["야생마"], "ref": "Mustang",
+  { "id": "eq-bike", "code": "P15", "type": "equipment", "name": "라이딩", "tags": ["야생마"], "ref": "Mustang",
     "text": "다른 플레이어가 나를 볼 때 거리 +1",
     "details": [
       "다른 모든 플레이어가 나를 볼 때 거리가 1 늘어납니다.",

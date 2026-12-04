@@ -136,8 +136,16 @@
   border-radius: 0;
   filter: drop-shadow(0 0.5cqw 1.5cqw rgba(0, 0, 0, 0.8));
 }
+/* 아이콘 2줄(온천 등): 작게·촘촘히 해서 판이 너무 높이 올라오지 않게, 줄 사이에 옅은 구분선 */
 .card-face .ce-icons.rows-2 .ce-row img,
-.ce-icons.rows-2 .ce-row img { height: 13cqw; }
+.ce-icons.rows-2 .ce-row img { height: 10cqw; }
+.ce-icons.rows-2 { gap: 0; }
+.ce-icons.rows-2 .ce-row + .ce-row {
+  margin-top: 0.8cqw;
+  padding-top: 0.8cqw;
+  border-top: 0.2cqw solid rgba(255, 255, 255, 0.22);
+}
+.layout-below .ce-icons.rows-2 { margin-bottom: 1cqw; }
 .layout-below .ce-icons { margin-bottom: 1.6cqw; }
 .layout-side { display: flex; align-items: center; gap: 3cqw; }
 .layout-side .ce-icons { flex-shrink: 0; }

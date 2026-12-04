@@ -819,7 +819,8 @@
 
 /* 상세 창의 메인 효과: 카드와 같은 아이콘·글자, 크기만 창에 맞게 */
 .detail-effect .ce-row img { height: 3.2rem; }
-.detail-effect .ce-icons.rows-2 .ce-row img { height: 2.3rem; }
+.detail-effect .ce-icons.rows-2 .ce-row img { height: 1.9rem; }
+.detail-effect .ce-icons.rows-2 .ce-row + .ce-row { margin-top: 0.2rem; padding-top: 0.2rem; border-top-width: 1px; }
 .detail-effect .ce-row { gap: 0.6rem; }
 .detail-effect .ce-icons { gap: 0.3rem; }
 .detail-effect .ce-text { font-size: inherit; color: inherit; }
