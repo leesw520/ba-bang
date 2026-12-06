@@ -1,40 +1,79 @@
 /**
  * 대응 대기열 (s.pending, 맨 뒤가 지금 처리할 항목).
  *
- * - attack : 공격받은 사람이 엄폐(need='dodge') 또는 사격 카드(need='attack')를 내거나, 내지 않고 체력 −1
- * - duel   : current 가 사격 카드를 내면 상대에게 차례가 넘어가고, 못 내면 체력 −1
+ * - attack : 공격 (attack.js). 대상이 빗나감!(need='dodge') 또는 뱅!(need='attack')을 내거나, 내지 않으면 명중
+ * - duel   : current 가 뱅!을 내면 상대에게 차례가 넘어가고, 못 내면 생명력 −1
  * - store  : order[0] 이 펼친 카드 중 1장을 가져감
+ * - choice : player 가 options 중 하나를 고름 (반응 스킬 쓸지, 버릴 카드 고르기 등). kind 로 처리 방법을 고른다
  *
- * action = { type: 'RESPOND', player, copyId } — copyId 이 null 이면 "내지 않음"
+ * 대응 행동 = { type: 'RESPOND', player, copyId } — copyId 이 null 이면 "내지 않음"
+ * 고르기 행동 = { type: 'CHOOSE', player, option }
  */
+import { hitAttack, newAttack, processTargeting, declareAttack, removePending, applyWeaponBoost, bangMissed } from './attack.js'
 import { damage } from './damage.js'
-import { cardLabel, cardOf, fail, isDodgeCard, isShotCard, log, nameOf, nextAlive, removeFromHand } from './helpers.js'
+import {
+  cardLabel,
+  cardOf,
+  discardCard,
+  discardFromPlay,
+  fail,
+  inRange,
+  isDodgeCard,
+  isShotCard,
+  log,
+  nameOf,
+  nextAlive,
+  removeFromHand,
+  removeFromPlay,
+} from './helpers.js'
 import { beginTurn } from './turn.js'
 
 export function responderOf(item) {
   if (item.type === 'attack') return item.target
   if (item.type === 'duel') return item.current
   if (item.type === 'store') return item.order[0]
+  if (item.type === 'choice') return item.player
   return null
 }
 
 const matches = (item, card) => (item.need === 'dodge' ? isDodgeCard(card) : isShotCard(card))
 
+/** 공격을 막는 데 낼 수 있는 앞에 놓인 카드 (페로로 인형 = 빗나감!) */
+const isPeroro = (ctx, copyId) => cardOf(ctx.db, copyId)?.id === 'bond-peroro'
+
 const HANDLERS = {
   attack(ctx, i, item, copyId) {
     if (copyId) {
+      const p = ctx.s.players[i]
       const card = cardOf(ctx.db, copyId)
-      if (!matches(item, card)) fail(item.need === 'dodge' ? '빗나감!으로만 피할 수 있습니다.' : '뱅!을 버려야 막을 수 있습니다.')
-      removeFromHand(ctx.s.players[i], copyId)
-      ctx.s.discard.push(copyId)
+      const fromPlay = p.inPlay.includes(copyId) && isPeroro(ctx, copyId)
+      if (fromPlay) {
+        if (item.need !== 'dodge') fail('페로로 인형은 빗나감!으로만 쓸 수 있습니다.')
+        removeFromPlay(p, copyId)
+      } else {
+        if (!matches(item, card)) fail(item.need === 'dodge' ? '빗나감!으로만 피할 수 있습니다.' : '뱅!을 버려야 막을 수 있습니다.')
+        removeFromHand(p, copyId)
+      }
       item.remaining -= 1
-      log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}(으)로 ${item.label}을(를) 막습니다.`, { t: 'respond', player: i, copyId })
-      if (item.remaining <= 0) ctx.s.pending.pop()
+      const voided = item.remaining > 0
+      log(
+        ctx,
+        voided && item.aimed
+          ? `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}을(를) 냈습니다. 조준: 빗나감!이 ${item.remaining}개 더 필요합니다.`
+          : voided
+          ? `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}을(를) 냈지만 일발필중으로 무효가 됩니다.`
+          : `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}(으)로 ${item.label}을(를) 막습니다.`,
+        { t: 'respond', player: i, copyId },
+      )
+      discardCard(ctx, copyId)
+      if (item.remaining <= 0) {
+        removePending(ctx, item.id)
+        bangMissed(ctx, item)
+      }
       return
     }
-    ctx.s.pending.pop()
-    log(ctx, `${nameOf(ctx, i)} ${item.label}을(를) 막지 못했습니다.`, { t: 'hit', player: i })
-    damage(ctx, i, 1, item.source)
+    log(ctx, `${nameOf(ctx, i)} ${item.label}을(를) 막지 못했습니다.`, { t: 'nohit', player: i })
+    hitAttack(ctx, item)
   },
 
   duel(ctx, i, item, copyId) {
@@ -43,12 +82,12 @@ const HANDLERS = {
       const card = cardOf(ctx.db, copyId)
       if (!isShotCard(card)) fail('결투에서는 뱅!만 낼 수 있습니다.')
       removeFromHand(ctx.s.players[i], copyId)
-      ctx.s.discard.push(copyId)
+      discardCard(ctx, copyId)
       item.current = other
       log(ctx, `${nameOf(ctx, i)} 결투: ${cardLabel(ctx, copyId)}을(를) 냅니다.`, { t: 'respond', player: i, copyId })
       return
     }
-    ctx.s.pending.pop()
+    removePending(ctx, item.id)
     log(ctx, `${nameOf(ctx, i)} 결투에서 졌습니다.`, { t: 'duel_lost', player: i })
     damage(ctx, i, 1, other)
   },
@@ -59,44 +98,208 @@ const HANDLERS = {
     item.order.shift()
     ctx.s.players[i].hand.push(copyId)
     log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}을(를) 가져갑니다.`, { t: 'store_pick', player: i, copyId })
-    if (item.revealed.length === 0) ctx.s.pending.pop()
+    if (item.revealed.length === 0) removePending(ctx, item.id)
   },
 }
 
 export function respond(ctx, i, action) {
   const item = ctx.s.pending.at(-1)
   if (!item) fail('지금은 대응할 상황이 아닙니다.')
+  if (item.type === 'choice') fail('고를 항목이 있습니다.')
   if (responderOf(item) !== i) fail('지금 대응할 차례가 아닙니다.')
+  if (item.type === 'attack' && item.stage !== 'respond') fail('아직 대응할 단계가 아닙니다.')
   HANDLERS[item.type](ctx, i, item, action.copyId ?? null)
 }
 
-/** 대응할 수 있는 카드가 손에 있는지 */
+// ── 고르기 (choice) ──
+const findAttack = (ctx, id) => ctx.s.pending.find((x) => x.id === id && x.type === 'attack')
+
+const CHOICES = {
+  /** 세리카 능력: 거리 1 안의 다른 플레이어 대신 뱅!의 대상이 된다 */
+  serika_cover(ctx, item, option) {
+    const atk = findAttack(ctx, item.attackId)
+    if (option !== 'yes' || !atk) return
+    const before = atk.target
+    atk.target = item.player
+    ctx.s.players[item.player].serikaTurn = ctx.s.turn.number
+    log(ctx, `${nameOf(ctx, item.player)} 그런 거 아니거든!: ${nameOf(ctx, before)} 대신 ${atk.label}의 대상이 됩니다.`, {
+      t: 'ability',
+      player: item.player,
+      target: before,
+    })
+  },
+  snipe(ctx, item, option) {
+    applyWeaponBoost(ctx, item, option)
+  },
+  aim(ctx, item, option) {
+    applyWeaponBoost(ctx, item, option)
+  },
+  /** 페로로 인형 도발: 다른 플레이어에게 쓴 뱅!의 대상을 나로 바꾼다 (그 뒤 빗나감!으로 막을 수 있음) */
+  taunt(ctx, item, option) {
+    const atk = findAttack(ctx, item.attackId)
+    if (option !== 'yes' || !atk) return
+    const p = ctx.s.players[item.player]
+    const doll = p.inPlay.find((c) => isPeroro(ctx, c))
+    if (!doll) return
+    const before = atk.target
+    atk.target = item.player
+    log(ctx, `${nameOf(ctx, item.player)} 도발: ${nameOf(ctx, before)} 대신 ${atk.label}의 대상이 됩니다.`, {
+      t: 'ability',
+      player: item.player,
+      target: before,
+      copyId: doll,
+    })
+  },
+  /** 세리카 EX 맞불: 나에게 뱅!을 쓴 플레이어에게 뱅! */
+  serika_counter(ctx, item, option) {
+    if (option !== 'yes') return
+    const s = ctx.s
+    const p = s.players[item.player]
+    if (!p.exReady || p.ap < 2 || !s.players[item.target].alive) return
+    p.ap -= 2
+    p.exReady = false
+    log(ctx, `${nameOf(ctx, item.player)} EX 스킬 「맞불」 → ${nameOf(ctx, item.target)}`, { t: 'ex', player: item.player, target: item.target })
+    if (declareAttack(ctx, item.player))
+      s.pending.push(newAttack(ctx, item.player, item.target, { bang: true, label: '맞불' }))
+  },
+  /** 유우카 능력: 덱 위 3장 중 되돌릴 1장 */
+  yuuka_draw(ctx, item, option) {
+    const p = ctx.s.players[item.player]
+    if (!item.revealed.includes(option)) fail('펼친 카드 중 되돌릴 1장을 고르세요.')
+    for (const copyId of item.revealed) if (copyId !== option) p.hand.push(copyId)
+    ctx.s.deck.push(option)
+    log(ctx, `${nameOf(ctx, item.player)} 최적해 도출: 2장을 가져오고 1장을 덱 위에 되돌립니다.`, { t: 'draw', player: item.player, count: 2 })
+    item.revealed = []
+  },
+  /** 이오리 EX: 뱅!을 쓸 대상 고르기 (남은 횟수만큼 반복) */
+  iori_target(ctx, item, option) {
+    const t = Number(option)
+    if (!item.options.some((o) => o.id === option)) fail('고를 수 있는 대상이 아닙니다.')
+    item.chosen.push(t)
+    item.remaining -= 1
+    const s = ctx.s
+    const atk = newAttack(ctx, item.player, t, { bang: true, label: '일망타진' })
+    if (item.remaining > 0) {
+      // 다음 대상 고르기를 다시 올리되, 이번 뱅!이 먼저 처리되도록 그 위에 공격을 올린다
+      s.pending.push({ ...item, id: item.id, options: ioriOptions(ctx, item.player, item.chosen) })
+    }
+    s.pending.push(atk)
+  },
+  haruna_discard(ctx, item, option) {
+    if (option === 'no') return
+    const tp = ctx.s.players[item.target]
+    if (!tp.inPlay.includes(option)) return
+    log(ctx, `${nameOf(ctx, item.player)} 관통하는 우아함: ${nameOf(ctx, item.target)}의 ${cardLabel(ctx, option)}을(를) 버립니다.`, {
+      t: 'force_discard',
+      player: item.player,
+      target: item.target,
+      copyId: option,
+    })
+    discardFromPlay(ctx, item.target, option)
+  },
+  maki_flip(ctx, item, option) {
+    if (option === 'no') return
+    const tp = ctx.s.players[item.target]
+    if (!tp.inPlay.includes(option)) return
+    tp.flipped = [...(tp.flipped ?? []), { copyId: option, turn: ctx.s.turn.number }]
+    log(ctx, `${nameOf(ctx, item.player)} 받아라, 페인트볼!: ${nameOf(ctx, item.target)}의 ${cardLabel(ctx, option)}을(를) 뒤집습니다.`, {
+      t: 'flip',
+      player: item.player,
+      target: item.target,
+      copyId: option,
+    })
+  },
+}
+
+/** 이오리 EX 대상 후보: 사정거리 안에서 아직 고르지 않은 플레이어 (모자라면 이미 고른 플레이어도) */
+export function ioriOptions(ctx, i, chosen) {
+  const s = ctx.s
+  const reach = s.players.filter((p) => p.alive && p.index !== i && inRange(ctx, i, p.index)).map((p) => p.index)
+  const fresh = reach.filter((t) => !chosen.includes(t))
+  return (fresh.length ? fresh : reach).map((t) => ({ id: String(t), label: nameOf(ctx, t) }))
+}
+
+export function choose(ctx, i, action) {
+  const item = ctx.s.pending.at(-1)
+  if (!item || item.type !== 'choice') fail('지금은 고를 항목이 없습니다.')
+  if (item.player !== i) fail('지금 고를 차례가 아닙니다.')
+  const option = String(action.option)
+  if (!item.options.some((o) => o.id === option)) fail('고를 수 없는 항목입니다.')
+  removePending(ctx, item.id)
+  CHOICES[item.kind](ctx, item, option)
+}
+
+/** 대응할 수 있는 카드가 있는지 */
 function canRespond(ctx, item) {
   const p = ctx.s.players[responderOf(item)]
-  if (item.type === 'attack') return p.hand.some((sr) => matches(item, cardOf(ctx.db, sr)))
-  if (item.type === 'duel') return p.hand.some((sr) => isShotCard(cardOf(ctx.db, sr)))
+  if (item.type === 'attack') {
+    if (p.hand.some((c) => matches(item, cardOf(ctx.db, c)))) return true
+    return item.need === 'dodge' && p.inPlay.some((c) => isPeroro(ctx, c))
+  }
+  if (item.type === 'duel') return p.hand.some((c) => isShotCard(cardOf(ctx.db, c)))
+  return true
+}
+
+/** 결투: 히나가 끼면 언제나 히나가 이긴다 */
+function hinaDuel(ctx, item) {
+  const hina = [item.challenger, item.target].find((j) => cardOf(ctx.db, ctx.s.players[j].character)?.id === 'char-hina')
+  if (hina == null) return false
+  const other = hina === item.challenger ? item.target : item.challenger
+  removePending(ctx, item.id)
+  log(ctx, `${nameOf(ctx, hina)} 게헨나 최강: 결투에서 승리합니다.`, { t: 'ability', player: hina })
+  damage(ctx, other, 1, hina)
   return true
 }
 
 /**
  * 행동 후 정리:
- * - 대상이 탈락한 대기 항목 제거
+ * - 대상이 전투 불능이 된 대기 항목 제거
+ * - 공격의 대상 지정 단계(세리카·도발·엄폐 판정) 진행
  * - 낼 카드가 없는 대응은 자동으로 "내지 않음" 처리
  * - 매점에서 마지막 1장은 자동으로 가져감
- * - 대기열이 비었는데 턴 주인이 탈락했으면 다음 사람 턴 시작
+ * - 대기열이 비었는데 차례 주인이 전투 불능이면 다음 사람 차례 시작
  */
 export function settle(ctx) {
   const s = ctx.s
   for (let guard = 0; guard < 500 && !s.winner; guard++) {
     const item = s.pending.at(-1)
     if (!item) break
-    if (item.type === 'attack' && !s.players[item.target].alive) {
-      s.pending.pop()
-      continue
+    if (item.type === 'choice') {
+      const alive = s.players[item.player]?.alive
+      const stale = (item.attackId && !findAttack(ctx, item.attackId)) || (item.target != null && !s.players[item.target].alive)
+      if (!alive || stale || !item.options.length) {
+        s.pending.pop()
+        continue
+      }
+      break
     }
-    if (item.type === 'duel' && !(s.players[item.challenger].alive && s.players[item.target].alive)) {
-      s.pending.pop()
-      continue
+    if (item.type === 'attack') {
+      if (!s.players[item.target].alive) {
+        s.pending.pop()
+        continue
+      }
+      if (item.stage === 'target') {
+        processTargeting(ctx, item)
+        continue
+      }
+      if (item.need === 'none' || !canRespond(ctx, item)) {
+        if (item.need !== 'none') log(ctx, `${nameOf(ctx, item.target)} 막을 카드가 없습니다.`, { t: 'nohit', player: item.target })
+        hitAttack(ctx, item)
+        continue
+      }
+      break
+    }
+    if (item.type === 'duel') {
+      if (!(s.players[item.challenger].alive && s.players[item.target].alive)) {
+        s.pending.pop()
+        continue
+      }
+      if (hinaDuel(ctx, item)) continue
+      if (!canRespond(ctx, item)) {
+        HANDLERS.duel(ctx, item.current, item, null)
+        continue
+      }
+      break
     }
     if (item.type === 'store') {
       item.order = item.order.filter((j) => s.players[j].alive)
@@ -111,11 +314,7 @@ export function settle(ctx) {
       }
       break
     }
-    if (!canRespond(ctx, item)) {
-      HANDLERS[item.type](ctx, responderOf(item), item, null)
-      continue
-    }
-    break
+    s.pending.pop()
   }
   if (!s.winner && s.pending.length === 0 && !s.players[s.turn.player].alive) beginTurn(ctx, nextAlive(s, s.turn.player))
 }

@@ -142,7 +142,7 @@ export function copySerialOf(serial, card) {
 const orphanSerials = [...realSerials.entries()].filter(([code]) => !cardsByCode.has(code)).flatMap(([, l]) => l.map((x) => x.serial))
 
 export function backKindOf(card) {
-  if (card.type === 'character') return 'character'
+  if (card.type === 'character' || card.type === 'skill') return 'character'
   if (card.type === 'role') return 'role'
   return 'play'
 }
@@ -152,6 +152,11 @@ export function backImageOf(card) {
   const kind = backKindOf(card)
   return images[`backs/${kind}`] ?? images[`samples/back-${kind}`] ?? null
 }
+
+/** 캐릭터 카드 id → 그 캐릭터의 스킬 카드 (능력 + EX) */
+export const skillCardOf = (charId) => cards.find((c) => c.type === 'skill' && c.character === charId) ?? null
+/** 캐릭터 카드 id → 그 캐릭터의 결속 카드 목록 */
+export const bondCardsOf = (charId) => cards.filter((c) => c.type === 'bond' && c.owner === charId)
 
 /** 이미지가 있는 시리얼 전체 */
 const knownSerials = new Set([...realSerials.values(), ...sampleSerials.values()].flat().map((x) => x.serial))
@@ -172,12 +177,13 @@ const SECTIONS = [
   ['play', 'playCards'],
   ['characters', 'characters'],
   ['roles', 'roles'],
+  ['extras', 'extras'],
 ]
 
 /**
  * 덱을 사본 단위로 풀어서 돌려준다.
- * 각 구역은 { copies: [{ copyId, card, serial, suit?, rank? }], groups: [{ card, copies, selected, note? }] } (card 는 카드 정의 객체).
- * selected = 덱의 카드마다 고른 시리얼 목록 (덱 JSON 의 serials, 같은 시리얼 여러 번 가능). 필요 매수 = copies.length
+ * 각 구역은 { copies: [{ copyId, card, serial }], groups: [{ card, copies, selected, note? }] } (card 는 카드 정의 객체).
+ * selected = 덱의 카드마다 고른 시리얼 목록 (덱 JSON 의 serials, 같은 시리얼 여러 번 가능). 필요 매수 = count
  * 사본 id = `<카드 코드>#<순번 2자리>` (예: P01#07). serial = 그 사본에 고른 시리얼 (아직 안 골랐으면 null)
  */
 export function expandDeck(deck) {
@@ -187,13 +193,12 @@ export function expandDeck(deck) {
     for (const entry of deck[key] ?? []) {
       const card = cardsById.get(entry.card)
       if (!card) continue
-      const specs = entry.copies ?? Array.from({ length: entry.count ?? 0 }, () => ({}))
+      const n = entry.count ?? 0
       const selected = entry.serials ?? []
-      const copies = specs.map((spec, i) => ({
+      const copies = Array.from({ length: n }, (_, i) => ({
         copyId: `${card.code}#${String(i + 1).padStart(2, '0')}`,
         card,
         serial: selected[i] ?? null,
-        ...(spec.suit ? { suit: spec.suit, rank: spec.rank } : {}),
       }))
       groups.push({ card, copies, selected, note: entry.note })
     }
@@ -204,13 +209,14 @@ export function expandDeck(deck) {
 
 /**
  * 게임 엔진에 넘길 덱과 db.
- * 엔진은 사본 id 목록과 { cardsById, copiesById } 만 안다 (copiesById 의 값은 { copyId, card: 카드 id, serial, suit, rank }).
+ * 엔진은 사본 id 목록과 { cardsById, copiesById } 만 안다 (copiesById 의 값은 { copyId, card: 카드 id, serial }).
  */
 export function gameSetupOf(deck) {
-  const { play, characters, roles } = expandDeck(deck)
+  const { play, characters, roles, extras } = expandDeck(deck)
+  const pileCopies = extras.copies.filter((c) => c.card.type === 'bond' || c.card.type === 'status')
   const copiesById = new Map()
-  for (const c of [...play.copies, ...characters.copies, ...roles.copies])
-    copiesById.set(c.copyId, { copyId: c.copyId, card: c.card.id, serial: c.serial, suit: c.suit, rank: c.rank })
+  for (const c of [...play.copies, ...characters.copies, ...roles.copies, ...pileCopies])
+    copiesById.set(c.copyId, { copyId: c.copyId, card: c.card.id, serial: c.serial })
   return {
     db: { cardsById, copiesById },
     deck: {
@@ -221,6 +227,7 @@ export function gameSetupOf(deck) {
       playCards: play.copies.map((c) => c.copyId),
       characters: characters.copies.map((c) => c.copyId),
       roles: roles.copies.map((c) => c.copyId),
+      bonds: pileCopies.map((c) => c.copyId),
     },
   }
 }

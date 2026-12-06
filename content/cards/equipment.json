@@ -1,6 +1,7 @@
 [
   { "id": "eq-shield", "code": "P13", "type": "equipment", "name": "엄폐물", "tags": ["술통"], "ref": "Barrel",
-    "text": "**뱅!**을 맞으면 주사위 2개를 굴려\n모두 짝수면 피합니다.",
+    "icons": [["cover"]],
+    "text": "**엄폐 효과**",
     "details": [
       "판정: 주사위 2개를 굴립니다.",
       "두 개 모두 짝수(2·4·6)면 빗나감!을 낸 것으로 칩니다.",
@@ -27,12 +28,14 @@
     ],
     "equip": { "slot": "gear", "distanceFromOthers": 1 } },
   { "id": "eq-detention", "code": "P16", "type": "equipment", "name": "감옥", "ref": "Jail",
-    "text": "다른 플레이어를 감옥에 가둡니다.",
+    "icons": [["dice"]],
+    "text": "차례 시작에 주사위 2개로 판정한다.\n성공하면 이 카드를 버리고 차례를 진행하고,\n실패하면 이 카드를 버리고 차례를 넘긴다.",
+    "note": "성공: 주사위 모두 4 이상 · 다른 플레이어 앞에 놓음 · 보안관 제외",
     "details": [
       "다른 플레이어 앞에 놓습니다. 보안관에게는 쓸 수 없습니다.",
-      "갇힌 플레이어는 자기 턴 시작에 주사위 2개를 굴립니다.",
-      "두 개 모두 4·5·6이면 풀려나서 턴을 정상적으로 진행합니다.",
-      "하나라도 1·2·3이면 그 턴을 건너뜁니다.",
+      "갇힌 플레이어는 자기 차례 시작에 주사위 2개를 굴립니다.",
+      "두 개 모두 4·5·6이면 풀려나서 차례를 정상적으로 진행합니다.",
+      "하나라도 1·2·3이면 그 차례를 건너뜁니다.",
       "어느 쪽이든 판정 후 감옥은 버립니다."
     ],
     "equip": { "slot": "status", "placeOn": "other_player", "notOnRoles": ["leader"],
@@ -40,7 +43,8 @@
         "onMatch": [{ "do": "discard_self" }],
         "onMiss": [{ "do": "discard_self" }, { "do": "skip_turn" }] } } },
   { "id": "eq-bomb", "code": "P17", "type": "equipment", "name": "다이너마이트", "ref": "Dynamite",
-    "text": "턴 시작에 주사위 3개를 굴려\n모두 홀수면 폭발합니다.",
+    "icons": [["dice"]],
+    "text": "차례 시작에 주사위 3개를 굴려\n모두 홀수면 폭발한다.",
     "details": [
       "내 앞에 놓습니다.",
       "폭발하면 생명력 3점을 잃고 다이너마이트를 버립니다.",
@@ -52,9 +56,9 @@
         "onMatch": [{ "do": "damage", "amount": 3 }, { "do": "discard_self" }],
         "onMiss": [{ "do": "pass_left" }] } } },
   { "id": "wpn-smg", "code": "P18", "type": "equipment", "name": "트윈 드래곤", "tags": ["볼캐닉", "SMG"], "ref": "Volcanic",
-    "text": "사정거리 1.\n**뱅!**을 횟수 제한 없이 쓸 수 있습니다.",
+    "text": "사정거리 1.\n**뱅!**을 횟수 제한 없이 쓸 수 있다.",
     "details": [
-      "자기 턴에 뱅!을 원하는 만큼 쓸 수 있습니다.",
+      "자기 차례에 뱅!을 원하는 만큼 쓸 수 있습니다.",
       "무기는 1개만 놓을 수 있습니다. 새 무기를 놓으면 이전 무기는 버립니다."
     ],
     "equip": { "slot": "weapon", "range": 1, "unlimitedAttacks": true } },
@@ -65,20 +69,27 @@
     ],
     "equip": { "slot": "weapon", "range": 2 } },
   { "id": "wpn-sg", "code": "P20", "type": "equipment", "name": "마이 네세시티", "tags": ["레밍턴", "AR"], "ref": "Remington",
-    "text": "사정거리 3",
+    "text": "사정거리 3.\n내 **뱅!** 카드가 빗나가면, 그 카드를 손패로 되돌린다.",
+    "note": "차례마다 1번",
     "details": [
+      "빗나감!·엄폐 효과 등으로 막혀 명중하지 못하면, 버림 더미에 간 그 뱅! 카드를 다시 손패로 가져옵니다.",
       "무기는 1개만 놓을 수 있습니다. 새 무기를 놓으면 이전 무기는 버립니다."
     ],
     "equip": { "slot": "weapon", "range": 3 } },
   { "id": "wpn-ar", "code": "P21", "type": "equipment", "name": "와인레드 어드마이어", "tags": ["카빈", "SR"], "ref": "Rev. Carabine",
-    "text": "사정거리 4",
+    "text": "사정거리 4.\n**조준**",
+    "note": "차례마다 1번",
     "details": [
+      "조준: 뱅!을 쓸 때 행동 카드 1장을 더 버리면, 그 뱅!을 피하려면 빗나감!이 2개 필요합니다.",
+      "엄폐 효과로 피하면 빗나감! 1개를 낸 것으로 칩니다.",
       "무기는 1개만 놓을 수 있습니다. 새 무기를 놓으면 이전 무기는 버립니다."
     ],
     "equip": { "slot": "weapon", "range": 4 } },
   { "id": "wpn-sr", "code": "P22", "type": "equipment", "name": "호크아이", "tags": ["윈체스터", "SR"], "ref": "Winchester",
-    "text": "사정거리 5",
+    "text": "사정거리 5.\n**저격**",
+    "note": "차례마다 1번",
     "details": [
+      "저격: 뱅!을 쓸 때 뱅! 1장을 더 버리면, 그 뱅!의 피해량이 2가 됩니다.",
       "무기는 1개만 놓을 수 있습니다. 새 무기를 놓으면 이전 무기는 버립니다."
     ],
     "equip": { "slot": "weapon", "range": 5 } }

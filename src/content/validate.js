@@ -1,18 +1,23 @@
 /** 카드 정의·덱 데이터 형식 검사. 순수 함수. 규칙은 docs/CARD_SCHEMA.md 참고. */
 import { MATCH_KEYS, MAX_DICE, MIN_DICE } from '../engine/dice.js'
 
-export const CARD_TYPES = ['character', 'role', 'action', 'equipment']
+export const CARD_TYPES = ['character', 'role', 'action', 'equipment', 'skill', 'bond', 'status']
+/** 덱 밖에서 따로 쓰는 카드: 스킬 카드(능력 + EX), 결속 카드(캐릭터 전용), 상태 카드 */
+export const EXTRA_TYPES = ['skill', 'bond', 'status']
+/** 결속 카드 쓰는 법: temporary(일시적 — 버리며 사용) / equip(장착 — 앞에 놓고 유지). 카드의 태그로 표시 */
+export const BOND_USES = ['temporary', 'equip']
+/** 효과 적용 단계 코드 (차례 T, 카드·EX 사용 U, 공격 B, 피해 D, 판정 J, 회복 H) */
+export const PHASE_CODES = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'U0', 'U1', 'U2', 'U3', 'U4', 'U5', 'B1', 'B2', 'B3', 'B4', 'D1', 'D2', 'D3', 'D4', 'D5', 'J', 'H']
+export const EX_KINDS = ['attack', 'status', 'defense', 'utility']
 export const ROLE_KINDS = ['leader', 'guard', 'outlaw', 'renegade']
 export const EFFECT_KINDS = ['attack', 'attack_all', 'dodge', 'heal', 'draw', 'steal', 'force_discard', 'duel', 'general_store']
 export const EQUIP_SLOTS = ['weapon', 'gear', 'status']
 export const CHECK_OUTCOMES = ['dodge', 'discard_self', 'skip_turn', 'damage', 'pass_left']
-export const SUITS = ['spades', 'hearts', 'diamonds', 'clubs']
-export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 export const MIN_PLAYERS = 4
 export const MAX_PLAYERS = 7
 
 /** 카드 효과 아이콘 이름 (content/images/icons/<이름>.png). 카드의 icons 줄과 글자 속 {이름} 에 쓴다 */
-export const ICON_NAMES = ['inRange', 'bang', 'evade', 'heal', 'duel', 'cover', 'cloud', 'dice', 'one', 'others', 'everyone']
+export const ICON_NAMES = ['inRange', 'bang', 'evade', 'heal', 'duel', 'cover', 'cloud', 'dice', 'one', 'others', 'everyone', 'beam', 'fear', 'shield', 'reload', 'stunned', 'summon', 'immortal', 'dispel', 'fury', 'luck', 'taunt', 'mark']
 const INLINE_ICON_RE = /\{([a-zA-Z]+)\}/g
 
 function validateRichText(at, field, text, err) {
@@ -83,6 +88,37 @@ function validateCard(card, err) {
       for (const k of ['ability', 'exSkill'])
         if (card[k] !== undefined && !isText(card[k])) err(`${at}: ${k}는 비어 있지 않은 문장이어야 합니다 (미정이면 적지 않음)`)
       break
+    case 'skill': {
+      if (!isText(card.character)) err(`${at}: character(캐릭터 카드 id)가 필요합니다`)
+      const block = (b, where) => {
+        if (!b || typeof b !== 'object') return err(`${at}: ${where}가 객체가 아닙니다`)
+        if (!isText(b.name)) err(`${at}: ${where}.name이 비어 있습니다`)
+        if (!isText(b.timing)) err(`${at}: ${where}.timing이 비어 있습니다`)
+        if (!(Array.isArray(b.lines) && b.lines.length && b.lines.every(isText))) err(`${at}: ${where}.lines는 문장 배열이어야 합니다`)
+        if (b.limits !== undefined && !(Array.isArray(b.limits) && b.limits.every(isText))) err(`${at}: ${where}.limits는 문장 배열이어야 합니다`)
+        if (b.icon !== undefined && !ICON_NAMES.includes(b.icon)) err(`${at}: ${where}.icon "${b.icon}"은 알 수 없는 아이콘입니다`)
+        for (const ph of b.phases ?? []) if (!PHASE_CODES.includes(ph)) err(`${at}: ${where}.phases의 "${ph}"는 알 수 없는 단계입니다`)
+      }
+      if (card.ability !== undefined) block(card.ability, 'ability')
+      if (card.ex !== undefined) {
+        if (!Array.isArray(card.ex) || card.ex.length === 0) err(`${at}: ex는 EX 배열이어야 합니다 (미정이면 적지 않음)`)
+        else
+          card.ex.forEach((e, i) => {
+            block(e, `ex[${i}]`)
+            if (!isInt(e?.ap, 0, 9)) err(`${at}: ex[${i}].ap는 0~9 정수여야 합니다`)
+            if (!EX_KINDS.includes(e?.kind)) err(`${at}: ex[${i}].kind는 ${EX_KINDS.join('/')} 중 하나`)
+            if (!isText(e?.slot)) err(`${at}: ex[${i}].slot(E1 등)이 필요합니다`)
+          })
+      }
+      if (card.pending !== undefined && !isText(card.pending)) err(`${at}: pending(미정 메모)은 비어 있지 않은 문자열이어야 합니다`)
+      break
+    }
+    case 'bond':
+      if (!isText(card.owner)) err(`${at}: owner(캐릭터 카드 id)가 필요합니다`)
+      if (!BOND_USES.includes(card.use)) err(`${at}: use는 ${BOND_USES.join('/')} 중 하나`)
+      if (card.equip !== undefined && !(card.equip.slot === 'weapon' && isInt(card.equip.range, 1, 9)))
+        err(`${at}: 결속 무기는 equip: { slot: "weapon", range: 1~9 }`)
+      break
     case 'role':
       if (!ROLE_KINDS.includes(card.roleKind)) err(`${at}: roleKind는 ${ROLE_KINDS.join('/')} 중 하나`)
       if (!isText(card.goal)) err(`${at}: goal이 필요합니다`)
@@ -114,9 +150,9 @@ function validateDeck(deck, cardsById, err, warn, serialExists) {
     err(`${at}: playerCount는 ${MIN_PLAYERS}~${MAX_PLAYERS} 범위의 {min, max}여야 합니다`)
 
   /** 구역 하나 검사 → [카드, 장수] 목록 */
-  const section = (key, allowed) => {
+  const section = (key, allowed, optional = false) => {
     const list = Array.isArray(deck?.[key]) ? deck[key] : []
-    if (list.length === 0) err(`${at}: ${key}가 비어 있습니다`)
+    if (list.length === 0 && !optional) err(`${at}: ${key}가 비어 있습니다`)
     const seen = new Set()
     const result = []
     for (const entry of list) {
@@ -128,19 +164,8 @@ function validateDeck(deck, cardsById, err, warn, serialExists) {
       if (seen.has(card.id)) err(`${at}: ${key}에 "${card.id}"가 두 번 들어 있습니다 (한 줄에 모아 주세요)`)
       seen.add(card.id)
       if (!allowed.includes(card.type)) err(`${at}: ${key}에 ${card.type} 카드 "${card.id}"는 넣을 수 없습니다`)
-      let n = 0
-      if (PLAY_TYPES.includes(card.type)) {
-        if (!Array.isArray(entry.copies) || entry.copies.length === 0) err(`${at}: 플레이 카드 "${card.id}"는 copies(무늬·숫자 목록)가 필요합니다`)
-        else
-          entry.copies.forEach((c, i) => {
-            if (!SUITS.includes(c?.suit)) err(`${at}: "${card.id}" copies[${i}] suit는 ${SUITS.join('/')} 중 하나`)
-            if (!RANKS.includes(c?.rank)) err(`${at}: "${card.id}" copies[${i}] rank는 A,2~10,J,Q,K 중 하나`)
-          })
-        n = entry.copies?.length ?? 0
-      } else {
-        if (!isInt(entry.count, 1, 99)) err(`${at}: "${card.id}"는 count(장수)가 필요합니다`)
-        n = entry.count ?? 0
-      }
+      if (!isInt(entry.count, 1, 99)) err(`${at}: "${card.id}"는 count(장수)가 필요합니다`)
+      const n = entry.count ?? 0
       if (n > 99) err(`${at}: "${card.id}" 사본은 99장까지`)
       if (entry.serials !== undefined) {
         if (!Array.isArray(entry.serials)) err(`${at}: "${card.id}" serials는 시리얼 배열이어야 합니다`)
@@ -161,6 +186,7 @@ function validateDeck(deck, cardsById, err, warn, serialExists) {
   section('playCards', PLAY_TYPES)
   const chars = section('characters', ['character'])
   const roles = section('roles', ['role'])
+  section('extras', EXTRA_TYPES, true)
 
   const charCount = chars.reduce((a, [, n]) => a + n, 0)
   if (pc && charCount < pc.max) err(`${at}: 캐릭터 수(${charCount})가 최대 인원(${pc.max})보다 적습니다`)
@@ -204,6 +230,11 @@ export function validateContent({ cards, decks = [], hasSerials, serialExists, a
       codes.add(card.code)
     }
     if (hasSerials && card?.code && !hasSerials(card)) warnings.push(`카드 ${card.code} ${card.name}: 이미지(시리얼)가 없습니다 (npm run samples)`)
+  }
+  // 스킬 카드의 character, 결속 카드의 owner 는 있는 캐릭터 카드여야 함
+  for (const c of cards) {
+    const ref = c?.type === 'skill' ? c.character : c?.type === 'bond' ? c.owner : null
+    if (ref && cardsById.get(ref)?.type !== 'character') err(`카드 ${c.id}: 캐릭터 카드 "${ref}"가 없습니다`)
   }
   for (const s of orphanSerials) warnings.push(`이미지 ${s}: 해당하는 카드 코드가 없습니다`)
 

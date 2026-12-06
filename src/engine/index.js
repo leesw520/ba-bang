@@ -3,29 +3,50 @@
  *
  *   const engine = createEngine({ cardsById, copiesById })
  *   let state = engine.newGame({ deck, playerCount: 5, seed: 42 })
- *   state = engine.apply(state, { type: 'DRAW', player: 0 })
+ *   state = engine.apply(state, { type: 'ADVANCE', player: 0 })
  *
  * apply 는 원래 상태를 바꾸지 않고 새 상태를 돌려준다. 규칙 위반이면 RuleError 를 던진다.
  *
  * 행동(action) 종류
- *   DRAW     { player }                                   뽑기 단계: 2장 뽑기
- *   PLAY     { player, copyId, target?, targetCard? }     손패의 카드 사용
- *   RESPOND  { player, copyId | null }                    공격·결투·매점 대응 (null = 내지 않음)
- *   END_TURN { player, discard?: [copyId] }               턴 종료 (손패가 체력보다 많으면 그만큼 버림)
+ *   ADVANCE  { player }                                   단계 넘기기 (시작 → 드로우 → 메인)
+ *   DRAW     { player, from?, intuition? }                드로우 페이즈: 2장 뽑기 (시로코 from, 아스나 직감)
+ *   PLAY     { player, copyId, target?, targetCard? }     카드 사용 (AP 비용)
+ *   EX       { player, target?, targetCard?, mode? }      EX 스킬 (AP 비용, 소진)
+ *   ABILITY  { player, cards?, targetCard? }              직접 쓰는 능력 (노노미·아즈사·나츠)
+ *   RESPOND  { player, copyId | null }                    공격·결투·잡화점 대응 (null = 내지 않음)
+ *   CHOOSE   { player, option }                           반응 스킬을 쓸지, 무엇을 고를지
+ *   END_TURN { player, discard?: [copyId] }               차례 끝 (손패가 생명력보다 많으면 그만큼 버림)
  */
-import { cardOf, fail, RuleError } from './helpers.js'
-import { createGame } from './setup.js'
-import { drawPhase, endTurn } from './turn.js'
-import { playCard } from './effects/index.js'
-import { respond, responderOf, settle } from './pending.js'
+import { cardOf, fail, isPileCard, RuleError } from './helpers.js'
+import { characterCandidates, createGame } from './setup.js'
+import { advance, drawPhase, endTurn } from './turn.js'
+import { needsTarget, playCard } from './effects/index.js'
+import { choose, respond, responderOf, settle } from './pending.js'
+import { abilityOf, exInfoOf, rushCheck, statusCardsOf, useAbility, useEx } from './skills.js'
 import { viewFor, actorOf } from './view.js'
 
 export { RuleError, viewFor, actorOf }
 
+const PHASE_NAME = { start: '시작 페이즈', draw: '드로우 페이즈', play: '메인 페이즈' }
+
 function requireTurn(s, i, phase) {
   if (s.pending.length) fail('다른 플레이어의 대응을 기다리는 중입니다.')
   if (s.turn.player !== i) fail('지금은 그 플레이어의 차례가 아닙니다.')
-  if (s.turn.phase !== phase) fail(phase === 'draw' ? '뽑기 단계가 아닙니다.' : '먼저 카드를 뽑아야 합니다.')
+  if (s.turn.phase !== phase) fail(`${PHASE_NAME[phase] ?? phase}가 아닙니다.`)
+}
+
+/** 메인 페이즈에 카드·능력을 쓸 수 있는지 (재장전 뒤에는 차례를 끝내야 함) */
+function requireMain(s, i) {
+  requireTurn(s, i, 'play')
+  if (s.turn.mustEnd) fail('재장전을 써서 차례를 끝내야 합니다.')
+}
+
+/** 자유 타이밍: 내 메인 페이즈, 또는 공격·결투에 내가 대응할 때 */
+function requireFree(s, i) {
+  const top = s.pending.at(-1)
+  if (!top) return requireMain(s, i)
+  if (responderOf(top) !== i || !(top.type === 'attack' || top.type === 'duel')) fail('지금은 쓸 수 없습니다.')
+  if (top.type === 'attack' && top.stage !== 'respond') fail('지금은 쓸 수 없습니다.')
 }
 
 export function apply(db, state, action) {
@@ -36,16 +57,38 @@ export function apply(db, state, action) {
   if (!s.players[i]?.alive) fail('행동할 수 없는 플레이어입니다.')
 
   switch (action.type) {
+    case 'ADVANCE':
+      if (s.pending.length) fail('다른 플레이어의 대응을 기다리는 중입니다.')
+      if (s.turn.player !== i) fail('지금은 그 플레이어의 차례가 아닙니다.')
+      advance(ctx, i)
+      break
     case 'DRAW':
       requireTurn(s, i, 'draw')
-      drawPhase(ctx, i)
+      drawPhase(ctx, i, action)
       break
     case 'PLAY':
-      requireTurn(s, i, 'play')
+      requireMain(s, i)
       playCard(ctx, i, action)
       break
+    case 'EX': {
+      const info = exInfoOf(ctx, i)
+      if (info?.timing === 'free') requireFree(s, i)
+      else requireMain(s, i)
+      useEx(ctx, i, action)
+      break
+    }
+    case 'ABILITY': {
+      const a = abilityOf(ctx, i)
+      if (a?.timing === 'free') requireFree(s, i)
+      else requireMain(s, i)
+      useAbility(ctx, i, action)
+      break
+    }
     case 'RESPOND':
       respond(ctx, i, action)
+      break
+    case 'CHOOSE':
+      choose(ctx, i, action)
       break
     case 'END_TURN':
       requireTurn(s, i, 'play')
@@ -55,6 +98,7 @@ export function apply(db, state, action) {
       fail(`알 수 없는 행동: ${action.type}`)
   }
   settle(ctx)
+  rushCheck(ctx)
   return s
 }
 
@@ -71,8 +115,50 @@ function filterLegal(db, state, candidates) {
   })
 }
 
+/** EX 스킬 후보 (대상·방식마다 하나씩) */
+function exCandidates(db, s, i) {
+  const ctx = { s, db }
+  const info = exInfoOf(ctx, i)
+  if (!info || info.timing === 'reaction' || !s.players[i].exReady) return []
+  const others = s.players.filter((q) => q.alive && q.index !== i).map((q) => q.index)
+  const base = { type: 'EX', player: i }
+  if (info.target === 'none') return [base]
+  if (info.target === 'anyOrSelf') {
+    const out = []
+    for (const t of [i, ...others]) {
+      out.push({ ...base, target: t, mode: 'heal' })
+      for (const c of statusCardsOf(ctx, t)) out.push({ ...base, target: t, mode: 'dispel', targetCard: c })
+    }
+    return out
+  }
+  return others.map((t) => ({ ...base, target: t }))
+}
+
 /**
- * 지금 가능한 행동 목록 (화면의 버튼 활성화, 테스트, 나중의 AI 에 사용).
+ * 그 플레이어가 자기 메인 페이즈라면 지금 EX 스킬을 쓸 수 있는지 (화면 표시용: 준비·AP·대상·조건을 모두 확인).
+ * 지금 대응을 기다리는 중이든 남의 차례든 상관없이 "자기 차례였다면"으로 본다.
+ */
+export function exUsableAsMain(db, state, i) {
+  const p = state.players[i]
+  if (!p?.alive || !p.exReady) return false
+  // 반응으로 쓰는 EX(세리카 맞불 등)는 정해진 때가 오면 물어보므로, 준비되어 있고 AP가 충분하면 쓸 수 있는 상태
+  const info = exInfoOf({ s: state, db }, i)
+  if (info?.timing === 'reaction') return p.ap >= info.cost
+  const probe = { ...state, pending: [], turn: { ...state.turn, player: i, phase: 'play', mustEnd: false } }
+  return filterLegal(db, probe, exCandidates(db, probe, i)).length > 0
+}
+
+/** 능력 후보. 고를 카드가 필요한 능력은 대표 조합 하나만 (화면에서 직접 고름) */
+function abilityCandidates(db, s, i) {
+  const a = abilityOf({ s, db }, i)
+  if (!a) return []
+  const p = s.players[i]
+  if (a.name === '야전 정비') return p.inPlay.map((c) => ({ type: 'ABILITY', player: i, targetCard: c }))
+  return p.hand.length >= 2 ? [{ type: 'ABILITY', player: i, cards: p.hand.slice(-2) }] : []
+}
+
+/**
+ * 지금 가능한 행동 목록 (화면의 버튼 활성화, 테스트, AI 에 사용).
  * 대상이 여럿인 카드는 대상마다 하나씩 나열한다. 손패 대상은 targetCard: 'hand' 하나로 묶는다.
  */
 export function listActions(db, state) {
@@ -84,40 +170,58 @@ export function listActions(db, state) {
     const i = responderOf(top)
     const p = s.players[i]
     if (top.type === 'store') return top.revealed.map((copyId) => ({ type: 'RESPOND', player: i, copyId }))
-    const options = [...new Set(p.hand)].map((copyId) => ({ type: 'RESPOND', player: i, copyId }))
-    return [...filterLegal(db, s, options), { type: 'RESPOND', player: i, copyId: null }]
+    if (top.type === 'choice') return top.options.map((o) => ({ type: 'CHOOSE', player: i, option: o.id }))
+    const options = [...new Set([...p.hand, ...p.inPlay])].map((copyId) => ({ type: 'RESPOND', player: i, copyId }))
+    const extra = [...exCandidates(db, s, i), ...abilityCandidates(db, s, i)]
+    return [...filterLegal(db, s, [...options, ...extra]), { type: 'RESPOND', player: i, copyId: null }]
   }
 
   const i = s.turn.player
   const p = s.players[i]
-  if (s.turn.phase === 'draw') return [{ type: 'DRAW', player: i }]
+  if (s.turn.phase === 'start') return [{ type: 'ADVANCE', player: i }]
+  if (s.turn.phase === 'draw') {
+    if (s.turn.drawn) return [{ type: 'ADVANCE', player: i }]
+    const draws = [{ type: 'DRAW', player: i }]
+    for (const q of s.players) if (q.alive && q.index !== i) draws.push({ type: 'DRAW', player: i, from: q.index })
+    draws.push({ type: 'DRAW', player: i, intuition: true })
+    return filterLegal(db, s, draws)
+  }
   if (s.turn.phase !== 'play') return []
 
   const others = s.players.filter((q) => q.alive && q.index !== i)
   const candidates = []
-  for (const copyId of p.hand) {
+  const usable = [...p.hand, ...p.inPlay.filter((c) => cardOf(db, c)?.id === 'bond-drone-attack')]
+  for (const copyId of usable) {
     const card = cardOf(db, copyId)
-    candidates.push({ type: 'PLAY', player: i, copyId })
+    if (isPileCard(card) && card.id !== 'bond-drone-attack') continue
+    // 대상을 고르는 카드만 대상마다 나열한다 (회복·수송 차량 등은 대상 없이 한 가지)
+    if (!needsTarget({ s, db }, i, card)) {
+      candidates.push({ type: 'PLAY', player: i, copyId })
+      continue
+    }
     const needsCard = card.effects?.some((e) => e.kind === 'steal' || e.kind === 'force_discard')
-    if (card.type === 'action' || card.equip?.placeOn === 'other_player') {
-      for (const q of others) {
-        if (!needsCard) candidates.push({ type: 'PLAY', player: i, copyId, target: q.index })
-        else
-          for (const targetCard of ['hand', ...q.inPlay])
-            candidates.push({ type: 'PLAY', player: i, copyId, target: q.index, targetCard })
-      }
+    for (const q of others) {
+      if (!needsCard) candidates.push({ type: 'PLAY', player: i, copyId, target: q.index })
+      else for (const targetCard of ['hand', ...q.inPlay]) candidates.push({ type: 'PLAY', player: i, copyId, target: q.index, targetCard })
     }
   }
+  candidates.push(...exCandidates(db, s, i), ...abilityCandidates(db, s, i))
   const excess = Math.max(0, p.hand.length - p.hp)
   candidates.push({ type: 'END_TURN', player: i, discard: p.hand.slice(0, excess) })
   return filterLegal(db, s, candidates)
 }
 
+export { exInfoOf, abilityOf }
+
 export function createEngine(db) {
   return {
     newGame: (opts) => createGame(db, opts),
+    characterCandidates: (opts) => characterCandidates(db, opts),
     apply: (state, action) => apply(db, state, action),
     listActions: (state) => listActions(db, state),
+    exInfo: (state, i) => exInfoOf({ s: state, db }, i),
+    exUsableAsMain: (state, i) => exUsableAsMain(db, state, i),
+    ability: (state, i) => abilityOf({ s: state, db }, i),
     viewFor,
     actorOf,
   }

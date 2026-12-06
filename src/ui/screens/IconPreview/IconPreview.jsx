@@ -162,8 +162,8 @@ function buildCards(layout) {
   const FIX = { TARGET: 'derived/TARGET_shifted', EVASION: 'derived/EVASION_centered' }
   const F = (n) => FIX[n] ?? S(n)
   const ONE = 'derived/SUMMON_single_centered'
-  const ALL = 'derived/SUMMON_single_x3_centered'
-  const EVERYONE = 'derived/SUMMON_everyone_dashed' // 자신 포함 모든 플레이어 (가운데=자신을 점선으로)
+  const ALL = 'derived/SUMMON_everyone_dashed' // 자신 제외 모든 플레이어 (가운데 점선 = 빠지는 자신)
+  const EVERYONE = 'derived/SUMMON_single_x3_centered' // 자신 포함 모든 플레이어
   const DICE = 'tbg/TBG_Item_DiceResultConfirm'
   const ex = []
   // ── 위치 점검 (빨간 점선 = 아이콘 파일 영역, 파란 선 = 가운데 높이) ──

@@ -6,8 +6,10 @@ import DiceRoll from './ui/components/Dice/DiceRoll.jsx'
 import { secureRollDie } from './ui/random.js'
 import { useGame } from './ui/useGame.js'
 import GameSetup from './ui/screens/GameSetup/GameSetup.jsx'
+import CharacterPick from './ui/screens/GameSetup/CharacterPick.jsx'
 import GameTable from './ui/screens/GameTable/GameTable.jsx'
-import IconPreview from './ui/screens/IconPreview/IconPreview.jsx'
+import TooltipLayer from './ui/components/Tooltip/TooltipLayer.jsx'
+import TitleScreen from './ui/screens/Title/TitleScreen.jsx'
 
 const SAVE_LABEL = {
   saving: '저장 중…',
@@ -17,43 +19,43 @@ const SAVE_LABEL = {
 
 export default function App() {
   const { decks, assignSerial, status, error } = useDeckSerials(contentDecks)
-  const [deckId, setDeckId] = useState(decks[0]?.id)
-  const deck = decks.find((d) => d.id === deckId)
+  // 게임 설정 (덱 커스텀 화면을 다녀와도 유지)
+  const [prefs, setPrefs] = useState({ mode: 'single', level: 'intermediate', count: 5, deckId: decks[0]?.id, seed: '' })
+  const onPrefs = (patch) => setPrefs((p) => ({ ...p, ...patch }))
+  const deck = decks.find((d) => d.id === prefs.deckId) ?? decks[0]
   const [dice, setDice] = useState(null) // 주사위 시험: { value, key }
   const [diceFace, setDiceFace] = useState('random') // 시험용: 나올 눈 고정 (random = 무작위)
   const [diceCount, setDiceCount] = useState(1) // 시험용: 주사위 개수
-  const [screen, setScreen] = useState('viewer') // 'viewer' | 'game' | 'icons'(개발용)
+  const [screen, setScreen] = useState('title') // 'title' 간판 | 'game' 설정·게임 | 'custom' 덱 커스텀(덱 뷰어)
   const game = useGame()
   const rollTest = () => {
     const face = () => (diceFace === 'random' ? secureRollDie() : Number(diceFace))
     setDice({ values: Array.from({ length: diceCount }, face), key: Date.now() })
   }
 
+  if (screen === 'title') return <TitleScreen onStart={() => setScreen('game')} />
+  const inGame = screen === 'game' && (game.state || game.draft)
+
   return (
     <div className={`app ${screen === 'game' ? 'in-game' : ''}`}>
+      <TooltipLayer />
       <header className="app-bar">
-        <span className="app-title">BA Bang</span>
-        <nav className="screen-tabs" role="tablist">
-          {[
-            ['viewer', '덱 뷰어'],
-            ['game', '게임'],
-            ...(import.meta.env.DEV ? [['icons', '아이콘 시안']] : []), // 참고 폴더 아이콘을 쓰므로 개발 서버에서만
-          ].map(([key, label]) => (
-            <button key={key} role="tab" aria-selected={screen === key} className={screen === key ? 'active' : ''} onClick={() => setScreen(key)}>
-              {label}
-            </button>
-          ))}
-        </nav>
-        {screen === 'viewer' && decks.length > 1 && (
-          <select value={deckId} onChange={(e) => setDeckId(e.target.value)} aria-label="덱 선택">
-            {decks.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+        {inGame ? (
+          <span className="app-title">BA Bang</span>
+        ) : (
+          <button type="button" className="app-title app-title-btn" onClick={() => setScreen('title')}>
+            BA Bang
+          </button>
         )}
-        {screen === 'viewer' && <span className="dice-test">
+        {screen === 'custom' && (
+          <nav className="screen-tabs">
+            <span className="custom-deck-name">{deck?.name} 커스텀</span>
+            <button type="button" className="active" onClick={() => setScreen('game')}>
+              게임 설정으로
+            </button>
+          </nav>
+        )}
+        {screen === 'custom' && <span className="dice-test">
           <select value={diceCount} onChange={(e) => setDiceCount(Number(e.target.value))} aria-label="주사위 개수">
             {[1, 2, 3].map((n) => (
               <option key={n} value={n}>
@@ -78,7 +80,7 @@ export default function App() {
         )}
       </header>
 
-      {screen === 'viewer' && (validation.errors.length > 0 || validation.warnings.length > 0) && (
+      {screen === 'custom' && (validation.errors.length > 0 || validation.warnings.length > 0) && (
         <details className={`content-issues ${validation.errors.length ? 'has-errors' : ''}`} open={validation.errors.length > 0}>
           <summary>
             카드 데이터 점검: 오류 {validation.errors.length}건 · 경고 {validation.warnings.length}건
@@ -103,13 +105,13 @@ export default function App() {
       )}
 
       <main>
-        {screen === 'icons' ? (
-          <IconPreview />
-        ) : screen === 'game' ? (
+        {screen === 'game' ? (
           game.state ? (
             <GameTable g={game} />
+          ) : game.draft ? (
+            <CharacterPick draft={game.draft} onPick={game.pickCharacter} onBack={game.quit} error={game.error} />
           ) : (
-            <GameSetup decks={decks} onStart={game.start} error={game.error} />
+            <GameSetup decks={decks} prefs={prefs} onPrefs={onPrefs} onStart={game.start} onCustom={() => setScreen('custom')} error={game.error} />
           )
         ) : deck ? (
           <DeckViewer

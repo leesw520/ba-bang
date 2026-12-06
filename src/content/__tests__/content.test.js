@@ -110,12 +110,12 @@ describe('content/ 데이터', () => {
     // 사본 id = <카드 코드>#<순번>, 고른 시리얼은 사본 정보에
     expect(deck.playCards[0]).toBe('P01#01')
     expect(db.copiesById.get('P01#01').serial).toMatch(/^P01-/)
-    for (const id of deck.playCards) expect(db.copiesById.get(id).suit, id).toBeTruthy()
+    for (const id of deck.playCards) expect(db.copiesById.get(id).suit, id).toBeUndefined()
   })
 })
 
 describe('validateContent', () => {
-  const shot = { id: 'act-shot', code: 'P01', type: 'action', name: '뱅!', text: '', effects: [{ kind: 'attack' }] }
+  const shot = { id: 'act-shot', code: 'P01', type: 'action', ap: 1, name: '뱅!', text: '', effects: [{ kind: 'attack' }] }
   const char = (id, i) => ({ id, code: `C0${i}`, type: 'character', name: id, text: '', hp: 4 })
   const role = (id, code, roleKind) => ({ id, code, type: 'role', name: id, text: '', goal: 'g', roleKind })
   const cards = [shot, ...['c1', 'c2', 'c3', 'c4'].map((c, i) => char(c, i + 1)), role('r-l', 'R01', 'leader'), role('r-o', 'R02', 'outlaw'), role('r-r', 'R03', 'renegade')]
@@ -124,7 +124,7 @@ describe('validateContent', () => {
     name: 'd',
     playerCount: { min: 4, max: 4 },
     roleSetup: { 4: ['leader', 'renegade', 'outlaw', 'outlaw'] },
-    playCards: [{ card: 'act-shot', copies: [{ suit: 'spades', rank: 'A' }] }],
+    playCards: [{ card: 'act-shot', count: 1 }],
     characters: ['c1', 'c2', 'c3', 'c4'].map((card) => ({ card, count: 1 })),
     roles: [
       { card: 'r-l', count: 1 },
@@ -161,9 +161,9 @@ describe('validateContent', () => {
     expect(run({ cards: [...cards, { ...shot, id: 'bad', code: 'P99', effects: [{ kind: 'explode' }] }] })).toMatch(/explode/)
   })
 
-  it('플레이 카드 사본에 무늬·숫자가 없으면 잡는다', () => {
-    const d = { ...deck, playCards: [{ card: 'act-shot', copies: [{ rank: 'A' }] }] }
-    expect(run({ decks: [d] })).toMatch(/suit/)
+  it('플레이 카드에 장수(count)가 없으면 잡는다', () => {
+    const d = { ...deck, playCards: [{ card: 'act-shot' }] }
+    expect(run({ decks: [d] })).toMatch(/count/)
   })
 
   it('덱에 없는 카드와 잘못된 구역을 잡는다', () => {
@@ -177,7 +177,7 @@ describe('validateContent', () => {
   })
 
   it('고른 시리얼(serials)을 검사한다 (같은 시리얼 여러 번 가능)', () => {
-    const withSerials = (serials, n = 1) => ({ ...deck, playCards: [{ card: 'act-shot', copies: Array.from({ length: n }, () => ({ suit: 'spades', rank: 'A' })), serials }] })
+    const withSerials = (serials, n = 1) => ({ ...deck, playCards: [{ card: 'act-shot', count: n, serials }] })
     expect(run({ decks: [withSerials(['P01-hoshino-01'])] })).toBe('')
     expect(run({ decks: [withSerials(['P01-hoshino-01', 'P01-hoshino-01'], 2)] })).toBe('')
     expect(run({ decks: [withSerials(['P02-hoshino-01'])] })).toMatch(/이 카드의 시리얼이 아닌 "P02-hoshino-01"/)

@@ -3,7 +3,9 @@ import Card3D from '../../components/Card3D/Card3D.jsx'
 import CardFace from '../../components/CardFace/CardFace.jsx'
 import CardEffect from '../../components/CardFace/CardEffect.jsx'
 import SerialBar from './SerialBar.jsx'
-import { backImageOf, factionsById } from '../../../content/index.js'
+import { backImageOf, factionsById, skillCardOf, bondCardsOf, cardsById, iconOf } from '../../../content/index.js'
+import { SkillLine } from '../../components/CardFace/SkillFace.jsx'
+import { KeywordText } from '../../components/CardFace/CardEffect.jsx'
 import {
   TYPE_LABEL,
   IMAGE_SOURCE_LABEL,
@@ -117,7 +119,7 @@ export default function CardDetail({ group, serials, copyIndex, initialSerial, o
   const artH = panelArtHeight(vp)
   return (
     <div className="detail-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={card.name}>
-      <div className="detail-panel" onClick={(e) => e.stopPropagation()}>
+      <div className="detail-panel tips-on" onClick={(e) => e.stopPropagation()}>
         <button className="detail-close" onClick={onClose} aria-label="닫기">
           ×
         </button>
@@ -125,6 +127,7 @@ export default function CardDetail({ group, serials, copyIndex, initialSerial, o
         <div className="detail-card">
           <button className="detail-art" onClick={() => setViewing(true)} title="3D로 보기" style={{ height: artH, width: Math.round((artH * 5) / 7) }}>
             {shown ? <img src={shown.url} alt={`${current.name} ${shown.serial}`} draggable={false} /> : <span className="detail-noimg">이미지 없음</span>}
+            {card.type === 'skill' && <CardFace card={card} />}
           </button>
           <p className="detail-hint">클릭: 3D로 보기</p>
         </div>
@@ -157,6 +160,8 @@ export default function CardDetail({ group, serials, copyIndex, initialSerial, o
 
           {card.type === 'character' ? (
             <CharacterInfo card={card} faction={current?.faction} club={current?.club} />
+          ) : card.type === 'skill' ? (
+            <SkillInfo card={card} />
           ) : (
             <>
               <section className="main-effect">
@@ -178,6 +183,12 @@ export default function CardDetail({ group, serials, copyIndex, initialSerial, o
                   <p className="detail-empty">추가 설명이 없습니다.</p>
                 )}
               </section>
+              {card.type === 'bond' && (
+                <section>
+                  <h3>결속 <small>{cardsById.get(card.owner)?.name} 전용</small></h3>
+                  <p className="detail-text">소유권을 다른 플레이어에게 넘길 수 없다 (강탈 등). 플레이 영역을 벗어나면 결속 더미로 돌아간다.</p>
+                </section>
+              )}
             </>
           )}
 
@@ -238,6 +249,8 @@ export default function CardDetail({ group, serials, copyIndex, initialSerial, o
  */
 function CharacterInfo({ card, faction, club }) {
   const f = faction ? factionsById.get(faction) : null
+  const skill = skillCardOf(card.id)
+  const bonds = bondCardsOf(card.id)
   const slot = (label, value) => (
     <section className="main-effect">
       <h3>{label}</h3>
@@ -260,8 +273,49 @@ function CharacterInfo({ card, faction, club }) {
           <dd>{'♥'.repeat(card.hp)} {card.hp}</dd>
         </div>
       </dl>
-      {slot('캐릭터 능력', card.ability)}
-      {slot('EX 스킬', card.exSkill)}
+      {skill ? (
+        <SkillInfo card={skill} />
+      ) : (
+        <>
+          {slot('캐릭터 능력', card.ability)}
+          {slot('EX 스킬', card.exSkill)}
+        </>
+      )}
+      {bonds.length > 0 && slot('결속 카드', bonds.map((b) => b.name).join(', '))}
+    </>
+  )
+}
+
+/** 스킬 카드 상세: 고유 능력과 EX를 블록마다 (타이밍·적용 단계·효과·제한) */
+function SkillInfo({ card }) {
+  // key: 칸 이름(E1·E1′)은 구분용으로만 쓰고 화면에는 "능력"/"EX"만
+  const block = (key, b, ex, head = key) => (
+    <section className="main-effect" key={key}>
+      <h3>
+        {head} {b.icon && <img className="detail-skill-icon" src={iconOf(b.icon)} alt="" draggable={false} />}
+        {b.name} {ex && <small>AP {b.ap}</small>}
+      </h3>
+      <div className="detail-text detail-skill">
+        {b.lines.map((l) => (
+          <SkillLine key={l} text={l} />
+        ))}
+      </div>
+      {b.limits?.length > 0 && (
+        <ul className="detail-details">
+          {b.limits.map((l) => (
+            <li key={l}>
+              제한: <KeywordText text={l} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+  return (
+    <>
+      {card.pending && <p className="detail-empty">미정: {card.pending}</p>}
+      {card.ability ? block('능력', card.ability) : <p className="detail-empty">고유 능력 미정</p>}
+      {card.ex ? card.ex.map((e) => block(`EX ${e.slot}`, e, true, 'EX 스킬')) : <p className="detail-empty">EX 스킬 미정</p>}
     </>
   )
 }

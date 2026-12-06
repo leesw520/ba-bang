@@ -1,6 +1,7 @@
-import { TYPE_LABEL } from '../../labels.js'
+import { TYPE_LABEL, cardTagOf } from '../../labels.js'
 import { factionsById, factionEmblemOf } from '../../../content/index.js'
 import CardEffect, { useEffectLayout } from './CardEffect.jsx'
+import SkillFace from './SkillFace.jsx'
 import './CardFace.css'
 
 /** 세력을 모를 때 쓰는 카드 종류별 아이콘 (24×24 SVG path) */
@@ -9,6 +10,8 @@ const TYPE_ICON = {
   equipment: 'M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3z', // 방패
   character: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm-8 9c0-4 3.6-7 8-7s8 3 8 7H4z', // 사람
   role: 'M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7L12 2z', // 별
+  bond: 'M10.6 13.4a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.1 1.1 1.4 1.4 1.1-1.1a2 2 0 0 1 2.9 2.9l-3 3a2 2 0 0 1-2.9 0l-1.4 1.4zm2.8-2.8a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.1-1.1-1.4-1.4-1.1 1.1a2 2 0 0 1-2.9-2.9l3-3a2 2 0 0 1 2.9 0l1.4-1.4z', // 사슬
+  status: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v7h-2V7zm0 9h2v2h-2v-2z', // 느낌표
 }
 
 /** 카드에 적을 이름: 대사가 있으면 대사, 없으면 카드 정의 이름 (따옴표 없이) */
@@ -35,6 +38,8 @@ export default function CardFace({ card, serial, name, faction, club, compact = 
   const isChar = card.type === 'character'
   // 캐릭터 카드는 이름·틀·소속·생명력까지 카드 그림에 들어 있음 (scripts/make-character-cards.py) — 겹쳐 그리지 않음
   if (isChar) return null
+  // 스킬 카드(능력 + EX)는 글자 위주의 다른 판
+  if (card.type === 'skill') return <SkillFace card={card} compact={compact} />
   return (
     <div className={`card-face-overlay type-${card.type} ${compact ? 'compact' : ''}`} aria-hidden="true">
       <div className={`cf-corner ${emblem ? 'has-emblem' : ''}`} title={f?.name}>
@@ -54,6 +59,7 @@ export default function CardFace({ card, serial, name, faction, club, compact = 
         {!compact && (
           <>
             <div className="cf-rule" />
+            {cardTagOf(card) && <div className="cf-tag">{cardTagOf(card)}</div>}
             <CardEffect card={card} layout={layout} className="cf-effect" />
             <div className="cf-foot">
               <span>{TYPE_LABEL[card.type]}</span>

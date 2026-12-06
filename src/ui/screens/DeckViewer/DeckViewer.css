@@ -98,15 +98,6 @@
   align-items: center;
 }
 
-.suit {
-  font-family: inherit;
-  font-weight: 700;
-  color: #e2e8f0;
-}
-
-.suit.red {
-  color: #fb7185;
-}
 
 .serial-list {
   list-style: none;
@@ -418,6 +409,7 @@
 
 /* 고정 일러스트 (글자 없음, 클릭하면 3D 보기) */
 .detail-art {
+  position: relative;
   display: block;
   padding: 0;
   border: none;
@@ -432,7 +424,7 @@
   transform: translateY(-2px);
   box-shadow: 0 26px 48px -14px rgba(0, 0, 0, 0.6), 0 0 0 2px var(--accent);
 }
-.detail-art img {
+.detail-art > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -829,3 +821,10 @@
 .detail-effect .ce-row img { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
 .detail-effect .ce-strong { color: #f59e0b; }
 .detail-effect .ce-note .ce-strong { color: inherit; font-weight: 800; }
+
+/* 스킬 카드 상세 */
+.detail-skill-icon { height: 1.15em; width: auto; vertical-align: -0.2em; margin-right: 4px; }
+.detail-skill-meta { margin: -4px 0 6px; font-size: 13px; color: var(--muted, #94a3b8); }
+.detail-skill .sk-line { font-size: inherit; margin: 4px 0 0; line-height: 1.55; }
+.detail-skill .sk-label { font-size: 12px; padding: 0 6px; border-radius: 4px; margin-right: 6px; vertical-align: 1px; }
+.detail-skill .sk-line.is-passive { border-top-width: 1px; padding-top: 6px; }

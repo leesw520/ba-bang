@@ -1,57 +1,104 @@
-import { useState } from 'react'
+import { LEVELS, LEVEL_KEYS } from '../../../engine/ai.js'
 import './GameSetup.css'
 
-/** 게임 설정: 덱, 인원 수, 시드(비우면 무작위) → 게임 시작 */
-export default function GameSetup({ decks, onStart, error }) {
-  const [deckId, setDeckId] = useState(decks[0]?.id)
-  const deck = decks.find((d) => d.id === deckId) ?? decks[0]
-  const min = deck?.playerCount?.min ?? 4
-  const max = deck?.playerCount?.max ?? 7
-  const [count, setCount] = useState(Math.min(Math.max(5, min), max))
-  const [seed, setSeed] = useState('')
+const MODES = [
+  ['single', '싱글'],
+  ['multi', '멀티'],
+]
 
+/**
+ * 게임 설정: 싱글/멀티 → (싱글) 컴퓨터 난이도·인원 → 덱(견본 선택, 커스텀) → 게임 시작
+ *   prefs = { mode, level, count, deckId, seed }, onPrefs(patch)
+ *   onCustom(): 고른 덱을 덱 뷰어에서 고치기
+ */
+export default function GameSetup({ decks, prefs, onPrefs, onStart, onCustom, error }) {
+  const deck = decks.find((d) => d.id === prefs.deckId) ?? decks[0]
   if (!deck) return <p className="setup-empty">content/decks/ 에 덱이 없습니다.</p>
+  const min = deck.playerCount?.min ?? 4
+  const max = deck.playerCount?.max ?? 7
+  const count = Math.min(Math.max(prefs.count, min), max)
+  const single = prefs.mode === 'single'
 
   const submit = (e) => {
     e.preventDefault()
-    onStart({ deck, playerCount: count, seed: seed.trim() })
+    if (!single) return
+    onStart({ deck, playerCount: count, seed: prefs.seed.trim(), mode: 'single', humanSeat: 0, level: prefs.level })
   }
 
   return (
     <form className="game-setup" onSubmit={submit}>
       <h1>게임 설정</h1>
-      <p className="setup-note">혼자서 모든 자리를 번갈아 조작하는 시험용 게임입니다. 화면은 지금 행동할 플레이어의 시점으로 바뀝니다.</p>
-
-      <label>
-        <span>덱</span>
-        <select value={deck.id} onChange={(e) => setDeckId(e.target.value)}>
-          {decks.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </select>
-      </label>
-
       <fieldset>
-        <legend>인원</legend>
+        <legend>플레이 방식</legend>
         <div className="setup-counts">
-          {Array.from({ length: max - min + 1 }, (_, k) => min + k).map((n) => (
-            <button type="button" key={n} className={n === count ? 'active' : ''} aria-pressed={n === count} onClick={() => setCount(n)}>
-              {n}명
+          {MODES.map(([id, label]) => (
+            <button
+              type="button"
+              key={id}
+              className={id === prefs.mode ? 'active' : ''}
+              aria-pressed={id === prefs.mode}
+              disabled={id === 'multi'}
+              title={id === 'multi' ? '준비 중' : undefined}
+              onClick={() => onPrefs({ mode: id })}
+            >
+              {label}
+              {id === 'multi' && <small className="setup-soon">준비 중</small>}
             </button>
           ))}
         </div>
-        {deck.roleSetup?.[count] && <p className="setup-roles">역할: {deck.roleSetup[count].map((r) => ROLE_SHORT[r] ?? r).join(' · ')}</p>}
       </fieldset>
 
-      <label>
-        <span>시드</span>
-        <input value={seed} onChange={(e) => setSeed(e.target.value.replace(/[^0-9]/g, ''))} placeholder="비우면 무작위" inputMode="numeric" />
-      </label>
+      {single && (
+        <>
+          <fieldset>
+            <legend>컴퓨터 난이도</legend>
+            <div className="setup-counts">
+              {LEVEL_KEYS.map((id) => (
+                <button type="button" key={id} className={id === prefs.level ? 'active' : ''} aria-pressed={id === prefs.level} onClick={() => onPrefs({ level: id })}>
+                  {LEVELS[id].label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>인원</legend>
+            <div className="setup-counts">
+              {Array.from({ length: max - min + 1 }, (_, k) => min + k).map((n) => (
+                <button type="button" key={n} className={n === count ? 'active' : ''} aria-pressed={n === count} onClick={() => onPrefs({ count: n })}>
+                  {n}명
+                </button>
+              ))}
+            </div>
+            {deck.roleSetup?.[count] && <p className="setup-roles">역할: {deck.roleSetup[count].map((r) => ROLE_SHORT[r] ?? r).join(' · ')}</p>}
+          </fieldset>
+
+          <fieldset>
+            <legend>덱</legend>
+            <div className="setup-deck">
+              <select value={deck.id} onChange={(e) => onPrefs({ deckId: e.target.value })} aria-label="견본 덱">
+                {decks.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+              <button type="button" className="setup-custom" onClick={onCustom}>
+                커스텀
+              </button>
+            </div>
+            {deck.description && <p className="setup-note">{deck.description}</p>}
+          </fieldset>
+
+          <label>
+            <span>시드</span>
+            <input value={prefs.seed} onChange={(e) => onPrefs({ seed: e.target.value.replace(/[^0-9]/g, '') })} placeholder="비우면 무작위" inputMode="numeric" />
+          </label>
+        </>
+      )}
 
       {error && <p className="setup-error">{error}</p>}
-      <button type="submit" className="setup-start">
+      <button type="submit" className="setup-start" disabled={!single}>
         게임 시작
       </button>
     </form>

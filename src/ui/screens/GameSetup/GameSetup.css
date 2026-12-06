@@ -79,3 +79,34 @@
   text-align: center;
   color: var(--text-muted);
 }
+.setup-counts button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.setup-soon {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+.setup-deck {
+  display: flex;
+  gap: 0.4rem;
+}
+.setup-deck select {
+  flex: 1;
+  min-width: 0;
+}
+.setup-custom {
+  padding: 0 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.setup-start:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

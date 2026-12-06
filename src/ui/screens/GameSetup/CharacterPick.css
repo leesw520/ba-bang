@@ -1,0 +1,151 @@
+/* 캐릭터 고르기: 윗줄 = 역할 + 후보 탭 3개(한 줄), 아래 = 고른 캐릭터 카드 + 스킬 카드 (가로 폭을 둘이 나눠 씀) */
+.char-pick {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 5.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.cp-top {
+  display: flex;
+  gap: 1rem;
+  align-items: stretch;
+}
+.cp-role {
+  flex: 0 1 320px;
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.6rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.cp-role-card {
+  --card-w: 52px;
+  width: var(--card-w);
+  flex: none;
+}
+.cp-role h1 {
+  font-size: 1.35rem;
+  margin: 0 0 0.15rem;
+}
+.cp-goal {
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+.cp-note {
+  margin-top: 0.2rem;
+  color: #fcd34d;
+  font-size: 0.85rem;
+}
+.cp-list {
+  flex: 1;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.6rem;
+}
+.cp-option {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.55rem 0.9rem;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cp-option:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.cp-option.is-selected {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+}
+.cp-portrait {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #7dd3fc;
+  background: #1e293b;
+  flex: none;
+}
+.cp-name {
+  font-weight: 800;
+  font-size: 1.15rem;
+  flex: 1;
+  white-space: nowrap;
+}
+.cp-hp {
+  color: #f87171;
+  font-weight: 700;
+}
+
+/* 아래: 캐릭터 카드(화면 높이에 맞춤) + 스킬 카드(남은 폭) */
+.cp-view {
+  display: flex;
+  gap: 1.75rem;
+  justify-content: center;
+  align-items: flex-start;
+}
+.cp-char {
+  --card-w: min(44vw, calc((100vh - 270px) * 630 / 880));
+  width: var(--card-w);
+  flex: none;
+}
+.cp-skill {
+  --card-w: min(48vw, 600px);
+  width: var(--card-w);
+  flex: none;
+}
+.cp-error {
+  color: #f87171;
+  text-align: center;
+}
+.cp-foot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  background: linear-gradient(to top, rgba(8, 12, 24, 0.95), rgba(8, 12, 24, 0));
+}
+.cp-foot button {
+  padding: 0.65rem 1.4rem;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  color: var(--text);
+}
+.cp-foot .cp-start {
+  min-width: 240px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #04121f;
+}
+.cp-foot .cp-start:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 900px) {
+  .cp-top { flex-direction: column; }
+  .cp-role { flex-basis: auto; }
+  .cp-view { flex-wrap: wrap; }
+}

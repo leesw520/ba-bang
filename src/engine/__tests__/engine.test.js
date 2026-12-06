@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { RuleError } from '../index.js'
 import { nextRandom } from '../rng.js'
+import { beginTurn } from '../turn.js'
+import { damage } from '../damage.js'
 import {
   engine,
   deck,
@@ -10,6 +12,9 @@ import {
   inPlayIds,
   copyIn,
   allCards,
+  allPileCards,
+  db,
+  copiesOf,
 } from './helpers.js'
 
 const { apply } = engine
@@ -24,7 +29,9 @@ describe('셋업', () => {
     const s = newGame(4, 7)
     expect(s.players.map((p) => p.role).sort()).toEqual(['leader', 'outlaw', 'outlaw', 'renegade'])
     const leader = s.players.find((p) => p.role === 'leader')
-    expect(s.turn).toMatchObject({ player: leader.index, phase: 'draw' })
+    expect(s.turn).toMatchObject({ player: leader.index, phase: 'start' })
+    expect(s.round).toBe(1)
+    expect(leader.ap).toBe(1) // AP 0으로 시작, 차례 시작에 +1
     for (const p of s.players) expect(p.hand).toHaveLength(p.hp)
     expect(allCards(s)).toHaveLength(80)
   })
@@ -51,18 +58,62 @@ describe('셋업', () => {
   it('인원 범위 밖이면 거부', () => {
     expectRule(() => newGame(3), '4~7명')
   })
+
+  it('AP: 차례 시작에 +1, 생명력을 1 잃을 때마다 +1, 최대 6까지 쌓인다', () => {
+    const s = structuredClone(newGame(4, 1))
+    const ctx = { s, db }
+    const i = s.turn.player
+    s.players[i].ap = 2
+    beginTurn(ctx, i)
+    expect(s.players[i].ap).toBe(3)
+    damage(ctx, i, 2, null)
+    expect(s.players[i].ap).toBe(5)
+    damage(ctx, i, 1, null)
+    beginTurn(ctx, i)
+    expect(s.players[i].ap).toBe(6)
+  })
+
+  it('카드에는 AP 비용이 없다 (AP 0이어도 뱅!·장비를 쓴다)', () => {
+    let s = scene(newGame(4, 1), { hands: { 0: ['act-shot', 'wpn-hg', 'act-supply'] }, ap: { 0: 0 } })
+    s = play(s, 0, 'wpn-hg')
+    s = play(s, 0, 'act-supply')
+    s = play(s, 0, 'act-shot', { target: 1 })
+    expect(s.players[0].ap).toBe(0)
+    expect(inPlayIds(s, 0)).toContain('wpn-hg')
+  })
+
+  it('캐릭터 고르기: 자리마다 겹치지 않는 후보, 고른 캐릭터로 시작하고 역할은 그대로', () => {
+    const opts = { deck, playerCount: 5, seed: 77 }
+    const { roles, candidates } = engine.characterCandidates(opts)
+    expect(candidates).toHaveLength(5)
+    expect(new Set(candidates.flat()).size).toBe(candidates.flat().length)
+    expect(candidates.every((c) => c.length === 3)).toBe(true)
+    const pick = candidates[2][1]
+    const s = engine.newGame({ ...opts, picks: { 2: pick } })
+    expect(s.players[2].character).toBe(pick)
+    expect(s.players[0].character).toBe(candidates[0][0])
+    expect(s.players.map((p) => p.role)).toEqual(roles)
+    expectRule(() => engine.newGame({ ...opts, picks: { 2: candidates[3][0] } }), '후보가 아닙니다')
+  })
 })
 
-describe('턴 진행', () => {
-  it('뽑기 → 사용 → 종료', () => {
-    let s = newGame(4, 1)
-    const i = s.turn.player
-    expectRule(() => apply(s, { type: 'END_TURN', player: i }), '먼저 카드를 뽑아야')
+describe('차례 진행', () => {
+  it('시작 → 드로우 → 메인 → 종료', () => {
+    let s = scene(newGame(4, 1), { turn: 0 })
+    s.turn.phase = 'start'
+    s.turn.drawn = false
+    const i = 0
+    expectRule(() => apply(s, { type: 'END_TURN', player: i }), '메인 페이즈가 아닙니다')
+    s = apply(s, { type: 'ADVANCE', player: i })
+    expect(s.turn.phase).toBe('draw')
+    expectRule(() => apply(s, { type: 'ADVANCE', player: i }), '먼저 카드를 뽑아야')
     const before = s.players[i].hand.length
     s = apply(s, { type: 'DRAW', player: i })
     expect(s.players[i].hand).toHaveLength(before + 2)
+    expectRule(() => apply(s, { type: 'DRAW', player: i }), '이미 카드를 뽑았습니다')
+    s = apply(s, { type: 'ADVANCE', player: i })
     expect(s.turn.phase).toBe('play')
-    expectRule(() => apply(s, { type: 'DRAW', player: i }), '뽑기 단계가 아닙니다')
+    expectRule(() => apply(s, { type: 'DRAW', player: i }), '드로우 페이즈가 아닙니다')
   })
 
   it('다른 사람 차례에는 행동할 수 없다', () => {
@@ -76,7 +127,17 @@ describe('턴 진행', () => {
     expectRule(() => apply(s, { type: 'END_TURN', player: 0 }), '2장을 골라 버리세요')
     s = apply(s, { type: 'END_TURN', player: 0, discard: s.players[0].hand.slice(0, 2) })
     expect(s.players[0].hand).toHaveLength(2)
-    expect(s.turn).toMatchObject({ player: 1, phase: 'draw' })
+    expect(s.turn).toMatchObject({ player: 1, phase: 'start' })
+  })
+
+  it('EX 스킬은 소진 상태로 시작하고, 내 차례가 끝나면 준비된다 (차례 시작에는 준비되지 않음)', () => {
+    const g = newGame(4, 1)
+    expect(g.players.every((p) => !p.exReady)).toBe(true)
+    let s = scene(g, { hands: { 0: [] } })
+    s.players.forEach((p) => (p.exReady = false))
+    s = apply(s, { type: 'END_TURN', player: 0 })
+    expect(s.players[0].exReady).toBe(true)
+    expect(s.players[1].exReady).toBe(false) // 차례가 시작해도 아직
   })
 })
 
@@ -100,6 +161,72 @@ describe('뱅!과 빗나감!', () => {
     expect(s.players[1].hp).toBe(hp - 1)
   })
 
+  it('EX 쓸 수 있는 상태: 차례와 상관없이 판단하고, 반응 EX(세리카 맞불)는 준비·AP만 본다', () => {
+    const s = scene(newGame(4, 1), { chars: { 1: 'serika', 2: 'wakamo' } })
+    expect(engine.exUsableAsMain(s, 1)).toBe(true) // 반응 EX, AP 6
+    expect(engine.exUsableAsMain(s, 2)).toBe(true) // 남의 차례여도 판단
+    s.players[1].ap = 0
+    expect(engine.exUsableAsMain(s, 1)).toBe(false)
+    s.players[2].exReady = false
+    expect(engine.exUsableAsMain(s, 2)).toBe(false)
+  })
+
+  it('도발: 페로로 인형이 있으면 다른 플레이어에게 쓴 뱅!의 대상을 나로 바꾸고, 인형을 빗나감!으로 쓸 수 있다', () => {
+    const s0 = scene(newGame(4, 1), { hands: { 0: ['act-shot'], 1: [] }, inPlay: { 3: ['bond-peroro'] } })
+    let s = play(s0, 0, 'act-shot', { target: 1 })
+    expect(s.pending.at(-1)).toMatchObject({ type: 'choice', kind: 'taunt', player: 3 })
+    s = apply(s, { type: 'CHOOSE', player: 3, option: 'yes' })
+    expect(s.pending.at(-1)).toMatchObject({ type: 'attack', target: 3 })
+    const doll = s.players[3].inPlay.find((c) => copiesOf('bond-peroro').includes(c))
+    s = apply(s, { type: 'RESPOND', player: 3, copyId: doll })
+    expect(s.pending).toHaveLength(0)
+    expect(s.players[1].hp).toBe(s0.players[1].hp)
+    expect(s.players[3].hp).toBe(s0.players[3].hp)
+    expect(s.players[3].inPlay).not.toContain(doll)
+  })
+
+  it('호크아이 저격: 뱅! 1장을 더 버리면 피해량 2, 차례마다 1번', () => {
+    const s0 = scene(newGame(4, 1), { hands: { 0: ['act-shot', 'act-shot', 'act-shot'], 1: [] }, inPlay: { 0: ['wpn-sr'] } })
+    let s = play(s0, 0, 'act-shot', { target: 1 })
+    expect(s.pending.at(-1)).toMatchObject({ type: 'choice', kind: 'snipe', player: 0 })
+    const extra = s.players[0].hand[0]
+    s = apply(s, { type: 'CHOOSE', player: 0, option: extra })
+    expect(s.discard).toContain(extra)
+    expect(s.players[1].hp).toBe(s0.players[1].hp - 2)
+    expect(s.turn.used.snipe).toBe(true)
+  })
+
+  it('와인레드 어드마이어 조준: 행동 카드 1장을 더 버리면 빗나감!이 2개 필요', () => {
+    const s0 = scene(newGame(4, 1), { hands: { 0: ['act-shot', 'act-heal'], 1: ['act-dodge', 'act-dodge'] }, inPlay: { 0: ['wpn-ar'] } })
+    let s = play(s0, 0, 'act-shot', { target: 1 })
+    expect(s.pending.at(-1)).toMatchObject({ type: 'choice', kind: 'aim' })
+    s = apply(s, { type: 'CHOOSE', player: 0, option: s.players[0].hand[0] })
+    s = respond(s, 1, 'act-dodge')
+    expect(s.pending.at(-1)).toMatchObject({ type: 'attack', target: 1, remaining: 1 })
+    s = respond(s, 1, 'act-dodge')
+    expect(s.pending).toHaveLength(0)
+    expect(s.players[1].hp).toBe(s0.players[1].hp)
+  })
+
+  it('조준된 뱅!을 빗나감! 1장만으로는 막지 못한다', () => {
+    const s0 = scene(newGame(4, 1), { hands: { 0: ['act-shot', 'act-heal'], 1: ['act-dodge', 'act-heal'] }, inPlay: { 0: ['wpn-ar'] } })
+    let s = play(s0, 0, 'act-shot', { target: 1 })
+    s = apply(s, { type: 'CHOOSE', player: 0, option: s.players[0].hand[0] })
+    s = respond(s, 1, 'act-dodge')
+    if (s.pending.length) s = respond(s, 1, null)
+    expect(s.players[1].hp).toBe(s0.players[1].hp - 1)
+  })
+
+  it('마이 네세시티: 내 뱅! 카드가 빗나가면 손패로 되돌린다 (차례마다 1번)', () => {
+    const s0 = scene(newGame(4, 1), { hands: { 0: ['act-shot'], 1: ['act-dodge'] }, inPlay: { 0: ['wpn-sg'] } })
+    const shot = s0.players[0].hand[0]
+    let s = play(s0, 0, 'act-shot', { target: 1 })
+    s = respond(s, 1, 'act-dodge')
+    expect(s.players[0].hand).toContain(shot)
+    expect(s.discard).not.toContain(shot)
+    expect(s.turn.used.recover).toBe(true)
+  })
+
   it('낼 빗나감!가 없으면 바로 피해 (자동 처리)', () => {
     const s0 = scene(newGame(4, 1), { hands: { 0: ['act-shot'], 1: ['act-heal'] } })
     const s = play(s0, 0, 'act-shot', { target: 1 })
@@ -109,7 +236,7 @@ describe('뱅!과 빗나감!', () => {
 
   it('뱅!은 한 턴 1번, 트윈 드래곤(#볼캐닉)이 있으면 제한 없음', () => {
     let s = respond(play(base(), 0, 'act-shot', { target: 1 }), 1, null)
-    expectRule(() => play(s, 0, 'act-shot', { target: 1 }), '한 턴에 1장만')
+    expectRule(() => play(s, 0, 'act-shot', { target: 1 }), '차례마다 1장만')
     s = scene(newGame(4, 1), { hands: { 0: ['act-shot', 'act-shot'], 1: [] }, inPlay: { 0: ['wpn-smg'] } })
     s = play(play(s, 0, 'act-shot', { target: 1 }), 0, 'act-shot', { target: 1 })
     expect(s.turn.shotsUsed).toBe(2)
@@ -211,6 +338,33 @@ describe('회복', () => {
   })
 })
 
+describe('대상 고르기', () => {
+  it('나에게·모두에게 적용하는 카드는 대상 없이 한 가지로만 나온다', () => {
+    const s = scene(newGame(4, 1), { hands: { 0: ['act-heal', 'act-supply', 'act-break', 'act-volley', 'eq-shield', 'act-shot', 'eq-detention'] }, hp: { 0: 2 } })
+    const plays = engine.listActions(s).filter((a) => a.type === 'PLAY')
+    const of = (id) => plays.filter((a) => a.copyId === copyIn(s, 0, id))
+    for (const id of ['act-heal', 'act-supply', 'act-break', 'act-volley', 'eq-shield']) {
+      expect(of(id).length, id).toBe(1)
+      expect(of(id)[0].target, id).toBeUndefined()
+    }
+    expect(of('act-shot').every((a) => a.target != null)).toBe(true)
+    expect(of('eq-detention').every((a) => a.target != null)).toBe(true)
+    expectRule(() => play(s, 0, 'act-supply', { target: 1 }), '대상을 고르지 않는')
+  })
+
+  it('대상이 없는 EX에는 대상 후보가 없다', () => {
+    for (const c of ['wakamo', 'hifumi', 'nonomi', 'azusa']) {
+      const s = scene(newGame(4, 1), { chars: { 0: c } })
+      const exs = engine.listActions(s).filter((a) => a.type === 'EX')
+      expect(exs, c).toEqual([{ type: 'EX', player: 0 }])
+      expectRule(() => apply(s, { type: 'EX', player: 0, target: 1 }), '대상을 고르지 않습니다')
+    }
+    // 대상이 있는 EX는 대상마다
+    const k = scene(newGame(4, 1), { chars: { 0: 'mika' } })
+    expect(engine.listActions(k).filter((a) => a.type === 'EX').every((a) => a.target != null)).toBe(true)
+  })
+})
+
 describe('강탈!·캣 벌로우', () => {
   it('강탈!: 거리 1 이내만, 앞에 놓인 카드 가져오기', () => {
     const s0 = scene(newGame(5, 1), { hands: { 0: ['act-steal'] }, inPlay: { 1: ['wpn-hg'], 2: ['eq-bike'] } })
@@ -282,13 +436,13 @@ describe('감옥', () => {
 
   it('주사위 2개 모두 4·5·6이면 풀려나 정상 진행', () => {
     const s = jailed([4, 6])
-    expect(s.turn).toMatchObject({ player: 1, phase: 'draw' })
+    expect(s.turn).toMatchObject({ player: 1, phase: 'start' })
     expect(inPlayIds(s, 1)).toEqual([])
   })
 
   it('하나라도 1·2·3이면 턴을 건너뛴다', () => {
     const s = jailed([6, 3])
-    expect(s.turn).toMatchObject({ player: 2, phase: 'draw' })
+    expect(s.turn).toMatchObject({ player: 2, phase: 'start' })
     expect(inPlayIds(s, 1)).toEqual([])
   })
 
@@ -306,7 +460,6 @@ describe('다이너마이트', () => {
     // 한 바퀴 돌려 다시 0 의 턴으로
     for (let k = 0; k < 3; k++) {
       const i = s.turn.player
-      s = apply(s, { type: 'DRAW', player: i })
       s = scene(s, { hands: { [i]: [] }, turn: i, dice: k === 2 ? dice : undefined })
       s = apply(s, { type: 'END_TURN', player: i, discard: [] })
     }
@@ -324,6 +477,50 @@ describe('다이너마이트', () => {
     const s = armed([1, 3, 4])
     expect(inPlayIds(s, 0)).not.toContain('eq-bomb')
     expect(inPlayIds(s, 1)).toContain('eq-bomb')
+  })
+})
+
+describe('빔!', () => {
+  it('슈퍼노바 장착 아리스의 뱅!은 빔!: 빗나감!으로 막을 수 없고, 맞으면 손패 1장을 무작위로 버림', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'arisu' }, inPlay: { 0: ['bond-supernova'] }, hands: { 0: ['act-shot'], 1: ['act-dodge', 'act-dodge'] } })
+    const hp = s.players[1].hp
+    s = play(s, 0, 'act-shot', { target: 1 })
+    expect(s.pending.filter((x) => x.type === 'attack')).toHaveLength(0)
+    expect(s.players[1].hp).toBe(hp - 1)
+    expect(s.players[1].hand).toHaveLength(1)
+  })
+})
+
+describe('와카모', () => {
+  it('약탈의 시간: 이번 차례 카드 비용 −1, 손패가 없어지면 바로 1장', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'wakamo' }, hands: { 0: ['eq-scope', 'eq-bike'] }, ap: { 0: 3 } })
+    s = apply(s, { type: 'EX', player: 0 })
+    expect(s.players[0].ap).toBe(1)
+    s = play(s, 0, 'eq-scope')
+    expect(s.players[0].ap).toBe(1) // 1 → 0
+    s = play(s, 0, 'eq-bike')
+    expect(s.players[0].ap).toBe(1)
+    expect(s.players[0].hand).toHaveLength(1) // 손패가 비어 1장
+  })
+
+  it('약탈의 시간: 고른 손패를 버리고 그만큼 뽑은 뒤 뱅! 1장 더', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'wakamo' }, hands: { 0: ['eq-scope', 'eq-bike', 'eq-bomb'] }, ap: { 0: 3 } })
+    const [scope, bike, bomb] = s.players[0].hand
+    const discardBefore = s.discard.length
+    s = apply(s, { type: 'EX', player: 0, cards: [scope, bomb] })
+    expect(s.players[0].hand).toHaveLength(3)
+    expect(s.players[0].hand).toContain(bike)
+    expect(s.players[0].hand).not.toContain(scope)
+    expect(s.discard.length).toBe(discardBefore + 2)
+    expect(s.turn.used.wakamoRush).toBe(true)
+    expect(() => apply(scene(newGame(4, 1), { chars: { 0: 'wakamo' }, hands: { 0: ['eq-scope'] }, ap: { 0: 3 } }), { type: 'EX', player: 0, cards: [9999] })).toThrow()
+  })
+
+  it('칠수인의 탈옥: 감옥 판정에 주사위 1개를 더 굴리고 1개 빼고 판정', () => {
+    let s = scene(newGame(4, 1), { chars: { 1: 'wakamo' }, inPlay: { 1: ['eq-detention'] }, hands: { 0: [] }, dice: [1, 4, 5] })
+    s = apply(s, { type: 'END_TURN', player: 0, discard: [] })
+    expect(s.turn.player).toBe(1) // 1 을 빼면 4·5 → 탈출
+    expect(inPlayIds(s, 1)).not.toContain('eq-detention')
   })
 })
 
@@ -372,7 +569,7 @@ describe('탈락과 승리', () => {
     s = play(s, 1, 'act-duel', { target: 2 })
     s = respond(s, 2, 'act-shot')
     expect(s.players[1].alive).toBe(false)
-    expect(s.turn).toMatchObject({ player: 2, phase: 'draw' })
+    expect(s.turn).toMatchObject({ player: 2, phase: 'start' })
   })
 })
 
@@ -408,8 +605,12 @@ describe('무작위 대량 시뮬레이션', () => {
 
       const cards = allCards(s)
       if (cards.length !== 80 || new Set(cards).size !== 80) throw new Error(`카드 수 이상: ${cards.length} (step ${step})`)
+      const pile = allPileCards(s)
+      if (pile.length !== deck.bonds.length || new Set(pile).size !== pile.length) throw new Error(`결속 카드 수 이상: ${pile.length} (step ${step})`)
       for (const p of s.players) {
-        if (p.alive && (p.hp < 1 || p.hp > p.maxHp)) throw new Error(`생명력 이상: P${p.index} ${p.hp} (step ${step})`)
+        const cap = engine.exInfo(s, p.index)?.block.name === '관통하는 우아함' ? 99 : p.maxHp
+        if (p.alive && (p.hp < 1 || p.hp > cap)) throw new Error(`생명력 이상: P${p.index} ${p.hp} (step ${step})`)
+        if (p.ap < 0) throw new Error(`AP 이상: P${p.index} ${p.ap} (step ${step})`)
       }
     }
     return s

@@ -1,7 +1,7 @@
 /**
  * 플레이어별로 보이는 정보만 남긴 상태. 멀티플레이에서 서버가 각 클라이언트에 보낼 형태.
  * - 다른 사람 손패: 장수(handCount)만
- * - 역할: 회장·탈락자·본인만 공개
+ * - 역할: 보안관·전투 불능·본인만 공개
  * - 덱: 장수(deckCount)만, 난수 상태 제거
  * viewer 가 null 이면 모든 정보를 보여준다 (테스트·관전용).
  */
@@ -13,6 +13,12 @@ export function viewFor(state, viewer = null) {
   if (viewer == null) return v
 
   delete v.deck
+  for (const item of v.pending) {
+    if (item.type === 'choice' && item.kind === 'yuuka_draw' && item.player !== viewer) {
+      item.revealed = item.revealed.map(() => null)
+      item.options = item.options.map((o) => ({ ...o, label: '?', copyId: null }))
+    }
+  }
   for (const p of v.players) {
     if (p.index === viewer) continue
     p.hand = null
@@ -32,5 +38,6 @@ export function actorOf(state) {
   if (top.type === 'attack') return top.target
   if (top.type === 'duel') return top.current
   if (top.type === 'store') return top.order[0]
+  if (top.type === 'choice') return top.player
   return null
 }

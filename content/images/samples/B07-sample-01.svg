@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#5b21b6"/>
+      <stop offset="1" stop-color="#0f0820"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="97" cy="537" r="210" fill="#c4b5fd" fill-opacity="0.15"/>
+  <circle cx="92" cy="276" r="208" fill="#c4b5fd" fill-opacity="0.19"/>
+  <circle cx="284" cy="653" r="218" fill="#c4b5fd" fill-opacity="0.12"/>
+  <circle cx="432" cy="585" r="113" fill="#c4b5fd" fill-opacity="0.13"/>
+  <circle cx="318" cy="578" r="267" fill="#c4b5fd" fill-opacity="0.21"/>
+  <circle cx="12" cy="37" r="296" fill="#c4b5fd" fill-opacity="0.08"/>
+  <circle cx="390" cy="86" r="206" fill="#c4b5fd" fill-opacity="0.08"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="68" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">bond-peroro</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE B07-sample-01</text>
+</svg>

@@ -22,3 +22,8 @@
   inset: 0;
   background: repeating-linear-gradient(45deg, #1e2a4a 0 8px, #182039 8px 16px);
 }
+
+/* 스킬 카드: 폭은 그대로, 높이는 글 길이만큼 (캐릭터마다 글 양이 달라 빈 여백이 생기지 않게) */
+.game-card.is-fluid { aspect-ratio: auto; }
+.game-card.is-fluid .skill-face,
+.game-card.is-fluid .sk-wrap { position: relative; inset: auto; }

@@ -22,6 +22,9 @@ const THEME = {
   equipment: { bg: '#1e40af', bg2: '#060b1c', accent: '#93c5fd' },
   character: { bg: '#0f766e', bg2: '#04161a', accent: '#5eead4' },
   role: { bg: '#6b21a8', bg2: '#12061c', accent: '#d8b4fe' },
+  skill: { bg: '#334155', bg2: '#0b1020', accent: '#7dd3fc' },
+  bond: { bg: '#5b21b6', bg2: '#0f0820', accent: '#c4b5fd' },
+  status: { bg: '#7f1d1d', bg2: '#1a0606', accent: '#fca5a5' },
 }
 
 const BACKS = {

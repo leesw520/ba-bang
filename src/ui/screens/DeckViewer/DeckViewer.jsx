@@ -13,7 +13,11 @@ const TABS = [
   { key: 'equipment', label: '장비', group: 'deck' },
   { key: 'character', label: '캐릭터', group: 'extra' },
   { key: 'role', label: '역할', group: 'extra' },
+  { key: 'skill', label: '스킬', group: 'extra' },
+  { key: 'bond', label: '결속', group: 'extra' },
+  { key: 'status', label: '상태', group: 'extra' },
 ]
+const EXTRA_TABS = ['skill', 'bond', 'status']
 
 /** 개별 카드 = 덱 카드(사본) 1장당 1칸 (뱅! 25장이면 25칸), 카드군 = 같은 효과의 카드 종류 1개당 1칸 */
 const VIEWS = [
@@ -28,10 +32,10 @@ export default function DeckViewer({ deck, onAssignSerial }) {
   const [tag, setTag] = useState(null) // 태그 필터 (null = 전체)
   const [openIndex, setOpenIndex] = useState(null)
 
-  const { play, characters, roles } = useMemo(() => expandDeck(deck), [deck])
+  const { play, characters, roles, extras } = useMemo(() => expandDeck(deck), [deck])
 
-  const sectionOf = (key) => (key === 'character' ? characters : key === 'role' ? roles : play)
-  const filterType = (key) => (key === 'action' || key === 'equipment' ? (g) => g.card.type === key : () => true)
+  const sectionOf = (key) => (key === 'character' ? characters : key === 'role' ? roles : EXTRA_TABS.includes(key) ? extras : play)
+  const filterType = (key) => (key === 'action' || key === 'equipment' || EXTRA_TABS.includes(key) ? (g) => g.card.type === key : () => true)
 
   const hasTag = (s) => !tag || s.allTags.includes(tag)
 
@@ -59,7 +63,7 @@ export default function DeckViewer({ deck, onAssignSerial }) {
    * - 카드군: 카드 종류 1개당 1칸 (copyIndex = null)
    * serials 는 같은 카드의 전체 일러스트 목록.
    */
-  const entries = useMemo(() => entriesFor(tab), [tab, view, tag, play, characters, roles]) // eslint-disable-line react-hooks/exhaustive-deps
+  const entries = useMemo(() => entriesFor(tab), [tab, view, tag, play, characters, roles, extras]) // eslint-disable-line react-hooks/exhaustive-deps
   const tabCount = (key) => entriesFor(key).length
 
   /** 지금 탭에서 고를 수 있는 태그: 묶음 태그(앞, 숫자 = 그 태그 일러스트를 쓰는 덱 카드 수) + 카드군 이름(뒤) */
@@ -74,7 +78,7 @@ export default function DeckViewer({ deck, onAssignSerial }) {
       })
     }
     return { custom: [...custom.entries()], base: [...new Set(base)].filter((b) => !custom.has(b)) }
-  }, [tab, play, characters, roles]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tab, play, characters, roles, extras]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const totals = useMemo(() => {
     const t = { action: 0, equipment: 0 }
@@ -184,6 +188,13 @@ export default function DeckViewer({ deck, onAssignSerial }) {
       </div>
 
       {tab === 'character' && <p className="deck-note">캐릭터 카드는 뽑을 더미에 넣지 않고, 게임 시작 시 플레이어마다 1장씩 배정합니다.</p>}
+      {tab === 'skill' && (
+        <p className="deck-note">스킬 카드는 캐릭터마다 1장. 고유 능력과 EX 스킬이 적혀 있고, EX를 쓰면 이 카드를 꺾어 소진합니다 (게임은 소진 상태로 시작하고, 내 차례가 끝날 때 준비 상태로).</p>
+      )}
+      {tab === 'bond' && (
+        <p className="deck-note">결속 카드는 캐릭터 전용 카드입니다. 소유권을 다른 플레이어에게 넘길 수 없고(강탈 등), 플레이 영역을 벗어나면 그 캐릭터의 결속 더미로 돌아갑니다.</p>
+      )}
+      {tab === 'status' && <p className="deck-note">상태 카드는 공용 상태 카드 더미에 두고, 효과로 플레이어 앞에 놓습니다. 색·태그는 나중에 정합니다.</p>}
       {tab === 'role' && (
         <p className="deck-note">
           역할 카드는 덱에 넣지 않고, 게임 시작 시 인원 수에 맞게 나눠 줍니다.

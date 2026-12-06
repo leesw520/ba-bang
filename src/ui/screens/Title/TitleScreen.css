@@ -1,0 +1,229 @@
+.title-screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #0b1020;
+  cursor: pointer;
+  user-select: none;
+}
+.title-screen.is-revealed {
+  cursor: default;
+}
+
+/* 일러스트: 천천히 겹쳐 바뀌며 아주 조금씩 다가온다 */
+.ts-slide {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transform: scale(1.08);
+  transition:
+    opacity 2.4s ease-in-out,
+    transform 9.4s linear;
+  will-change: opacity, transform;
+}
+.ts-slide.is-on {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ts-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgba(6, 14, 32, 0.55), transparent 28%),
+    radial-gradient(ellipse at center, transparent 55%, rgba(6, 14, 32, 0.25));
+  transition: background 1.2s ease;
+}
+.is-revealed .ts-shade {
+  background:
+    linear-gradient(to top, rgba(6, 14, 32, 0.7), transparent 40%),
+    radial-gradient(ellipse at 50% 45%, rgba(8, 20, 44, 0.55), rgba(8, 20, 44, 0.2) 70%);
+}
+
+.ts-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 5vh, 3rem);
+  pointer-events: none;
+}
+.ts-logo {
+  position: relative;
+  width: min(640px, 78vw);
+  margin: 0;
+  line-height: 0;
+  animation: ts-logo-in 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.ts-logo img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 18px rgba(0, 30, 80, 0.45));
+}
+.ts-bang {
+  position: absolute;
+  right: -6%;
+  bottom: -26%;
+  width: 54%;
+  height: auto;
+  transform: rotate(-7deg);
+  animation: ts-bang-in 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.55s both;
+}
+.ts-start {
+  pointer-events: auto;
+  margin-top: clamp(2rem, 7vh, 4.5rem);
+  padding: 0.85rem 3.2rem;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4cc9ff, #1f8fe0);
+  color: #fff;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow:
+    0 6px 24px rgba(20, 120, 220, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  animation: ts-fade-up 0.6s ease 1s both;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.ts-start:hover,
+.ts-start:focus-visible {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow:
+    0 10px 30px rgba(20, 140, 240, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  outline: none;
+}
+
+.ts-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.7rem 1rem;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.ts-credits-btn {
+  background: rgba(10, 20, 40, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font: inherit;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ts-credits-btn:hover {
+  background: rgba(10, 20, 40, 0.6);
+}
+
+.ts-credits-back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 10, 24, 0.55);
+  backdrop-filter: blur(3px);
+  cursor: default;
+  animation: ts-fade 0.2s ease both;
+}
+.ts-credits {
+  width: min(520px, 92vw);
+  padding: 1.5rem 1.6rem;
+  border-radius: 14px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.ts-credits h2 {
+  font-size: 1.1rem;
+}
+.ts-credits dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1rem;
+}
+.ts-credits dt {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.ts-credits-note {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.ts-credits button {
+  align-self: flex-end;
+  padding: 0.4rem 1.2rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+@keyframes ts-logo-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes ts-bang-in {
+  from {
+    opacity: 0;
+    transform: rotate(-20deg) scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-7deg) scale(1);
+  }
+}
+@keyframes ts-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ts-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-slide {
+    transition: opacity 1.2s ease;
+    transform: none;
+  }
+  .ts-logo,
+  .ts-bang,
+  .ts-start {
+    animation-duration: 0.01s;
+  }
+}

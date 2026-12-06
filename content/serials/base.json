@@ -72,5 +72,9 @@
   { "group": "P19-shiroko", "tags": ["시로코"], "credits": { "P19-shiroko-01": "블루 아카이브 위키 고유 무기 아이콘 (bluearchive.wiki) (© NEXON Korea / NEXON Games)" } },
   { "group": "P20-hifumi", "tags": ["히후미"], "credits": { "P20-hifumi-01": "블루 아카이브 위키 고유 무기 아이콘 (bluearchive.wiki) (© NEXON Korea / NEXON Games)" } },
   { "group": "P21-aru", "tags": ["아루"], "credits": { "P21-aru-01": "블루 아카이브 위키 고유 무기 아이콘 (bluearchive.wiki) (© NEXON Korea / NEXON Games)" } },
-  { "group": "P22-karin", "tags": ["카린"], "credits": { "P22-karin-01": "블루 아카이브 위키 고유 무기 아이콘 (bluearchive.wiki) (© NEXON Korea / NEXON Games)" } }
+  { "group": "P22-karin", "tags": ["카린"], "credits": { "P22-karin-01": "블루 아카이브 위키 고유 무기 아이콘 (bluearchive.wiki) (© NEXON Korea / NEXON Games)" } },
+  { "group": "B07-peroro", "tags": ["페로로", "히후미"], "credits": { "B07-peroro-02": "なすねぎ (서명 판독, 확인 필요)" } },
+  { "group": "B01-shiroko", "tags": ["시로코"], "credits": { "B01-shiroko-01": "블루 아카이브 위키 게임 아이콘으로 만든 그림 (© NEXON Korea / NEXON Games)" } },
+  { "group": "B04-hina", "tags": ["히나"], "credits": { "B04-hina-01": "블루 아카이브 위키 게임 아이콘으로 만든 그림 (© NEXON Korea / NEXON Games)" } },
+  { "group": "B05-arisu", "tags": ["아리스"], "credits": { "B05-arisu-01": "블루 아카이브 위키 게임 아이콘으로 만든 그림 (© NEXON Korea / NEXON Games)" } }
 ]

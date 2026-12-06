@@ -6,6 +6,33 @@ export const TYPE_LABEL = {
   role: '역할',
   action: '행동',
   equipment: '장비',
+  skill: '스킬',
+  bond: '결속',
+  status: '상태',
+}
+
+/** 결속 카드 색 */
+/**
+ * 카드 태그: 카드 색(뱅의 갈색·파란색·녹색) 대신 카드에 글자로 적는 쓰는 법.
+ * 행동 = 쓰고 버림, 장착 = 앞에 놓고 유지, 일시적 = 앞에 놓았다가 버리며 사용, 상태 = 효과로 놓이는 상태 카드
+ */
+export function cardTagOf(card) {
+  if (card.type === 'action') return '행동'
+  if (card.type === 'equipment') return '장착'
+  if (card.type === 'bond') return card.use === 'temporary' ? '일시적' : '장착'
+  if (card.type === 'status') return '상태'
+  return null
+}
+/** EX 분류 */
+export const EX_KIND_LABEL = { attack: '공격', status: '상태', defense: '방어', utility: '운영' }
+
+/** 효과 적용 단계 이름 (설계 시안의 단계 코드) */
+export const PHASE_LABEL = {
+  T1: '차례 시작', T2: '시작 판정', T3: '카드 뽑기', T4: '카드 사용', T5: '손패 정리', T6: '차례 종료',
+  U0: '빈 타이밍', U1: '발동 선언', U2: '사용', U3: '대응', U4: '효과 처리', U5: '사용 종료',
+  B1: '대상이 됨', B2: '회피', B3: '명중', B4: '공격 끝',
+  D1: '피해량 결정', D2: '피해 직전', D3: '생명력 잃음', D4: '회복 타이밍', D5: '전투 불능 판정',
+  J: '판정', H: '회복',
 }
 
 export const ROLE_LABEL = {
@@ -15,11 +42,7 @@ export const ROLE_LABEL = {
   renegade: '단독',
 }
 
-export const SUIT_SYMBOL = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' }
-export const isRedSuit = (suit) => suit === 'hearts' || suit === 'diamonds'
 
-/** "Q♥" 형태. 무늬가 없는 카드(캐릭터·역할)는 빈 문자열 */
-export const suitRankOf = (print) => (print?.suit ? `${print.rank}${SUIT_SYMBOL[print.suit]}` : '')
 
 export const IMAGE_SOURCE_LABEL = {
   image: '실제 이미지',
@@ -88,11 +111,16 @@ export function describeCheck(c) {
 /** 카드 종류별 핵심 수치 [라벨, 값] 목록 */
 export function statsOf(card) {
   const s = []
+  const tag = cardTagOf(card)
+  if (tag) s.push(['태그', tag])
   if (card.type === 'character') {
     s.push(['생명력', card.hp])
     if (card.school) s.push(['학교', card.school])
   }
   if (card.type === 'role') s.push(['구분', ROLE_LABEL[card.roleKind] ?? card.roleKind])
+  if (card.type === 'bond') {
+    if (card.equip?.range != null) s.push(['사거리', card.equip.range])
+  }
   if (card.type === 'equipment') {
     const eq = card.equip ?? {}
     s.push(['슬롯', SLOT_LABEL[eq.slot] ?? eq.slot])

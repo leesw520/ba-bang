@@ -1,0 +1,26 @@
+.tooltip-layer {
+  position: fixed;
+  z-index: 10000;
+  max-width: 320px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: #0f172a;
+  border: 1px solid #38bdf8;
+  color: #e2e8f0;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  pointer-events: none;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -100%);
+  word-break: keep-all;
+}
+.tooltip-layer.below { transform: translate(-50%, 0); }
+.tooltip-layer b { display: block; color: #7dd3fc; margin-bottom: 2px; }
+/* 툴팁을 쓸 수 있는 곳(.tips-on)에서만 키워드에 밑줄 */
+.tips-on .ce-kw[data-tip] { cursor: help; text-decoration: underline dotted rgba(125, 211, 252, 0.8); text-underline-offset: 2px; }
+.tips-on .skill-face,
+.tips-on .card-face-overlay { pointer-events: auto; }
+/* 카드 이름에 마우스를 올리면 그 카드를 보여 준다 */
+.tooltip-layer.tooltip-card { --card-w: 190px; padding: 0; border: none; background: none; box-shadow: none; max-width: none; }
+.tips-on .ce-card-link { cursor: help; text-decoration: underline solid rgba(251, 191, 36, 0.85); text-underline-offset: 2px; }

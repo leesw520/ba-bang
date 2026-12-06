@@ -183,8 +183,20 @@ CARD_ICONS = {
     'cloud': 'skill/COMMON_SKILLICON_CLOUD',                   # 공격이 확률적으로 빗나감 (스킬용)
     'dice': 'tbg/TBG_Item_DiceResultConfirm',                  # 주사위 판정
     'one': 'derived/SUMMON_single_centered',                   # 단일 대상
-    'others': 'derived/SUMMON_single_x3_centered',             # 자신을 제외한 모든 플레이어
-    'everyone': 'derived/SUMMON_everyone_dashed',              # 자신을 포함한 모든 플레이어 (후보)
+    'others': 'derived/SUMMON_everyone_dashed',                # 자신을 제외한 모든 플레이어 (가운데 점선 = 빠지는 자신)
+    'everyone': 'derived/SUMMON_single_x3_centered',           # 자신을 포함한 모든 플레이어 (가운데 = 자신도 포함)
+    'beam': 'skill/COMMON_SKILLICON_EN0004_SCENARIOEXSKILL01',  # 빔! 공격 (슈퍼노바)
+    'fear': 'skill/COMMON_SKILLICON_FEAR',                     # 공포
+    'shield': 'skill/COMMON_SKILLICON_SHIELD',                 # 보호막
+    'reload': 'skill/COMMON_SKILLICON_RELOAD',                 # 재장전 (카드를 버리고 뽑기)
+    'stunned': 'skill/COMMON_SKILLICON_STUNNED',               # 혼란
+    'summon': 'skill/COMMON_SKILLICON_SUMMON',                 # 소환 (드론·페로로 인형)
+    'immortal': 'skill/COMMON_SKILLICON_IMMORTAL',             # 무적 (미카)
+    'dispel': 'skill/COMMON_SKILLICON_DISPEL',                 # 정화 — 상태 카드 없애기 (나츠)
+    'fury': 'skill/COMMON_SKILLICON_FURY',                     # 분노 (네루)
+    'luck': 'stat/Icon_Unique_gear',                           # 행운 — 네잎클로버 (아스나)
+    'taunt': 'tbg/TBG_Item_Defence',                           # 도발 — 페로로 (페로로 인형)
+    'mark': 'skill/COMMON_SKILLICON_MARK',                     # 표식 (결속 카드 표식)
 }
 
 

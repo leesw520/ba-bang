@@ -152,3 +152,16 @@ main {
   padding: 0;
   position: relative;
 }
+
+.app-title-btn {
+  background: none;
+  border: none;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.custom-deck-name {
+  align-self: center;
+  margin-right: 0.6rem;
+  font-weight: 700;
+}

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#334155"/>
+      <stop offset="1" stop-color="#0b1020"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="344" cy="260" r="203" fill="#7dd3fc" fill-opacity="0.14"/>
+  <circle cx="78" cy="366" r="115" fill="#7dd3fc" fill-opacity="0.15"/>
+  <circle cx="334" cy="228" r="274" fill="#7dd3fc" fill-opacity="0.17"/>
+  <circle cx="557" cy="211" r="99" fill="#7dd3fc" fill-opacity="0.16"/>
+  <circle cx="131" cy="420" r="255" fill="#7dd3fc" fill-opacity="0.17"/>
+  <circle cx="42" cy="537" r="277" fill="#7dd3fc" fill-opacity="0.15"/>
+  <circle cx="468" cy="300" r="144" fill="#7dd3fc" fill-opacity="0.09"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="68" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">skill-aru</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE S05-sample-01</text>
+</svg>

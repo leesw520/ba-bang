@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import GameCard from '../../components/GameCard/GameCard.jsx'
 import { fanLayout } from './fanLayout.js'
+import { uiScale } from './uiScale.js'
 
 /** 화면 폭에 맞춘 손패 카드 폭(px) */
 export const cardWidthFor = (w) => Math.round(Math.min(132, Math.max(84, w / 11)))
@@ -20,8 +21,9 @@ const RELEASE_MARGIN = 90
  *   stateOf : copyId → 'playable' | 'selected' | 'disabled' | 'idle'
  *   pinned  : true 면 항상 펼친 상태 (버릴 카드 고르기 등)
  *   lowerSignal : 값이 바뀔 때마다 손패를 내림 (예: 카드를 쓰고 대상을 고르기 시작할 때)
+ *   openSignal  : 값이 바뀌어 참이 되면 손패를 펼침 (예: 공격받아 응답할 카드를 골라야 할 때)
  */
-export default function Hand({ cards, stateOf, onCardClick, pinned = false, lowerSignal }) {
+export default function Hand({ cards, stateOf, onCardClick, pinned = false, lowerSignal, openSignal }) {
   const ref = useRef(null)
   const fanRef = useRef(null)
   const [width, setWidth] = useState(() => window.innerWidth)
@@ -41,6 +43,10 @@ export default function Hand({ cards, stateOf, onCardClick, pinned = false, lowe
     setOpen(false)
     setHovered(null)
   }, [lowerSignal])
+
+  useEffect(() => {
+    if (openSignal) setOpen(true)
+  }, [openSignal])
 
   const active = open || pinned
 
@@ -69,7 +75,7 @@ export default function Hand({ cards, stateOf, onCardClick, pinned = false, lowe
     return () => window.removeEventListener('pointerdown', onDown, true)
   }, [open, pinned])
 
-  const cardW = cardWidthFor(window.innerWidth)
+  const cardW = cardWidthFor(window.innerWidth / uiScale())
   const cardH = Math.round((cardW * 880) / 630)
   const layout = fanLayout(cards.length, {
     cardWidth: cardW,

@@ -53,9 +53,25 @@ function detach(s, copyId) {
  *   turn:    플레이어 번호 (사용 단계로 시작)
  *   roles:   { 0: 'leader', ... }
  *   dice:    [5, 6, …]                     다음 판정 주사위 눈 (난수 상태를 맞춰 둠)
+ *   chars:   { 0: 'hina' }                  캐릭터 (지정하지 않으면 기본 시험용 캐릭터 — 아래 NEUTRAL)
+ *   ap:      { 0: 1 }                       남은 AP (기본 6)
  */
-export function scene(state, { hands = {}, inPlay = {}, top = [], hp = {}, turn = 0, roles = {}, alive = {}, dice } = {}) {
+/** 시험용 기본 캐릭터: 일반 규칙 시험에 끼어들지 않는 능력 위주 */
+const NEUTRAL = ['shiroko', 'azusa', 'kazusa', 'hifumi', 'nonomi', 'haruna', 'yuuka']
+const charCopy = (short) => copies.find((p) => p.card === `char-${short}`).copyId
+
+export function scene(state, { hands = {}, inPlay = {}, top = [], hp = {}, turn = 0, roles = {}, alive = {}, dice, chars = {}, ap = {} } = {}) {
   const s = structuredClone(state)
+  if (!state.scened) {
+    s.players.forEach((p, k) => {
+      p.character = charCopy(NEUTRAL[k])
+      p.ap = 6
+      p.exReady = true
+    })
+    s.scened = true
+  }
+  for (const [i, c] of Object.entries(chars)) s.players[i].character = charCopy(c)
+  for (const [i, v] of Object.entries(ap)) s.players[i].ap = v
   const used = new Set()
   const take = (cardId) => {
     const copyId = copiesOf(cardId).find((sr) => !used.has(sr))
@@ -88,7 +104,7 @@ export function scene(state, { hands = {}, inPlay = {}, top = [], hp = {}, turn 
   for (const [i, a] of Object.entries(alive)) s.players[i].alive = a
   if (dice) s.rng = rngFor(dice)
   s.pending = []
-  s.turn = { player: turn, phase: 'play', shotsUsed: 0, number: 1 }
+  s.turn = { player: turn, phase: 'play', shotsUsed: 0, number: s.turn?.number ?? 1, drawn: true, healed: false, mustEnd: false, caps: {}, used: {} }
   return s
 }
 
@@ -96,12 +112,19 @@ export const handIds = (s, i) => s.players[i].hand.map((sr) => cardsById.get(cop
 export const inPlayIds = (s, i) => s.players[i].inPlay.map((sr) => cardsById.get(copiesById.get(sr).card).id)
 export const copyIn = (s, i, cardId) => s.players[i].hand.find((sr) => copiesById.get(sr).card === cardId)
 
-/** 덱·버림·손패·앞·매점에 있는 모든 카드 */
+const isPlayCard = (copyId) => !['bond', 'status'].includes(cardsById.get(copiesById.get(copyId).card).type)
+
+/** 덱·버림·손패·앞·매점에 있는 모든 플레이 카드 (결속·상태 카드 제외) */
 export function allCards(s) {
   return [
     ...(s.deck ?? []),
     ...s.discard,
     ...s.players.flatMap((p) => [...p.hand, ...p.inPlay]),
     ...s.pending.flatMap((x) => x.revealed ?? []),
-  ]
+  ].filter(isPlayCard)
+}
+
+/** 결속 더미 + 앞에 놓인 결속·상태 카드 */
+export function allPileCards(s) {
+  return [...s.bondPile, ...s.players.flatMap((p) => p.inPlay)].filter((c) => !isPlayCard(c))
 }

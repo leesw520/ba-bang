@@ -1,0 +1,18 @@
+[
+  { "id": "status-confusion", "code": "T01", "type": "status", "name": "혼란",
+    "icons": [["stunned"]],
+    "text": "**혼란**",
+    "note": "다음 자기 차례가 끝나면 버린다",
+    "details": [
+      "호시노의 EX 스킬 \"전술 진압\"으로 놓는다. 보안관에게도 놓을 수 있다.",
+      "실패한 공격에 낸 카드와 AP는 돌려받지 않는다.",
+      "공격을 선언할 때 굴린다."
+    ] },
+  { "id": "status-fear", "code": "T02", "type": "status", "name": "공포",
+    "icons": [["fear"]],
+    "text": "**공포**",
+    "note": "다음 자기 차례가 끝나면 버린다",
+    "details": [
+      "카요코의 EX 스킬 \"패닉 샷\"이 명중하면 놓는다."
+    ] }
+]

@@ -10,7 +10,7 @@ const inline = (v) => j(v).replace(/,/g, ', ').replace(/:/g, ': ').replace(/^\{/
 
 function entryLine(e) {
   const parts = [`"card": ${j(e.card)}`]
-  if (e.copies) parts.push(`"copies": [${e.copies.map((c) => `{ "suit": ${j(c.suit)}, "rank": ${j(c.rank)} }`).join(', ')}]`)
+
   if (e.count != null) parts.push(`"count": ${e.count}`)
   if (e.serials?.length) parts.push(`"serials": [${e.serials.map(j).join(', ')}]`)
   if (e.note) parts.push(`"note": ${j(e.note)}`)
