@@ -1810,3 +1810,143 @@
   font-size: 0.8rem;
   color: #cbd5e1;
 }
+
+/* ── 게임 메뉴 ── */
+.game-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 260px;
+}
+.game-menu button {
+  padding: 0.6rem 1rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.game-menu button:hover {
+  border-color: var(--accent);
+}
+.game-menu button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #04121f;
+}
+.game-menu button.danger {
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #fecaca;
+}
+.menu-warn {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+}
+
+/* ── 버림 더미 보기 ── */
+.discard-view {
+  width: min(calc(90vw / var(--zoom, 1)), 1000px);
+}
+.discard-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+.discard-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 9px;
+  background: var(--surface);
+}
+.discard-tabs button {
+  padding: 0.3rem 0.9rem;
+  border-radius: 7px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.discard-tabs button.active {
+  background: var(--accent);
+  color: #04121f;
+}
+.discard-note {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.discard-empty {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 2rem 0;
+}
+.discard-scroll {
+  max-height: calc(66vh / var(--zoom, 1));
+  overflow: auto;
+  padding-right: 0.3rem;
+}
+.discard-group + .discard-group {
+  margin-top: 1rem;
+}
+.discard-group h3 {
+  font-size: 0.95rem;
+  margin: 0 0 0.5rem;
+}
+.discard-group h3 small {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.discard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 0.6rem;
+  --card-w: 96px;
+}
+.discard-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.discard-item:hover {
+  border-color: #fbbf24;
+}
+.discard-item.is-top {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.discard-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+  text-align: center;
+}
+.discard-caption b {
+  color: #fbbf24;
+}
+.discard-caption small {
+  color: var(--text-muted);
+}
+.discard-num {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.discard-item.is-top .discard-num {
+  color: var(--accent);
+  font-weight: 700;
+}

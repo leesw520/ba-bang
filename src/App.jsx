@@ -10,6 +10,7 @@ import CharacterPick from './ui/screens/GameSetup/CharacterPick.jsx'
 import GameTable from './ui/screens/GameTable/GameTable.jsx'
 import TooltipLayer from './ui/components/Tooltip/TooltipLayer.jsx'
 import TitleScreen from './ui/screens/Title/TitleScreen.jsx'
+import { useBgm } from './ui/useBgm.js'
 
 const SAVE_LABEL = {
   saving: '저장 중…',
@@ -26,36 +27,62 @@ export default function App() {
   const [dice, setDice] = useState(null) // 주사위 시험: { value, key }
   const [diceFace, setDiceFace] = useState('random') // 시험용: 나올 눈 고정 (random = 무작위)
   const [diceCount, setDiceCount] = useState(1) // 시험용: 주사위 개수
-  const [screen, setScreen] = useState('title') // 'title' 간판 | 'game' 설정·게임 | 'custom' 덱 커스텀(덱 뷰어)
+  const [screen, setScreen] = useState('title') // 'title' 간판 | 'game' 설정·게임 | 'viewer' 덱 뷰어 (게임 중에도 오갈 수 있음)
   const game = useGame()
   const rollTest = () => {
     const face = () => (diceFace === 'random' ? secureRollDie() : Number(diceFace))
     setDice({ values: Array.from({ length: diceCount }, face), key: Date.now() })
   }
 
-  if (screen === 'title') return <TitleScreen onStart={() => setScreen('game')} />
-  const inGame = screen === 'game' && (game.state || game.draft)
+  // 대기 화면 배경음: 간판부터 게임 설정·캐릭터 고르기까지. 게임이 시작되면 멈춘다
+  const bgm = useBgm(!game.state)
+  const bgmToggle = bgm.available && (
+    <button type="button" className="bgm-toggle" onClick={bgm.toggleMute} title={bgm.muted ? '배경음 켜기' : '배경음 끄기'} aria-label={bgm.muted ? '배경음 켜기' : '배경음 끄기'}>
+      {bgm.muted ? '🔇' : '🔊'}
+    </button>
+  )
+
+  if (screen === 'title')
+    return (
+      <>
+        <TitleScreen onStart={() => setScreen('game')} />
+        {bgmToggle}
+      </>
+    )
+  // 진행 중인 게임(캐릭터 고르기 포함)이 있으면 탭을 오가도 유지된다. 간판으로 가는 건 게임 메뉴에서만
+  const playing = !!(game.state || game.draft)
 
   return (
     <div className={`app ${screen === 'game' ? 'in-game' : ''}`}>
       <TooltipLayer />
       <header className="app-bar">
-        {inGame ? (
+        {playing ? (
           <span className="app-title">BA Bang</span>
         ) : (
           <button type="button" className="app-title app-title-btn" onClick={() => setScreen('title')}>
             BA Bang
           </button>
         )}
-        {screen === 'custom' && (
-          <nav className="screen-tabs">
-            <span className="custom-deck-name">{deck?.name} 커스텀</span>
-            <button type="button" className="active" onClick={() => setScreen('game')}>
-              게임 설정으로
+        <nav className="screen-tabs" role="tablist">
+          {[
+            ['game', playing ? '게임 (진행 중)' : '게임'],
+            ['viewer', '덱 뷰어'],
+          ].map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={screen === key} className={screen === key ? 'active' : ''} onClick={() => setScreen(key)}>
+              {label}
             </button>
-          </nav>
+          ))}
+        </nav>
+        {screen === 'viewer' && decks.length > 1 && (
+          <select value={deck?.id} onChange={(e) => onPrefs({ deckId: e.target.value })} aria-label="덱 선택">
+            {decks.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
         )}
-        {screen === 'custom' && <span className="dice-test">
+        {screen === 'viewer' && <span className="dice-test">
           <select value={diceCount} onChange={(e) => setDiceCount(Number(e.target.value))} aria-label="주사위 개수">
             {[1, 2, 3].map((n) => (
               <option key={n} value={n}>
@@ -75,12 +102,13 @@ export default function App() {
             🎲 주사위
           </button>
         </span>}
+        {!game.state && bgmToggle}
         {status !== 'idle' && (
           <span className={`save-status save-${status}`}>{status === 'error' ? `저장 실패: ${error}` : SAVE_LABEL[status]}</span>
         )}
       </header>
 
-      {screen === 'custom' && (validation.errors.length > 0 || validation.warnings.length > 0) && (
+      {screen === 'viewer' && (validation.errors.length > 0 || validation.warnings.length > 0) && (
         <details className={`content-issues ${validation.errors.length ? 'has-errors' : ''}`} open={validation.errors.length > 0}>
           <summary>
             카드 데이터 점검: 오류 {validation.errors.length}건 · 경고 {validation.warnings.length}건
@@ -107,11 +135,17 @@ export default function App() {
       <main>
         {screen === 'game' ? (
           game.state ? (
-            <GameTable g={game} />
+            <GameTable
+              g={game}
+              onExit={() => {
+                game.quit()
+                setScreen('title')
+              }}
+            />
           ) : game.draft ? (
             <CharacterPick draft={game.draft} onPick={game.pickCharacter} onBack={game.quit} error={game.error} />
           ) : (
-            <GameSetup decks={decks} prefs={prefs} onPrefs={onPrefs} onStart={game.start} onCustom={() => setScreen('custom')} error={game.error} />
+            <GameSetup decks={decks} prefs={prefs} onPrefs={onPrefs} onStart={game.start} onCustom={() => setScreen('viewer')} error={game.error} />
           )
         ) : deck ? (
           <DeckViewer

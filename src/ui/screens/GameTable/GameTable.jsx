@@ -7,6 +7,7 @@ import { useUiScale } from './uiScale.js'
 import Seat, { ExFireFilter } from './Seat.jsx'
 import TargetArrow from '../../components/TargetArrow/TargetArrow.jsx'
 import DiceRoll from '../../components/Dice/DiceRoll.jsx'
+import DiscardView from './DiscardView.jsx'
 import { CharacterSheet, PlayArea, PlayStrip, PlayerSummary, StatusBoard } from './PlayerViews.jsx'
 import { SPEEDS, useDirector } from './useDirector.js'
 import { CardFlight, DrawFlight, PlayArrow, TurnBanner } from './TableFx.jsx'
@@ -41,7 +42,7 @@ const FX_TYPES = new Set(['damage', 'heal', 'shield', 'draw'])
  * 화면에는 viewFor 로 걸러진 정보만 그린다. 돌려보기 중에는 지난 상태를 읽기 전용으로 그린다.
  *   g : useGame() 결과
  */
-export default function GameTable({ g }) {
+export default function GameTable({ g, onExit }) {
   const { db, act, error, clearError, history, seats, mode, engine } = g
   const live = g.state
   const n = live.players.length
@@ -66,6 +67,7 @@ export default function GameTable({ g }) {
   const [speed, setSpeed] = useState(mode === 'hotseat' ? 'slow' : 'normal')
   const [stepMode, setStepMode] = useState(mode !== 'hotseat')
   const [paused, setPaused] = useState(false)
+  const [menu, setMenu] = useState(null) // null 닫힘 | 'open' 메뉴 | 'title'·'setup'·'restart' 확인 단계
 
   // ── 시점 ──
   const humanSeat = g.game.options.humanSeat ?? 0
@@ -92,6 +94,7 @@ export default function GameTable({ g }) {
   const [optionPick, setOptionPick] = useState(null) // { title, options: [{ label, action, copyId? }] }
   const [showLog, setShowLog] = useState(true)
   const [zoom, setZoom] = useState(null)
+  const [pileOpen, setPileOpen] = useState(false) // 버림 더미 보기
   const [storeZoom, setStoreZoom] = useState(null) // 잡화점: 크게 보는 카드 (확정 전)
   const [inspect, setInspect] = useState(null)
   const [confirm, setConfirm] = useState(null) // { title, copyId?, detail?, action }
@@ -215,7 +218,7 @@ export default function GameTable({ g }) {
   const shot = spot && (spot.t === 'play' || spot.t === 'ex') && spot.player != null && Number.isInteger(spot.target) && spot.target !== spot.player ? spot : null
   const busy = queue.length > 0
 
-  const director = useDirector({ g, live, reviewing, speed, stepMode, busy, paused })
+  const director = useDirector({ g, live, reviewing, speed, stepMode, busy, paused: paused || menu != null })
   useEffect(() => {
     if (!director.waitNext) return
     const onKey = (e) => {
@@ -544,10 +547,9 @@ export default function GameTable({ g }) {
           로그
         </button>
         <span className="toolbar-seed">시드 {live.seed}</span>
-        <button onClick={g.restart} title="같은 덱·인원·시드로 처음부터">
-          ⟳ 다시
+        <button className={`toolbar-menu ${menu ? 'active' : ''}`} onClick={() => setMenu('open')} aria-haspopup="dialog">
+          ☰ 메뉴
         </button>
-        <button onClick={g.quit}>설정으로</button>
       </div>
 
       <div className={`table-area ${showLog ? 'with-log' : ''}`}>
@@ -613,7 +615,7 @@ export default function GameTable({ g }) {
               </span>
               <span className="pile-label">덱 {view.deckCount}장</span>
             </div>
-            <button className="pile discard-pile" onClick={discardTop ? () => setZoom(discardTop) : undefined} title="버림 더미 맨 위 카드">
+            <button className="pile discard-pile" onClick={() => setPileOpen(true)} title="버림 더미 보기 (종류별·순서대로)">
               <span className="pile-stack">
                 {discardTop ? <GameCard copy={db.copiesById.get(discardTop)} card={cardOfCopy(db, discardTop)} /> : <div className="pile-empty">버림 더미</div>}
               </span>
@@ -789,6 +791,21 @@ export default function GameTable({ g }) {
         </Modal>
       )}
 
+      {menu && (
+        <GameMenu
+          step={menu}
+          finished={!!live.winner}
+          onStep={setMenu}
+          onClose={() => setMenu(null)}
+          onRestart={() => {
+            setMenu(null)
+            g.restart()
+          }}
+          onSetup={g.quit}
+          onTitle={onExit ?? g.quit}
+        />
+      )}
+
       {confirm && (
         <Modal bare onClose={() => setConfirm(null)}>
           <div className="confirm">
@@ -961,6 +978,12 @@ export default function GameTable({ g }) {
         </Modal>
       )}
 
+      {pileOpen && (
+        <Modal title="버림 더미" onClose={() => setPileOpen(false)} wide>
+          <DiscardView db={db} discard={view.discard} log={shown.log} players={shown.players} onZoom={setZoom} />
+        </Modal>
+      )}
+
       {zoom && (
         <Modal bare onClose={() => setZoom(null)}>
           <div className="zoom-card tips-on">
@@ -994,6 +1017,58 @@ export default function GameTable({ g }) {
 }
 
 /** 창. bare = 배경·테두리 없이 내용(카드)만 띄움 */
+const MENU_CONFIRM = {
+  title: { title: '타이틀 화면으로 나갈까요?', ok: '게임 포기하고 나가기' },
+  setup: { title: '게임 설정으로 돌아갈까요?', ok: '게임 포기하고 설정으로' },
+  restart: { title: '처음부터 다시 할까요?', ok: '처음부터 다시' },
+}
+
+/**
+ * 게임 메뉴: 언제든 게임을 그만두고 나가기. 진행 중이면 한 번 더 확인한다 (게임은 저장되지 않음).
+ * 메뉴가 열려 있는 동안 컴퓨터 진행은 멈춘다.
+ */
+function GameMenu({ step, finished, onStep, onClose, onRestart, onSetup, onTitle }) {
+  const run = { title: onTitle, setup: onSetup, restart: onRestart }
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && (step === 'open' ? onClose() : onStep('open'))
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [step, onClose, onStep])
+  // 끝난 게임은 확인 없이 바로
+  const pick = (kind) => (finished ? run[kind]() : onStep(kind))
+
+  if (step !== 'open') {
+    const c = MENU_CONFIRM[step]
+    return (
+      <Modal title={c.title} onClose={() => onStep('open')}>
+        <p className="menu-warn">진행 중인 게임은 저장되지 않고 사라집니다.</p>
+        <div className="prompt-buttons">
+          <button className="danger" onClick={run[step]}>
+            {c.ok}
+          </button>
+          <button onClick={() => onStep('open')}>취소</button>
+        </div>
+      </Modal>
+    )
+  }
+  return (
+    <Modal title="메뉴" onClose={onClose}>
+      <div className="game-menu">
+        <button className="primary" onClick={onClose}>
+          게임으로 돌아가기
+        </button>
+        <button onClick={() => pick('restart')} title="같은 덱·인원·시드·캐릭터로 처음부터">
+          ⟳ 같은 시드로 처음부터
+        </button>
+        <button onClick={() => pick('setup')}>게임 설정으로</button>
+        <button className="danger" onClick={() => pick('title')}>
+          타이틀 화면으로 (게임 포기)
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
 function Modal({ title, children, onClose, wide = false, bare = false }) {
   return (
     <div className={`modal-backdrop ${bare ? 'is-bare' : ''}`} onClick={onClose} data-keep-hand>
