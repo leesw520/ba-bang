@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BA Bang 캐릭터 능력 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday design notes: a game designer's candidate sheet, scanned and argued over
+   IDEA the Blue Archive student profile + skill screen: halo blue, white panels, skill cost gems
+   PICTURE each tab opens on the student's portrait band with their original EX cost, then numbered candidate cards
+   COLOUR white ground, BA sky blue lead, deep ink, school colour per student, coral for "추천"
+   TYPE Gothic A1 800 for names and ids, Noto Sans KR for text
+   LAYOUT laptop: school-grouped tab rail left, sheet right; phone: tab strip on top, one column */
+:root{color-scheme:light dark;--bg:light-dark(#f4f8fc,#0e1522);--panel:light-dark(#ffffff,#162033);--ink:light-dark(#17233b,#e8eef8);--mute:light-dark(#5b6b85,#9aaac4);--line:light-dark(#dde6f1,#26344d);--sky:#1592f5;--skysoft:light-dark(#e3f2ff,#14304f);--rec:#ff5a6e;--gold:light-dark(#c98a00,#ffc94a);--school:#1592f5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.id,.tab b{font-family:"Gothic A1","Noto Sans KR",sans-serif}
+.top{background:var(--sky);color:#fff;padding:22px max(4vw,16px) 18px}
+.top h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.1;letter-spacing:-.02em}
+.top p{margin:6px 0 0;opacity:.92;max-width:70ch}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;max-width:1280px;margin:0 auto;padding:20px max(3vw,16px) 60px}
+nav.rail{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}
+.grp{font-size:13px;color:var(--mute);padding:10px 10px 4px;display:flex;align-items:center;gap:6px}
+.grp img{width:18px;height:18px;object-fit:contain}
+.tab{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:6px 10px;border-radius:10px;cursor:pointer;min-height:44px}
+.tab img{width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--skysoft)}
+.tab span{font-size:13px;color:var(--mute);margin-left:auto}
+.tab:hover{background:var(--skysoft)}
+.tab[aria-selected=true]{background:var(--sky);color:#fff}
+.tab[aria-selected=true] span{color:#fff}
+.tab:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hero{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:end;background:linear-gradient(120deg,var(--school),color-mix(in srgb,var(--school) 55%,#0b1424));color:#fff;border-radius:18px;padding:20px 22px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border:18px solid rgba(255,255,255,.14);border-radius:50%}
+.hero img.pt{width:150px;height:150px;border-radius:16px;object-fit:cover;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.6)}
+.hero h2{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em}
+.hero .meta{margin-top:6px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:13px;white-space:nowrap;background:rgba(255,255,255,.2)}
+.orig{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:14px 0 0;padding:4px 16px}
+.orig summary{cursor:pointer;padding:10px 0;font-weight:700}
+.orig table{width:100%;border-collapse:collapse;font-size:14px}
+.orig td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+.orig td:first-child{white-space:nowrap;color:var(--mute);width:5.5em}
+.orig td:nth-child(2){font-weight:600;width:26%}
+.orig th{text-align:left;font-size:13px;color:var(--mute);padding:6px}
+.grp-tab b{font-weight:700}
+table.t tbody th{width:7em;color:var(--mute);border-top:1px solid var(--line)}
+h3.sec{display:flex;align-items:baseline;gap:10px;margin:26px 0 10px;font-size:22px}
+h3.sec small{font:400 14px "Noto Sans KR",sans-serif;color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;display:flex;flex-direction:column;gap:6px}
+.card.rec{border-color:var(--rec);box-shadow:0 0 0 1px var(--rec) inset}
+.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.id{font-weight:800;font-size:13px;color:#fff;background:var(--school);border-radius:6px;padding:1px 7px;white-space:nowrap}
+.card h4{margin:0;font-size:18px;font-family:"Gothic A1",sans-serif}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tg{font-size:12.5px;border-radius:6px;padding:1px 7px;background:var(--skysoft);color:var(--ink);white-space:nowrap}
+.tg.match{background:light-dark(#fff1cc,#3a2e0a);color:light-dark(#7a5400,#ffd479)}
+.tg.rec{background:var(--rec);color:#fff}
+.tg.ok{background:#16a34a;color:#fff}
+.card.ok{border-color:#16a34a;box-shadow:0 0 0 2px #16a34a inset}
+.tg.react{background:light-dark(#e6f7ee,#103325);color:light-dark(#0d6b3c,#7fe0ad)}
+.ap{display:inline-flex;align-items:center;gap:3px;font-weight:700;font-size:13px;white-space:nowrap}
+.gem{width:11px;height:11px;transform:rotate(45deg);background:var(--sky);border-radius:2px;display:inline-block}
+.gem.off{background:var(--line)}
+.eff{font-weight:500}
+.row{font-size:14px;color:var(--mute)}
+.row b{color:var(--ink);font-weight:600}
+.sheet{min-height:60vh}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:14px}
+.box h3{margin:0 0 8px;font-size:20px}
+.box p{margin:6px 0}
+.scroll{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px}
+table.t th,table.t td{text-align:left;padding:8px;border-top:1px solid var(--line);vertical-align:top}
+table.t th{font-size:13px;color:var(--mute);border-top:0}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.track{height:18px;background:var(--skysoft);border-radius:9px;overflow:hidden}
+.fill{height:100%;background:var(--sky);border-radius:9px}
+.bar b{text-align:right;white-space:nowrap}
+.verdict{border-left:4px solid var(--rec);padding:8px 12px;background:light-dark(#fff3f5,#2a1820);border-radius:0 10px 10px 0;margin:10px 0}
+.small{font-size:13px;color:var(--mute)}
+ul.tight{margin:6px 0;padding-left:1.2em}
+ul.tight li{margin:3px 0}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}nav.rail{position:static;max-height:none;display:flex;overflow-x:auto;gap:4px;padding:6px}.grp{display:none}.tab{flex:none;width:auto;padding:6px 10px}.tab span{display:none}}
+@media(max-width:600px){.hero{grid-template-columns:84px minmax(0,1fr);padding:16px}.hero img.pt{width:84px;height:84px}.cards{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:7em minmax(0,1fr) 4em}table.t{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l) " · ";color:var(--mute);font-size:12px}}
+.k{font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 8px;white-space:nowrap;color:#fff}
+.k.atk{background:#e0523f}.k.sta{background:#8a5cd6}.k.def{background:#1f9d6a}.k.ops{background:#d08a12}
+.gb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:4px}
+.gb div{font-size:13.5px;border-radius:8px;padding:6px 9px;line-height:1.45}
+.gb .g{background:light-dark(#e9f8ef,#10301f)}
+.gb .b{background:light-dark(#fdeeee,#341818)}
+.gb b{display:block;font-size:12px;color:var(--mute)}
+.theme{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}
+.theme div{border-radius:12px;padding:12px 14px;color:#fff}
+.theme h4{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:6px}
+.theme h4 img{width:22px;height:22px;object-fit:contain;background:#fff;border-radius:50%;padding:2px}
+.theme p{margin:3px 0;font-size:14px;line-height:1.45}
+.schoolnote{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--school);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14.5px}
+.dice{display:inline-flex;gap:3px;vertical-align:-3px}
+.dice i{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--ink);display:inline-block;opacity:.25}
+.dice i.on{background:var(--sky);border-color:var(--sky);opacity:1}
+@media(max-width:600px){.gb{grid-template-columns:minmax(0,1fr)}}
+.kw{position:relative;cursor:help;white-space:nowrap}
+.kw.kw-st,.kw.kw-own,.kw.kw-atk{border-bottom:1.5px dotted currentColor;font-weight:600}
+.kw.kw-own{color:light-dark(#8a3fd0,#c9a2ff)}.kw.kw-atk{color:light-dark(#b4232f,#ff9aa2)}
+.kw.kw-card{background:light-dark(#fde7e4,#3a1a17);color:light-dark(#a3271b,#ffb4a8);border-radius:5px;padding:0 4px;font-weight:700}
+.kw:hover::after,.kw:focus::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 4px);z-index:20;width:max-content;max-width:260px;white-space:normal;background:#17233b;color:#fff;font:400 13px/1.45 "Noto Sans KR",sans-serif;padding:7px 10px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+ol.steps{margin:4px 0;padding-left:1.4em;font-weight:500;line-height:1.55}ol.steps li{margin:2px 0}
+.lims{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12.5px}.lims b{color:var(--mute);font-weight:600;margin-right:2px}
+.lim{display:inline-block;border:1px dashed var(--mute);border-radius:6px;padding:1px 7px;font-size:12.5px}
+.tg.ok{background:#16a34a;color:#fff}.card.ok{border-color:#16a34a;box-shadow:0 0 0 2px #16a34a inset}
+.tend{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;color:#fff;margin-right:4px;font-weight:600}
+table.roles th{width:5em;color:var(--ink)}td.stars{color:#f59e0b;white-space:nowrap;width:4.5em;letter-spacing:1px}td.stars .off{color:var(--line)}
+.rolegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.role{border:1px solid var(--line);border-radius:12px;padding:10px 14px}.role h4{margin:0;font-size:18px}
+a.card.mini{text-decoration:none;color:inherit}a.card.mini img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.kw.kw-ph{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 6px;font-size:12px;color:var(--mute)}
+.effx{margin:4px 0}.effx .ln{margin:3px 0;font-weight:500;line-height:1.55}
+b.lab{display:inline-block;font-size:12px;border-radius:5px;padding:0 6px;margin-right:6px;background:var(--skysoft);color:var(--ink)}
+.evgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+table.axes th{width:4.5em}.role b.hi{color:#16a34a}.role b.lo{color:#c7413b}.role p{margin:4px 0}
+.card.weapon img{width:100%;height:auto;background:light-dark(#eef3f9,#0f1828);border-radius:10px;padding:6px}
+.effx .ln.pass{border-top:1px dashed var(--line);padding-top:5px;margin-top:6px}
+.card.cand{border:2px dashed #9aa3b2;background:#fafbfc}
+.tg.ctg{background:#9aa3b2;color:#fff}
+h4.sub{margin:10px 0 6px;font-size:14px;color:#5b6577}
+.grp-tab{margin-top:8px;border-left:4px solid var(--school)}
+.grp-tab img{object-fit:contain;background:#fff}
+.emb-txt{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--school);color:#fff;font-weight:800;flex:none}
+.hero .emb-txt.pt{width:130px;height:130px;font-size:56px;border-radius:24px}
+.club-tab.todo{opacity:.6;font-weight:500;border-left-style:dashed}
+.clubinfo h3{margin:0 0 6px;font-size:18px}.clubinfo p{margin:4px 0}
+.club-tab{min-height:30px;margin-top:4px;padding:3px 10px 3px 14px;font-size:13px;font-weight:700;color:var(--mute);border-left:2px solid color-mix(in srgb,var(--school) 60%,transparent);border-radius:0 8px 8px 0}
+.club-tab span{font-weight:400}
+.tab.in-club{padding-left:22px}
+@media(max-width:860px){.club-tab{border-left:0}.tab.in-club{padding-left:10px}}
+.sl{padding:3px 0;font-size:14px}.sl .sid{font-size:12px;color:var(--mute);font-family:monospace}.sl.c{color:#5b6577}
+table.sch td{vertical-align:top;border-top:1px solid var(--line);padding:8px 6px}
+a.who{display:flex;align-items:center;gap:6px;font-weight:700}a.who img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.tg.bond{background:#6b4fd6;color:#fff}
+.lims.bondl b{color:#6b4fd6}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>캐릭터 고유 능력 · EX 스킬 (14차)</h1>
+  <p>캐릭터를 세력 → 동아리로 묶었습니다. 세력이나 동아리 이름을 누르면 그 세력의 확정·후보 스킬과 역할 점수를 한눈에 비교할 수 있습니다. 후보는 점선 카드로 표시합니다. 번호(예: <b>C03-E2</b>)로 말씀해 주세요.</p>
+</header>
+<div class="wrap">
+  <nav class="rail" id="rail" role="tablist" aria-label="캐릭터"></nav>
+  <main class="sheet" id="sheet"></main>
+</div>
+<script>
+const ORIG={
+shiroko:{hobby:'조깅, 근력 운동, 사이클링',s:[['EX','드론 소환: 화력 지원','2','적 1명에게 공격력 400~760% 피해 (드론 화력 지원).'],['일반','수류탄 투척','','25초마다 원형 범위의 적에게 193~368% 피해.'],['패시브','핀포인트','','치명타율 14~26.6% 증가.'],['서브','고속 연사','','일반 공격 시 20% 확률로 30초간 공격 속도 30.2~57.4% 증가 (쿨타임 25초).']]},
+nonomi:{hobby:'쇼핑',s:[['EX','벌을 줄 시간이에요~♣','5','부채꼴 범위의 적 전원에게 432~821% 피해.'],['일반','짜잔☆','','30초마다 20초간 공격력 21.8~41.4% 증가.'],['패시브','그건 안 돼요!','','치명타 피해 14~26.6% 증가.'],['서브','깨끗하게 청소할게요~♧','','대형 적을 공격할 때 공격력의 6.7~12.8%만큼 추가 피해.']]},
+serika:{hobby:'저축, 아르바이트',s:[['EX','귀찮게 하지 마!','2','즉시 재장전하고 30초간 공격력 35.6~67.7% 증가.'],['일반','정밀 사격','','25초마다 적 1명에게 223~425% 피해.'],['패시브','아르바이트 정신','','공격력 14~26.6% 증가.'],['서브','대책위원회의 분노','','EX 사용 후 30초간 공격 속도 20.1~38.3% 증가.']]},
+hoshino:{hobby:'낮잠, 빈둥거리기',s:[['EX','전술 진압','4','부채꼴 범위의 적에게 435~697% 피해 + 최대 1.4초 기절.'],['일반','긴급 응급 처치','','HP가 30% 이하가 되면 20초간 지속 회복 (전투당 1번).'],['패시브','대책위원장','','방어력 14~26.6% 증가.'],['서브','진압 베테랑','','EX 사용 시 치유력 108~205%만큼의 보호막.']]},
+aru:{hobby:'경영 공부',s:[['EX','하드보일드 샷','4','적 1명에게 274~521% 피해, 그 주변 원형 범위에 292~554% 추가 피해.'],['일반','누아르 샷','','25초마다 적 1명에게 152~290% 피해, 50% 확률로 주변에 251~476% 추가 피해.'],['패시브','사장의 위엄','','치명타 피해 14~26.6% 증가.'],['서브','아웃로 스타일','','EX의 치명타율 20.1~38.3% 증가.']]},
+kayoko:{hobby:'CD 수집',s:[['EX','패닉 브링어','6','원형 범위의 적에게 349~558% 피해 + 3.9~5.1초 공포.'],['일반','패닉 샷','','20초마다 적 1명에게 132~252% 피해, 30% 확률로 3.6초 공포.'],['패시브','무서운 얼굴','','군중 제어 강도 14~26.6% 증가.'],['서브','어쩔 수 없지','','군중 제어에 걸린 적을 공격할 때 공격력의 74.8~142% 추가 피해.']]},
+hina:{hobby:'수면, 휴식',s:[['EX','종막: 이시보셋','7','부채꼴 범위의 적에게 636~1208% 피해.'],['일반','재장전과 파괴','','탄이 떨어지면 즉시 재장전하고 16초간 공격력 21~39.9% 증가.'],['패시브','냉정한 선도부','','공격 속도 14~26.6% 증가.'],['서브','처음부터 끝까지','','엄폐하지 않은 적에게 공격력의 2.7~5.2% 추가 피해.']]},
+iori:{hobby:'순찰, 큰소리치기',s:[['EX','일망타진','3','적 1명에게 3발 발사, 발마다 350~666% 피해를 적 뒤쪽 부채꼴 범위에도 줌.'],['일반','수배 명단','','25초마다 적 1명에게 229~436% 피해.'],['패시브','일발필중','','명중 14~26.6% 증가.'],['서브','선도부의 용맹','','엄폐하지 않을 때 공격력의 22.6~43.1% 추가 피해.']]},
+haruna:{hobby:'맛있는 것 찾기',s:[['EX','관통하는 우아함','4','직선으로 관통하며 506~887% 피해. 적을 관통할 때마다 10%씩 줄어듦 (최소 30%).'],['일반','폭발하는 이국의 맛','','30초마다 적 1명에게 200~380% 피해.'],['패시브','미식가의 품격','','최대 HP 14~26.6% 증가.'],['서브','미식가의 평정','','이동하지 않을 때 공격력 10~19.1% 증가.']]},
+yuuka:{hobby:'계산',s:[['EX','Q.E.D','3','치유력 190~248%만큼의 보호막을 자신에게 (15~25초).'],['일반','피아식별','','15초마다 적 1명에게 301~573% 피해.'],['패시브','최적해 도출','','방어력 14~26.6% 증가.'],['서브','고속 암산','','엄폐할 때 치유력 75~142%만큼 HP 회복 (쿨타임 10초).']]},
+neru:{hobby:'이기기',s:[['EX','뭐야? 죽고 싶냐?','2','적 1명에게 476~762% 피해. 분노 상태면 1.5~1.7배.'],['일반','헛소리하지 마!','','30초마다 분노 상태가 되고 20초간 회피 17.8~33.9% 증가.'],['패시브','콜사인 더블 오','','치명타 피해 14~26.6% 증가.'],['서브','분노','','분노 상태일 때 30초간 공격력 16.8~31.9% 증가.']]},
+asuna:{hobby:'공격',s:[['EX','간다~!','2','30초간 회피 43.4%, 공격 속도 30.2~57.3% 증가.'],['일반','쏜다~!','','20초마다 적 1명에게 219~416% 피해.'],['패시브','아파?','','치명타 피해 14~26.6% 증가.'],['서브','속도 올릴게~','','EX 사용 시 30초간 공격 속도 20.1~38.3% 증가.']]},
+maki:{hobby:'그래피티, 게임',s:[['EX','더 선명한 세상을 위해!','5','적 1명에게 676~1081% 피해, 30초간 공격력 41.9~54.5% 증가.'],['일반','받아라, 페인트볼!','','25초마다 적 1명의 방어력 18.3~34.8% 감소 + 15초간 표식.'],['패시브','예술적 퍼포먼스','','공격 속도 14~26.6% 증가.'],['서브','예술의 고난','','표식이 있는 적에게 공격력의 14.9~28.3% 추가 피해.']]},
+arisu:{hobby:'게임 (특히 RPG)',s:[['EX','세상의 규칙을 깨겠습니다!','6','직선 범위에 311~591% 피해. 충전 단계에 따라 1.5배·2배, 쏜 뒤 충전 초기화.'],['일반','빛이여!','','25초마다 치명타율 17~32.3% 증가 + 충전 1 (최대 2).'],['패시브','강화 마법입니다!','','공격력 14~26.6% 증가.'],['서브','깨어나라, 슈퍼노바!','','EX 사용 시 치명타율 12.1~22.9% 증가, 충전 단계에 따라 1.5배·2배.']]},
+mika:{hobby:'수다, 액세서리 모으기',s:[['EX','키리에 엘레이손','6','적 1명에게 810~1540% 피해. 대상의 현재 HP가 높을수록 1~2배.'],['일반','별의 부름','','일반 공격 5번마다 89.4~169% 피해, 일반 스킬 3번마다 운석이 떨어져 178~339% 추가 피해.'],['패시브','글로리아 파트리','','공격력 14~26.6% 증가.'],['서브','베네딕티오','','모든 공격이 치명타. 주는 피해 12.7~24.2% 증가, 받는 피해 6.4~12.2% 감소.']]},
+hifumi:{hobby:'페로로 굿즈·귀여운 것 모으기, 쇼핑, 고민 상담',s:[['EX','도와주세요, 페로로 님!','5','페로로 인형 소환. 원형 범위에 202~386% 피해 + 도발. 인형은 히후미 최대 HP의 160%를 가짐.'],['패시브','(EX 강화)','','페로로 인형이 나타나면 주변 적을 3.4~3.9초 도발.'],['일반','페로로 님의 지원','','35초마다 적 1명에게 212% 피해 + 30초간 명중 16.8~32% 감소.'],['패시브','수집가 정신','','최대 HP 14~26.6% 증가.'],['서브','날렵한 수집가','','EX 사용 시 5초간 코스트 회복력 980~1861 증가.']]},
+azusa:{hobby:'없음',s:[['EX','죽음을 선사하마','5','적 1명에게 1065~2023% 피해.'],['일반','섬멸의 화살','','30초마다 적 1명에게 292~468% 피해 + 20초간 방어력 18.9~24.6% 감소.'],['패시브','엄격한 훈련','','치명타율 14~26.6% 증가.'],['서브','약점 노리기','','약화(디버프)된 적을 공격할 때 공격력의 46.6~88.5% 추가 피해.']]},
+kazusa:{hobby:'"평범한" 디저트 먹기',s:[['EX','스위트・파이어','4','즉시 재장전하고 적 1명에게 933~1773% 피해.'],['일반','버릇','','30초마다 25초간 공격력 23~43.8% 증가.'],['패시브','슈거・하이','','공격력 14~26.6% 증가.'],['서브','한 입','','재장전할 때 15초간 공격 속도 16.3% 감소, 공격력 26.1~49.6% 증가 (최대 2중첩).']]},
+natsu:{hobby:'낭만적인 생각, 사색',s:[['EX','이럴 땐 이게 최고지','3','치유력 178~338%만큼 HP 회복 + 디버프 1개 해제.'],['일반','이거 먹고 힘내','','30초마다 아군 1명의 공격력 8.5~16.1% 증가 (20초). 이 버프가 없는 다른 아군(자신 제외)에게도.'],['패시브','배고플 땐…!','','최대 HP 14~26.6% 증가.'],['서브','행복한 한 입','','EX 사용 시 회복률 7.2~13.8% 증가 (최대 3중첩).']]},
+wakamo:{hobby:'파괴, 약탈',s:[['EX','홍화점복','4','적 1명에게 203~325% 피해. 이후 10초간 아군이 그 적에게 준 피해를 모아 신비 속성으로 다시 피해 (치명타 없음, 최대 공격력의 1017~1322%).'],['일반','벚꽃 폭풍','','25초마다 적 1명에게 194~369% 피해.'],['패시브','만개한 파괴 충동','','공격력 14~26.6% 증가.'],['서브','만개한 투쟁 본능','','보스를 공격할 때 공격력의 15.6~29.7% 추가 피해.']]}
+};
+/* 결정된 것만 남김. 효과 줄(s)은 '|'로 나눔. "반응 조건: …", "효과: …"처럼 앞에 이름표를 붙일 수 있음.
+   A(이름, 출처, 타이밍, 적용 단계, 효과, 제한, 컨셉, 유리, 불리)
+   E(이름, 분류, AP, 타이밍, 적용 단계, 효과, 제한, 컨셉, 유리, 불리) */
+const A=(n,src,t,p,s,lim,con,g,b)=>({n,src,t,p,s,lim,con,g,b});
+const E=(n,k,ap,t,p,s,lim,con,g,b)=>({n,k,ap,t,p,s,lim,con,g,b});
+
+const PH={
+ T1:['차례 시작','AP +1. "차례가 시작할 때" 효과.'],
+ T2:['시작 판정','다이너마이트 → 감옥 순서로 판정.'],
+ T3:['카드 뽑기','카드 2장을 뽑는다. 뽑는 방식을 바꾸는 능력이 여기서 적용.'],
+ T4:['카드 사용','빈 타이밍(U0)과 카드·EX 사용(U1~U5)을 원하는 만큼 되풀이한다.'],
+ T5:['손패 정리','생명력보다 많은 손패를 버린다.'],
+ T6:['차례 종료','"차례가 끝날 때" 효과. 기한이 끝난 상태가 풀린다.'],
+ U0:['빈 타이밍','카드 사용과 사용 사이. 자유 효과, 드론 같은 일시적 카드 사용, 다음 카드 고르기. 다른 사람 차례에도 각 단계 사이에 빈 타이밍이 있다.'],
+ U1:['발동 선언','쓸 카드나 EX를 공개하고 대상을 정한다. 사정거리와 사용 조건(차례당 뱅! 제한 등)을 확인한다.'],
+ U2:['사용','비용을 낸다. 카드를 내려놓고, 카드나 EX의 AP를 내고, 추가로 버려야 하는 카드를 버린다. EX는 카드를 뒤집어 소진한다.'],
+ U3:['대응','다른 플레이어가 이 사용에 반응한다. 사용 무효, 차례 종료 같은 효과.'],
+ U4:['효과 처리','적힌 효과를 처리한다. 공격이면 대상마다 B1~B4, 피해가 생기면 D1~D5를 거친다.'],
+ U5:['사용 종료','카드를 버린 더미로 보내거나 앞에 장착한다. "사용한 뒤" 효과. 다시 빈 타이밍으로.'],
+ B1:['대상이 됨','이 대상에 대한 공격이 시작된다. "공격의 대상이 되었을 때" 효과, 대상 바꾸기, 이 대상에 대한 공격 무효.'],
+ B2:['회피','엄폐물 판정 → 빗나감! → 회피 효과 순서. 빗나감! 요구 수를 바꾸는 효과도 여기.'],
+ B3:['명중','공격이 회피되지 않은 것이 정해진 때. "명중하면" 효과가 발동한다. 이후 피해가 0이 되어도 이미 발동한 효과는 그대로.'],
+ B4:['공격 끝','다음 대상의 B1로, 대상이 더 없으면 U5로.'],
+ D1:['피해량 결정','피해량을 정한다. 고정 피해, 피해 증감.'],
+ D2:['피해 직전','보호막, 무적, 피해 취소처럼 피해를 대신 받거나 없애는 효과.'],
+ D3:['생명력 잃음','생명력을 잃는다. "생명력을 잃었을 때" 효과.'],
+ D4:['회복 타이밍','생명력이 0 이하가 되었으면, 전투 불능 판정 전에 맥주 같은 회복 카드나 회복 효과를 쓸 수 있다. 내 차례가 아니어도 쓸 수 있다.'],
+ D5:['전투 불능 판정','생명력이 0 이하인지 확인한다. 0 이하면 전투 불능이 되고 역할을 공개한다. 그 뒤 보상·벌칙을 처리한다: 무법자를 쓰러뜨린 플레이어는 카드 3장, 부관을 쓰러뜨린 보안관은 손패와 장비를 모두 버림.'],
+ J:['판정','주사위를 굴리는 모든 때. 다시 굴리기·눈 바꾸기는 굴린 직후에.'],
+ H:['회복','생명력을 회복하는 모든 때.']
+};
+const KW={
+ '뱅!':['card','사정거리 안의 1명을 공격하는 기본 카드. 대상은 엄폐물 판정이나 빗나감!으로 회피할 수 있다.'],
+ '빗나감!':['card','뱅! 카드 및 동일 효과의 공격을 회피한다.'],
+ '기관총':['card','나를 제외한 모든 플레이어에게 뱅!. 각자 따로 회피한다.'],
+ '결투':['card','지목한 상대부터 번갈아 뱅!을 1장씩 낸다. 먼저 못 낸 쪽이 생명력 1을 잃는다.'],
+ '맥주':['card','생명력 1을 회복하는 카드. 생명력이 0 이하가 되면 회복 타이밍(D4)에 내 차례가 아니어도 쓸 수 있다.'],
+ '감옥':['card','다음 자기 차례의 시작 판정에서 실패하면 그 차례를 건너뛴다. 보안관에게는 쓸 수 없다.'],
+ '다이너마이트':['card','시작 판정에서 터지면 생명력 3을 잃고, 아니면 옆 사람에게 넘어간다.'],
+ '엄폐물':['card','뱅!을 받을 때 판정해서 성공하면 회피하는 장비.'],
+ '표식':['card','마키가 붙이는 장착 카드. 게임에 1장. 표식이 있는 플레이어에게 쓴 뱅!이 명중하면, 그 뱅!을 쓴 플레이어는 카드 1장을 뽑는다. 기한 없이 남는다.'],
+ '공포':['st','다음 자기 차례가 끝날 때까지 뱅! 카드를 쓸 수 없다.'],
+ '행운':['own','아스나 전용 결속 카드. 버려서 주사위를 다시 굴린다.'],
+ '트랩':['st','다음에 뱅!을 쓸 때 주사위 1개를 굴린다. 홀수면 생명력 1을 잃는다. 그 뒤 사라진다.'],
+ '상태 카드':['st','혼란·공포·트랩처럼 플레이어 앞에 놓여 상태를 나타내는 카드. 색이나 태그는 나중에 정한다.'],
+ '보호막':['st','가짜 생명력. 피해 직전에 생명력 대신 보호막 1을 없앤다. 다음 자기 차례가 끝나면 모두 사라진다.'],
+ '무적':['st','피해를 받지 않는다. 받은 효과에 적힌 때에 풀린다.'],
+ '혼란':['st','혼란 상태 카드. 다음 자기 차례가 끝날 때까지, 공격할 때마다 주사위 1개를 굴린다. 홀수면 그 공격은 실패한다 (낸 카드와 AP는 돌려받지 않음). 차례가 끝나면 버린다.'],
+ '전투 불능':['st','생명력이 0 이하로 판정된 상태. 원작의 탈락과 같다. 대상이 되지 않고 거리 계산에서 빠진다. 부활 카드로만 돌아올 수 있다.'],
+ '소진':['st','카드를 뒤집어 표시. 소진된 카드는 쓸 수 없고 효과도 없다 (결속 카드 포함, 상태 카드는 제외). 앞에 놓인 카드가 소진되면 그 플레이어의 다음 차례가 끝날 때 앞면이 된다. EX 카드는 게임을 소진 상태로 시작하고, 내 차례가 끝날 때 준비 상태로 돌아온다.'],
+ '준비 상태':['st','카드가 똑바로 선 상태. 효과를 쓸 수 있다.'],
+ '분노':['own','네루 전용 토큰. 최대 6.'],
+ '빔!':['atk','뱅! 대신 쓰는 공격. 뱅!이 아니므로 빗나감!·엄폐 등 뱅!에 대응하는 효과를 쓸 수 없다. 맞은 플레이어는 손패 1장을 무작위로 버린다. 뱅!에 붙는 효과도 적용되지 않는다.'],
+ '도발':['card','뱅! 공격 대상을 자신으로 변경할 수 있다.'],
+ '빛의 검: 슈퍼노바':['own','아리스의 전용 무기 카드 (장착).'],
+ '페로로 인형':['own','히후미 전용 일시적 카드 2장. 버려서 빗나감!으로 쓴다.'],
+ '드론':['own','시로코 전용 일시적 카드. 공격 드론 (최대 2장).'],
+ '종막: 디스트로이어':['own','히나의 전용 무기 카드 (장착).'],
+ '명중':['atk','공격이 회피되지 않았을 때. 보호막·무적 등의 효과로 생명력을 잃지 않아도 명중한 것으로 취급한다.'],
+ '엄폐':['atk','뱅! 효과 대상이 되면 주사위 2개를 굴리고 모두 짝수가 나오면 회피한다. 빗나감! 카드 사용 전에 발동할 수 있다.'],
+ '고정 피해':['atk','피해량을 정해진 값으로 바꾼다. 피해를 늘리는 다른 효과가 더해지지 않는다.'],
+ '없는 것처럼':['atk','그 카드의 효과가 적용되지 않는다. 카드는 그대로 놓여 있어서, 강탈·캣 벌로우 같은 효과의 대상으로 지정할 수는 있다.'],
+ '직접 피해':['atk','뱅!도 결투도 아닌 피해. 엄폐물·빗나감!으로 회피할 수 없다.'],
+ '결속':['own','캐릭터 전용 카드군을 가리키는 키워드. 소유권을 다른 플레이어에게 넘길 수 없다(강탈 등). 플레이 영역을 벗어나면 그 캐릭터의 결속 더미로 돌아간다.'],
+ '재장전':['own','히나 C07-E1′. 종막: 디스트로이어를 장착하고 있으면 C07-E1이 이 효과로 바뀐다.']
+};
+const KWRE=new RegExp(Object.keys(KW).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[!.*+?^${}()|[\]\\:]/g,'\\$&')).join('|'),'g');
+const esc=t=>t.replace(/"/g,'&quot;');
+const kw=t=>t.replace(KWRE,m=>`<span class="kw kw-${KW[m][0]}" tabindex="0" data-tip="${esc(KW[m][1])}">${m}</span>`);
+const LAB=/^(반응 조건|효과|패시브|앞면|뒷면): /;
+const ICL={others:'나를 제외한 모든 플레이어',bang:'뱅!'};const icl=s=>s.split(',').map(r=>r.split('+').map(x=>ICL[x]||x).join(' + ')).join(' / ');
+const body=s=>`<div class="effx">${s.split('|').map(x=>{const ic=x.match(/^@([a-z+,]+) /);const pre=ic?`<span class="tg" style="background:#334;color:#fff;margin-right:6px">아이콘: ${icl(ic[1])}</span>`:'';if(ic)x=x.slice(ic[0].length);const m=x.match(LAB);return m?`<p class="ln${m[1]==='패시브'?' pass':''}">${pre}<b class="lab">${m[1]}</b>${kw(x.slice(m[0].length))}</p>`:`<p class="ln">${pre}${kw(x)}</p>`}).join('')}</div>`;
+const BOND=`<div class="tags" style="margin-top:8px">${kw('결속')}</div>`;
+const lims=l=>l?`<div class="lims"><b>제한</b>${l.split('|').map(x=>`<span class="lim">${kw(x)}</span>`).join('')}</div>`:'';
+const phase=p=>p?p.split('·').map(c=>`<span class="kw kw-ph" tabindex="0" data-tip="${esc(PH[c][1])}">${c} ${PH[c][0]}</span>`).join(''):'';
+
+const TEND={'공격':'#e0523f','방어':'#1f9d6a','상태':'#8a5cd6','주사위':'#2b7fd6','운영':'#d08a12','교란':'#b8346a'};
+const SCHOOL={abydos:{name:'아비도스',color:'#2f9be6'},gehenna:{name:'게헨나',color:'#c7413b'},millennium:{name:'밀레니엄',color:'#3d6fd6'},trinity:{name:'트리니티',color:'#c9932b'},hyakkiyako:{name:'백귀야행',color:'#b8346a'}};
+const KIND={atk:'공격',sta:'상태',def:'방어',ops:'운영'};
+const AX=['생존','보호','제압','화력','컨트롤'];
+const AXD={'생존':'집중 포화를 버티는 힘','보호':'다른 플레이어를 지키는 힘','제압':'상대의 공격·행동을 막는 힘','화력':'상대 생명력을 깎는 힘','컨트롤':'판을 읽고 조절하는 힘, 유연함'};
+const ROLE={sh:['보안관','집중 포화를 버텨야 합니다.','생존'],dp:['부관','아군을 지키거나 상대를 제압해야 합니다.','보호와 제압 중 높은 쪽'],ol:['무법자','보안관을 쓰러뜨릴 공격력이 필요합니다.','화력'],rn:['배신자','상황을 조절하며 끝까지 살아남아야 합니다.','생존과 컨트롤의 평균 (반올림)']};
+function roleScore(c,k){const v=Object.fromEntries(AX.map((a,i)=>[a,c.v[i]]));let s=k==='sh'?v['생존']:k==='dp'?Math.max(v['보호'],v['제압']):k==='ol'?v['화력']:Math.round((v['생존']+v['컨트롤'])/2);const ad=c.adj?.[k];if(ad)s+=ad[0];return Math.max(1,Math.min(3,s));}
+
+const C=[
+{code:'C01',id:'shiroko',name:'시로코',school:'abydos',club:'대책위원회',weapon:'AR',role:'공격수 · 중열',
+ v:[2,1,2,2,2],vn:'카드 빼앗기와 드론으로 고르게 무난합니다.',
+ xh:`<h3 class="sec">드론 카드 <small>C01-E1로 놓는 결속 일시적 카드</small></h3><div class="box" style="margin-top:0"><div class="scroll"><table class="t"><thead><tr><th>드론</th><th>버려서 쓰는 효과</th><th>쓸 수 있는 때</th></tr></thead><tbody>
+ <tr><td><b>공격 드론</b></td><td>${kw('사정거리 안의 1명에게 뱅!')}</td><td>${phase('U0')}</td></tr>
+</tbody></table></div>
+ <div class="lims"><b>제한</b><span class="lim">드론을 쓸 때는 AP가 들지 않음 (놓을 때 이미 냄)</span><span class="lim">공격 드론의 ${kw('뱅!')}은 턴당 ${kw('뱅!')} 제한에 포함되지 않음</span><span class="lim">놓은 차례에는 쓸 수 없음</span><span class="lim">최대 2장 (공격 드론 2장, 제안)</span><span class="lim">방어·정찰 드론은 뺌 (드로우 2 AP는 고효율)</span></div>${BOND}</div>`,
+ a:[A('은행을 털자','원작 매칭 · 제시 존스','상시','T3','첫 장을 덱 대신 다른 플레이어 1명의 손패에서 무작위로 가져올 수 있다.','','은행 강도까지 계획하는, 수단을 가리지 않는 성격.','손패가 많은 상대가 있을 때','모두 손패가 적을 때')],
+ e:[E('드론 소환','ops',2,'내 차례','U4','내 결속 카드에서 공격 드론 1장을 찾아 내 앞에 놓는다.','','원작 EX "드론 소환: 화력 지원". 미리 AP를 내 두고, 쓸 때는 AP 없이 원하는 때에.','다음 상대 차례를 대비해 미리 깔 때','당장 효과가 필요할 때. 캣 벌로우·강탈')]},
+{code:'C02',id:'nonomi',name:'노노미',school:'abydos',club:'대책위원회',weapon:'MG',role:'공격수 · 후열',
+ v:[2,1,1,3,2],vn:'기관총을 두 번 쏘는 난사형. 매 차례 3장을 뽑아 물량으로 밀어붙입니다. 같은 편이 맞아도 보안관만 쓰러뜨리면 되는 무법자.',adj:{dp:[-1,'기관총이 보안관도 맞힘'],rn:[1,'모두가 적이라 기관총의 손해가 없음']},
+ a:[A('골드 카드','원작 매칭 · 픽시 피트 (닷지 시티)','상시','T3','카드 뽑기 단계에 2장 대신 3장을 뽑는다.','','네프티스 그룹 아가씨의 블랙 카드. 물량으로 기관총 EX·리틀 머신건 V를 받쳐 줌. (2026-12-09: 「그건 안 돼요!」 대체)','늘','—')],
+ e:[E('벌을 줄 시간이에요~♣','atk',4,'내 차례','U4','@others+bang 나를 제외한 모든 플레이어에게 뱅!|내 결속 카드에서 리틀 머신건 V를 찾아 내 앞에 놓는다.','리틀 머신건 V는 게임에 1장. 이미 앞에 있으면 공격만','대책위원회 공통: 전용 카드를 앞에 깔기. 리틀 머신건 V = 버려서 기관총 효과 (녹색 결속 카드).','다들 손패가 적을 때','같은 편·보안관도 맞음')]},
+{code:'C03',id:'serika',name:'세리카',school:'abydos',club:'대책위원회',weapon:'AR',role:'공격수 · 중열',
+ v:[2,1,1,2,3],vn:'1장 더 보고 1장 골라 버려, 필요한 카드를 찾아 둡니다. 알바비로 손패를 채웁니다.',
+ a:[A('대책위원회의 회계','고유','상시','T3·T6','카드 뽑기 단계가 끝나면 카드 1장을 더 뽑는다.|차례가 끝날 때 손패 1장을 버린다.','손패 정리를 한 뒤에 버림|손패가 없으면 버리지 않음','대책위원회의 회계. 들어온 만큼 나간다: 1장 더 보고 1장 골라 버리기. (2026-12-09: 「그런 거 아니거든!」 대체)','필요한 카드를 찾을 때','손패가 생명력만큼 꽉 찼을 때')],
+ e:[E('아르바이트!','ops',2,'내 차례','U4','내 결속 카드에서 알바비를 찾아 내 앞에 놓는다.','알바비는 게임에 1장','대책위원회 공통: 전용 카드를 앞에 깔기. 알바비 = 버려서 카드 2장 (녹색 결속 카드). 학교 빚을 갚으려고 알바를 뛰는 설정. (2026-12-08: 「맞불」 대체)','다음 차례를 대비해 미리 깔 때','당장 효과가 필요할 때')]},
+{code:'C04',id:'hoshino',name:'호시노',school:'abydos',club:'대책위원회 (위원장)',weapon:'SG',role:'탱커 · 전열',
+ v:[3,1,3,1,2],vn:'방탄 방패를 들고 시작해 버티고, EX로 둘을 한꺼번에 제압합니다.',
+ a:[A('대책위원장의 방패','원작 매칭 · 주르도네','상시','B2','게임을 시작할 때 내 결속 카드에서 방탄 방패를 찾아 장착하고 시작한다.','방탄 방패: 엄폐 (파란색 결속 카드)|엄폐물과 함께 있어도 판정은 한 번|결속 카드라 빼앗거나 버리게 할 수 없음','방패를 든 탱커. 대책위원회 공통: 전용 카드를 앞에 깔기. 예전 「엄폐 효과 적용」과 같은 효과를 카드로.','뱅!을 많이 받는 자리','결투·직접 피해. 마키에게 소진됨')],
+ e:[E('전술 진압','sta',4,'내 차례','U4','사정거리 안의 최대 2명을 고른다. 고른 플레이어에게 피해 1을 주고, 혼란 상태 카드를 놓는다.','피해는 뱅!이 아니라 피할 수 없음|이미 혼란이면 피해만','원작 EX: 범위 피해 + 기절.','공격적인 상대 둘을 묶을 때','사정거리 안에 1명뿐일 때')]},
+{code:'C05',id:'aru',name:'아루',school:'gehenna',club:'흥신소 68 (사장)',weapon:'SR',role:'공격수 · 후열',
+ v:[1,1,1,3,1],vn:'한 방은 있지만 지키는 수단이 없습니다.',
+ a:[A('아웃로 스타일','고유','반응','B3·D1','반응 조건: 내 뱅!이 명중했을 때.|효과: 주사위 1개를 굴린다. 6이면 그 뱅!의 피해는 2가 된다. 1이면 그 뱅!은 빗나간 것으로 취급하고, 내 손패 1장을 버린다.','주사위는 반드시 굴림','치명타를 노리지만 늘 폼이 무너지는 하드보일드 사장님. 매 뱅!마다 붙는 효과라 패널티로 균형.','뱅!을 여러 장 쓰는 차례','손패가 적을 때 1이 아픔')],
+ e:[E('하드보일드 샷','atk',3,'내 차례','U4','사정거리 안의 1명에게 뱅!을 쓴다. 그 플레이어의 양옆 플레이어도 각자 주사위 1개를 굴려, 6이 나오면 생명력 1을 잃는다.','차례당 뱅! 제한에 포함되지 않음|양옆 피해는 고정 피해 1|양옆에 내가 있으면 나는 제외','뱅!(2) + 주변 피해 기댓값.','붙어 앉은 상대들이 약할 때','옆자리가 같은 편일 때')]},
+{code:'C06',id:'kayoko',name:'카요코',school:'gehenna',club:'흥신소 68 (과장)',weapon:'HG',role:'탱커 · 중열',
+ v:[2,1,3,2,2],vn:'방어형. 나를 쏜 플레이어는 공포에 빠지고, EX는 공포가 붙은 추가 뱅!입니다.',
+ a:[A('무서운 얼굴','고유','반응','B1','반응 조건: 다른 플레이어가 나에게 뱅!을 썼을 때.|효과: 그 플레이어 앞에 공포 상태 카드를 놓는다.','EX 스킬의 뱅!에도 적용|공포는 뱅! 카드만 막음','표정 때문에 늘 오해받는 무서운 인상. (2026-12-09: 「손패 1장 추가로 버리기」 대체)','뱅!을 한 장씩 쓰는 상대','기관총·EX 스킬 위주의 상대')],
+ e:[E('패닉 브링어','sta',3,'내 차례','U4·B3','사정거리 안의 1명에게 뱅!을 쓴다. 이 뱅!이 명중하면 그 플레이어 앞에 공포 상태 카드를 놓는다.','차례당 뱅! 제한에 포함되지 않음','추가 뱅!(2) + 공포(1).','다음 차례에 나를 노릴 상대를 묶을 때','회피되면 공포도 없음')]},
+{code:'C07',id:'hina',name:'히나',school:'gehenna',club:'선도부 (부장)',weapon:'MG',role:'공격수 · 후열',hold:'EX 뒷면 활용은 보류 (지금은 앞면만).',
+ v:[2,1,2,3,2],vn:'범위 뱅!은 강하지만 같은 편도 맞히므로 역할마다 장단점이 갈립니다.',adj:{dp:[-1,'범위 뱅!이 보안관도 맞힘'],ol:[-1,'범위 뱅!이 다른 무법자도 맞힘'],rn:[1,'모두가 적이라 범위 뱅!이 온전히 이득']},
+ a:[A('게헨나 최강','고유','상시','U4','언제나 결투에서 승리한다.','','"게헨나 최강"이라 불리는 선도부장. 정면으로 붙으면 아무도 이기지 못함.','결투를 신청하거나 받을 때','결투 카드가 적을 때')],
+ e:[E('전용 무기 장착','atk',4,'내 차례','U4','내 결속 카드에서 종막: 디스트로이어를 찾아 장착하고, 뱅!을 1번 쓴다.','원래 무기는 버림|이 뱅!도 디스트로이어 효과로 사정거리 안 모두에게|차례당 뱅! 제한에 포함되지 않음|장착한 뒤에는 카드를 뒤집어 뒷면 재장전','원작 EX 종막: 이시보셋 + 전용 무기.','사정거리 안에 적이 여럿일 때','같은 편도 맞음'),
+    Object.assign(E('재장전','ops',2,'내 차례','U4·T5','손패를 모두 버리고 카드 4장을 뽑는다. 그 뒤 내 차례를 끝낸다.','종막: 디스트로이어를 장착하고 있을 때만','C07-E1의 뒷면. 같은 EX 카드라 함께 소진된다.','손패가 쓸모없을 때, 다음 바퀴를 준비할 때','이번 차례의 남은 행동을 포기함'),{code:'E1′'})],
+ xcard:`<article class="card weapon"><div class="ch"><span class="id">무기</span><h4>종막: 디스트로이어</h4></div><img src="img/weapon-hina.png" alt="종막: 디스트로이어"><div class="small">The End: Destroyer · 終幕：デストロイヤー (블루 아카이브 위키). 한국 서버 표기는 확인 필요.</div>
+ <div class="tags">${kw('결속')}<span class="tg">장착 카드</span><span class="tg">무기</span></div><div class="effx"><p class="ln">${kw('내가 쓰는 뱅! 카드는 사정거리 안의 다른 플레이어 모두를 대상으로 한다.')}</p></div>
+ <div class="lims"><b>제한</b><span class="lim">사정거리 2</span><span class="lim">동시 공격: 처리 도중 누가 쓰러져도 나머지 대상 모두 적용</span></div>${BOND}</article>`,},
+{code:'C08',id:'iori',name:'이오리',school:'gehenna',club:'선도부',weapon:'SR',role:'공격수 · 후열',
+ v:[1,1,2,3,1],vn:'공격 일변도. 버티는 수단이 없습니다.',
+ a:[A('일발필중','원작 패시브','상시','B2','내 뱅!을 막으려고 쓰는 첫 번째 빗나감!은 무효가 된다.','엄폐에는 적용되지 않음','원작 패시브: 명중 증가.','상대가 빗나감!을 1장만 들고 있을 때','엄폐로 회피될 때')],
+ e:[E('일망타진','atk',3,'내 차례','U4','주사위 3개를 굴리고, 짝수가 나온 개수만큼 뱅!을 한 번씩 쓴다. 매번 사정거리 안에서 아직 고르지 않은 플레이어를 대상으로 한다.','차례당 뱅! 제한에 포함되지 않음|고를 수 있는 플레이어가 모자라면 이미 고른 플레이어를 다시 고를 수 있음','뱅! 기댓값 1.5발을 여러 명에게 나눠 쏨. 한 명을 몰아 잡기보다 판 전체를 흔듦.','사정거리 안에 상대가 많을 때','0발이 나올 수 있음. 같은 편도 맞힐 수 있음')]},
+{code:'C09',id:'haruna',name:'하루나',school:'gehenna',club:'미식연구회 (부장)',weapon:'SR',role:'공격수 · 후열',
+ v:[3,1,2,2,2],vn:'최대 생명력을 넘겨 회복해 오래 버티고, 장비를 부숩니다.',
+ a:[A('미식가의 품격','원작 패시브','상시','H','최대 생명력을 넘어서 회복할 수 있다.','','원작 패시브: 최대 HP 증가. 규칙을 비트는 능력.','회복 카드를 아껴 둔 후반','회복 카드가 없을 때')],
+ e:[E('관통하는 우아함','atk',3,'내 차례','U4·B3','사정거리 안의 1명에게 뱅!을 쓴다. 이 뱅!이 명중하면 그 플레이어 앞에 놓인 카드 1장을 추가로 골라 버릴 수 있다.','차례당 뱅! 제한에 포함되지 않음','뱅!(2) + 명중 시 캣 벌로우(1).','엄폐물·좋은 무기를 가진 상대','장비가 없는 상대')]},
+{code:'C10',id:'yuuka',name:'유우카',school:'millennium',club:'세미나 (회계)',weapon:'SMG',role:'탱커 · 전열',
+ v:[3,1,1,1,3],vn:'카드를 골라 받고 보호막으로 버팁니다. 공격은 약합니다.',
+ a:[A('최적해 도출','원작 매칭 · 키트 칼슨','상시','T3','카드 뽑기 단계에서 2장을 가져오는 대신, 덱 위 3장을 보고 2장을 가져온다. 나머지 1장은 덱 위에 되돌린다.','','주판을 쓰는 수학 천재.','필요한 카드를 골라야 할 때','덱 위에 쓸 카드가 없을 때')],
+ e:[E('Q.E.D','def',2,'자유','D2','덱 위 3장을 공개하고, 그중 뱅!이 아닌 카드 수만큼 보호막을 얻는다. 공개한 카드는 버린다.','보호막은 다음 내 차례가 끝나면 사라짐','덱 80장 중 뱅!이 아닌 카드 55장(69%). 평균 보호막 2.06 (0개 3% · 1개 20% · 2개 45% · 3개 32%). 보호막은 명중을 막지 못하고 공격받지 않으면 사라지므로 1개 ≈ 0.5 AP로 보고 3에서 2로 내림.','공격 직전에 미리 깔 때','공개한 카드가 뱅!뿐이면 보호막 0')]},
+{code:'C11',id:'neru',name:'네루',school:'millennium',club:'C&C (리더)',weapon:'SMG ×2',role:'공격수 · 전열',
+ v:[1,1,1,3,1],vn:'맞을수록 분노가 쌓여 한 방이 세지지만, 피해를 줄이는 효과는 없습니다. 생명력 5 후보가 되면 생존이 오릅니다.',
+ a:[A('분노','원작 일반 스킬','반응 + 패시브','B1·U5','반응 조건: 내가 공격의 대상이 되었을 때.|효과: 분노 1을 얻는다.|패시브: 내가 뱅! 카드를 사용한 뒤, 덱 위에서 분노 수만큼 카드를 보고 뱅! 카드가 있으면 그중 1장을 가져올 수 있다. 나머지는 섞어서 되돌린다.','분노는 최대 6','맞으면 더 사나워지고, 기관단총을 쉬지 않고 재장전.','집중 공격을 받을 때','아무도 나를 노리지 않을 때')],
+ e:[E('뭐야? 죽고 싶냐?','atk',5,'내 차례','U2·U4','분노 수만큼 이 EX 스킬의 AP 비용이 줄어든다.|사정거리 안의 1명을 고른다. 분노 수만큼 주사위를 1개씩 굴려, 짝수마다 그 플레이어에게 뱅!을 쓴다.|그 뒤 내 분노를 모두 없앤다.','분노가 없으면 쓸 수 없음|AP 비용은 0 아래로 내려가지 않음|차례당 뱅! 제한에 포함되지 않음|이 EX 스킬로 잃는 생명력은 최대 2','뱅! 평균 분노 ÷ 2번. 기본 5에서 분노만큼 깎음 (분노 2면 3, 5 이상이면 0).','분노를 많이 모은 뒤','분노가 적을 때. 쓰면 A1 패시브도 0이 됨')]},
+{code:'C12',id:'asuna',name:'아스나',school:'millennium',club:'C&C',weapon:'AR',role:'공격수 · 중열',
+ v:[2,1,2,2,3],vn:'주사위를 굴릴 때마다 행운을 쌓아 원하는 결과가 나올 때까지 다시 굴리고, 카드를 더 뽑는 만능형.',
+ a:[A('행운','원작 매칭 · 럭키 듀크','반응 + 패시브','J','반응 조건: 내가 주사위를 굴리기 전.|효과: 결속 더미에서 행운 1장을 가져와 앞에 놓는다.|패시브: 주사위를 굴린 뒤, 내 앞의 행운 1장을 버리고 다시 굴릴 수 있다.','다시 굴린 주사위로는 행운을 얻지 않음|행운이 있는 만큼 반복 가능|행운은 결속 더미에 3장','결과는 늘 좋게 끝나는 사람. 판정을 할수록 행운이 쌓임. (2026-12-09: 「한 번 다시 굴리기」 대체)','감옥·폭탄·엄폐물 판정, 주사위를 굴리는 EX','주사위를 굴릴 일이 없는 판')],
+ e:[E('직감','ops',3,'반응','T3','반응 조건: 카드를 뽑을 때.|효과: 주사위 1개를 굴려, 홀수면 1장, 짝수면 2장을 더 뽑는다.','','원작 설정: 동물적인 직감. 평균 1.5장이라 3.','손패가 모자랄 때','AP를 공격에 다 써야 할 때')]},
+{code:'C13',id:'maki',name:'마키',school:'millennium',club:'베리타스',weapon:'MG',role:'공격수 · 후열',
+ v:[2,1,2,2,2],vn:'페인트탄으로 상대의 장비와 결속 카드를 소진시켜 무력화합니다.',
+ a:[A('받아라, 페인트볼!','원작 일반 스킬','반응','B3','반응 조건: 내가 쓴 뱅! 카드가 명중했을 때.|효과: 그 플레이어 앞의 카드 1장을 골라 소진시킨다.','뱅! 카드로 쓴 뱅!만 (EX 스킬·기관총·드론 등은 아님)|상태 카드는 고를 수 없음','원작 일반 스킬: 방어력 감소. 전용 무기 「오트 래커」는 실탄과 페인트탄을 함께 쏘는 개조 기관총.','장비를 깐 상대를 같은 편이 이어서 노릴 때','앞에 카드가 없는 상대')],
+ e:[E('페인트볼 마킹','atk',3,'내 차례','U4·B3','@others+bang 나를 제외한 모든 플레이어에게 뱅!|명중한 플레이어마다 받아라, 페인트볼!을 적용한다.','','MG 컨셉: 기관총 + 마키의 능력.','상대들이 장비를 많이 깔았을 때','같은 편도 맞음')]},
+{code:'C14',id:'arisu',name:'아리스',school:'millennium',club:'게임개발부',weapon:'RG (레일건)',role:'공격수 · 후열',
+ v:[1,1,1,3,2],vn:'슈퍼노바를 잡으면 막을 수 없는 빔!을 쏘지만, 그 전까지는 약합니다.',
+ a:[A('세상의 규칙을 깨겠습니다!','고유','상시','U5','같은 이름의 카드를 여러 장 장착할 수 있다.','무기를 1장만 장착하는 규칙은 그대로','RPG 게이머. 같은 장비를 겹쳐 끼는 "버그 플레이".','엄폐물·조준경이 여러 장 들어올 때','장비 카드가 적을 때')],
+ e:[E('깨어나라, 슈퍼노바!','atk',4,'내 차례','U4','내 결속 카드에서 빛의 검: 슈퍼노바를 찾아 장착한다. 이미 장착하고 있으면 이 EX 스킬은 빛이여!가 된다.','원래 무기는 버림','원작 전용 무기. 히나 C07-E1과 같은 값 4.','일찍 장착해 오래 쓸 때','캣 벌로우로 무기가 버려질 때'),
+    Object.assign(E('빛이여!','atk',2,'내 차례','U4','거리에 상관없이 1명에게 빔!을 쓴다.','빛의 검: 슈퍼노바를 장착하고 있을 때만','원작 EX "세상의 규칙을 깨겠습니다!"(직선 관통). 빔! 1번 = 피해 1 + 손패 1장 무작위 버림, 회피 불가. (2026-12-09: 주사위 3개 → 거리 무관 빔! 1번, AP 2)','멀리 있는 상대','슈퍼노바가 소진되었을 때'),{code:'E1′'})],
+ xcard:`<article class="card weapon"><div class="ch"><span class="id">무기</span><h4>빛의 검: 슈퍼노바</h4></div><img src="img/weapon-arisu.png" alt="빛의 검: 슈퍼노바"><div class="small">光の剣：スーパーノヴァ (블루 아카이브 위키). 한국 서버 표기는 확인 필요.</div>
+ <div class="tags">${kw('결속')}<span class="tg">장착 카드</span><span class="tg">무기</span></div><div class="effx"><p class="ln">${kw('내 뱅! 카드는 빔! 효과로 변경된다.')}</p><p class="ln small">${kw('빔!: 사정거리 안의 1명을 공격한다. 빗나감!·엄폐 등 뱅!에 대응하는 효과를 쓸 수 없고, 맞은 플레이어는 손패 1장을 무작위로 버린다.')}</p></div>
+ <div class="lims"><b>제한</b><span class="lim">사정거리 1</span><span class="lim">${kw('차례당 뱅! 제한은 그대로')}</span></div></article>`,
+ q:`<p><b>충전을 뺀 이유</b>: 충전 토큰은 차례 끝마다 세고, 쏠 때 대상 수·피해를 다시 계산해야 해서 손이 많이 갑니다. 또 뱅! 카드에 붙으면 "충전된 뱅!"이 뱅! 취급인지 아닌지 갈려 다른 효과와 부딪힙니다. 그래서 히나처럼 <b>장착 → EX가 바뀜</b> 구조로 맞추고, 충전은 "주사위 3개"로 바꿨습니다.</p>
+ <p><b>다른 안</b>: 충전을 꼭 살리려면 슈퍼노바 카드 위에 충전 토큰을 올리는 방식 (내 차례가 끝날 때 남은 AP가 2 이상이면 충전 +1, 최대 3). 빛이여!는 충전 수만큼 주사위를 굴리고 충전을 모두 없앱니다. 토큰이 무기 위에만 있어서 뱅! 카드와 부딪히지 않습니다.</p>
+ <p><b>확인할 점</b>: 빔!은 막을 수 없고 맞으면 손패 1장을 버리게 해서 강합니다. 카드 AP 비용이 없어져 따로 대가가 없으니 시험해 봐야 합니다. 빔! 전용 회피는 나중에 추가할 수 있음.</p>`,},
+{code:'C15',id:'mika',name:'미카',school:'trinity',club:'티파티',weapon:'SMG',role:'공격수 · 전열',
+ v:[3,1,1,2,2],vn:'한 차례에 생명력을 1만 잃어 몰아치기에 매우 강합니다.',
+ a:[A('베네딕티오','원작 서브 스킬','반응','D3','반응 조건: 생명력을 잃었을 때.|효과: 이번 차례가 끝날 때까지 무적이 된다.','','원작 서브 스킬: 받는 피해 감소.','한 사람이 몰아치는 킬각','여러 차례에 걸쳐 1씩 맞을 때')],
+ e:[E('키리에 엘레이손','atk',4,'내 차례','U4·D1','나는 내 다음 차례가 시작할 때까지 무적이 된다.|거리에 상관없이 1명을 고른다. 그 플레이어의 지금 생명력만큼 주사위를 굴려 6이 하나라도 나오면 피해 2, 아니면 피해 1의 뱅!을 그 플레이어에게 쓴다.','차례당 뱅! 제한에 포함되지 않음','원작 EX: 대상의 현재 HP가 높을수록 강함. 6이 1개 이상: 생명력 2 → 31%, 3 → 42%, 4 → 52%, 5 → 60%. 평균 피해 1.3~1.6 (회피 전). (2026-12-09: 직접 피해 → 빗나감!으로 피할 수 있는 뱅!)','생명력이 많은 상대, 보안관','다친 상대에게는 피해 1에 그침')]},
+{code:'C16',id:'hifumi',name:'히후미',school:'trinity',club:'보충수업부 (부장)',weapon:'AR',role:'공격수 · 중열',hp:3,
+ v:[2,1,1,1,2],vn:'생명력 3. 페로로 인형(빗나감!)으로 버티고, 인형을 다 쓰면 거리가 1 늘어납니다.',
+ xh:`<h3 class="sec">페로로 인형 <small>게임 시작에 1장 + C16-E1로 2장 놓는 일시적 카드 · 3장</small></h3><div class="box" style="margin-top:0"><div class="scroll"><table class="t"><thead><tr><th>카드</th><th>버려서 쓰는 효과</th><th>쓸 수 있는 때</th></tr></thead><tbody>
+ <tr><td><b>페로로 인형</b> ×3</td><td>${kw('도발')}, ${kw('빗나감!')}</td><td>${phase('B2')}</td></tr></tbody></table></div>
+ <div class="lims"><b>제한</b><span class="lim">쓸 때는 AP가 들지 않음 (놓을 때 이미 냄)</span><span class="lim">게임 시작에 1장을 놓고 시작</span></div>${BOND}<p class="small" style="margin-top:8px"><b>도발</b>: 뱅! 공격 대상을 자신으로 변경할 수 있다 (아이콘: 페로로). 대상이 된 뒤 이 카드를 빗나감!으로 써서 막을 수 있다.</p></div>`,
+ a:[A('페로로 님이 지켜 줘요','고유','상시','U1','게임을 시작할 때 내 결속 카드에서 페로로 인형 1장을 찾아 내 앞에 놓고 시작한다.|내 앞에 페로로 인형이 없으면, 다른 플레이어가 나를 볼 때 거리가 1 증가한다.','','페로로 굿즈 뒤에 숨는 겁 많은 부장. 인형을 다 쓰면 몸을 숨긴다 (라이딩과 같은 효과). (2026-12-09: 「인형 1장마다 거리 +1, 버려지면 1장」 대체)','첫 바퀴 (인형 1장)','인형이 깔려 있는 동안은 거리 효과 없음')],
+ e:[E('도와주세요, 페로로 님!','def',3,'내 차례','U4','내 결속 카드에서 페로로 인형 2장을 찾아 내 앞에 놓는다.','','빗나감! 2장(2). 인형이 있는 동안 A1 거리 효과는 꺼짐.','다음 바퀴의 집중 공격을 미리 대비할 때','캣 벌로우로 버려질 수 있음')]},
+{code:'C17',id:'azusa',name:'아즈사',school:'trinity',club:'보충수업부',weapon:'AR',role:'서포터 · 중열',hp:3,
+ v:[1,1,1,3,2],vn:'내 차례에는 상대 장비가 통하지 않고, EX로 피해 2의 뱅!을 꽂습니다. 생명력 3.',
+ a:[A('약점 노리기','원작 서브 스킬','상시','T1','내 차례 동안 다른 플레이어 앞의 장착 카드는 없는 것처럼 된다.','','원작 서브 스킬 이름. 상대의 엄폐물·라이딩·무기·결속 장착 카드를 무시하고 쏨. 내 차례에만. (2026-12-09: 「야전 정비」 대체)','엄폐물·라이딩으로 숨은 상대','장비가 없는 상대')],
+ e:[E('죽음을 선사하마','atk',5,'내 차례','U4','사정거리 안의 1명에게 피해 2의 뱅!을 쓴다.','차례당 뱅! 제한에 포함되지 않음','원작 EX 이름. 뱅!(2) + 피해 +1(3). 아즈사의 약점 노리기로 엄폐물이 통하지 않음. (2026-12-09: 「모든 것은 헛되도다」 대체)','엄폐물에 기대는 상대','빗나감!을 쥔 상대')]},
+{code:'C18',id:'kazusa',name:'카즈사',school:'trinity',club:'방과후 디저트부',weapon:'MG',role:'공격수 · 후열',
+ v:[2,1,1,3,2],vn:'회복 카드로 AP까지 채워 몰아칩니다.',
+ a:[A('슈거・하이','원작 패시브','반응','H','반응 조건: 생명력을 회복했을 때.|효과: AP 1을 회복한다.','AP는 최대 6을 넘지 않음|한 번 회복할 때마다 1 (회복량과 상관없음)','디저트를 먹으면 힘이 나는 캐릭터. 회복 카드·버티기·남이 준 회복·스위트・파이어 모두 해당.','회복 카드가 많을 때, 큰 차례 중간','회복 카드가 없을 때')],
+ e:[E('스위트・파이어','atk',3,'내 차례','U4','생명력 1을 회복한다.|@others+bang 나를 제외한 모든 플레이어에게 뱅!','','원작 EX: 재장전 + 큰 피해. MG 컨셉: 기관총 + 회복 1 (디저트부).','여럿을 한꺼번에 몰아칠 때','같은 편도 맞음')]},
+{code:'C19',id:'natsu',name:'나츠',school:'trinity',club:'방과후 디저트부',weapon:'SMG',role:'탱커 · 전열',hp:3,
+ v:[2,3,1,1,2],vn:'생명력 3. 맞을수록 카드를 받고, 그 카드로 회복합니다. 남의 상태 카드도 풀어 줍니다.',
+ a:[A('디저트 타임','원작 매칭 · 시드 케첨 + 바트 캐시디','자유 + 패시브','H·D3','카드 2장을 버리고 생명력 1을 회복할 수 있다.|패시브: 생명력을 1 잃을 때마다 카드 1장을 뽑는다.','','단 걸 먹으면 회복. 맞으면 카드가 들어와 다시 회복으로 돌림.','집중 공격을 받을 때','한 번에 크게 맞으면 회복이 못 따라감')],
+ e:[E('이럴 땐 이게 최고지','def',3,'자유','T2·H','나 또는 다른 플레이어 1명을 고른다. 그 플레이어를 정화하거나 생명력 1을 회복시킨다.','시작 판정 전에도 쓸 수 있음','회복(2)과 상태 해제 중 고르는 유연함까지 쳐서 3.','감옥 판정 직전, 혼란에 걸린 같은 편','상대 차례에 쓰려면 AP를 남겨 둬야 함')]},
+{code:'C20',id:'wakamo',name:'와카모',school:'hyakkiyako',club:'(정학 · 칠수인)',weapon:'SR',role:'공격수 · 후열',
+ v:[1,1,1,2,3],vn:'감옥에 갇히지 않고, 홍화점복으로 표식을 찍어 둡니다.',
+ a:[A('칠수인의 탈옥','고유 · 정학 중인 칠수인','상시','T2','감옥 판정을 하지 않고 언제나 감옥에서 탈출한다.','','감옥에서 몇 번이고 빠져나온 칠수인. 감옥 면역. (2026-12-09: 「주사위 1개 더 굴리기」 대체)','보안관 편이 감옥을 쓸 때','감옥이 없으면 효과 없음')],
+ e:[E('홍화점복','sta',3,'내 차례','U4','거리에 상관없이 1명에게 피해 1을 주고, 홍화점복 상태 카드를 놓는다.|홍화점복: 이 카드가 놓인 플레이어가 생명력을 잃으면 카드를 뒤집는다. 내 다음 차례가 시작할 때 버리고, 뒤집혀 있었으면 그 플레이어에게 피해 1을 준다.','피해는 직접 피해|홍화점복은 게임에 1장|내가 전투 불능이 되면 홍화점복을 버림','원작 EX 이름. 표식을 찍어 두면 다른 플레이어가 그 대상을 때릴 때 와카모 피해 1이 예약됨. 피해량은 늘 1이라 딜 서포터로 크지 않고, 내버려 두면 계속 귀찮은 쪽. (2026-12-09: 「약탈의 시간」 대체)','여럿이 노리는 상대','아무도 공격하지 않는 판')]}
+];
+const HPC={mika:5,neru:5,yuuka:5,arisu:3,iori:3,kazusa:3};for(const c of C)if(HPC[c.id])c.hpc=HPC[c.id];
+
+const rail=document.getElementById('rail'),sheet=document.getElementById('sheet');
+const gems=n=>Array.from({length:4},(_,i)=>`<i class="gem${i<n?'':' off'}"></i>`).join('');
+const gb=(g,b)=>`<div class="gb"><div class="g"><b>유리한 상황</b>${kw(g)}</div><div class="b"><b>불리한 상황</b>${kw(b)}</div></div>`;
+const tchip=t=>`<span class="tg${/^(반응|자유)/.test(t)?' react':''}">${t}</span>`;
+const tend=l=>l.map(t=>`<span class="tend" style="background:${TEND[t]}">${t}</span>`).join('');
+const cand=c=>c?' cand':'';const ctag=c=>c?'<span class="tg ctg">후보</span>':'';
+function aCard(id,x,c){return `<article class="card${cand(c)}" id="${id}"><div class="ch"><span class="id">${id}</span><h4>${x.n}</h4>${ctag(c)}</div>
+ <div class="tags"><span class="tg${x.src.startsWith('원작 매칭')?' match':''}">${x.src}</span>${tchip(x.t)}${phase(x.p)}</div>${body(x.s)}${lims(x.lim)}${x.con?`<div class="row"><b>컨셉</b> ${x.con}</div>`:''}${gb(x.g,x.b)}</article>`;}
+function eCard(id,x,c){return `<article class="card${cand(c)}" id="${id}"><div class="ch"><span class="id">${id}</span><h4>${x.n}</h4>${ctag(c)}<span class="ap">${gems(x.ap)} AP ${x.ap} · <span class="kw kw-st" tabindex="0" data-tip="${esc(KW['소진'][1])}">소진</span></span></div>
+ <div class="tags"><span class="k ${x.k}">${KIND[x.k]}</span>${tchip(x.t)}${phase(x.p)}</div>${body(x.s)}${lims(x.lim)}<div class="row"><b>컨셉</b> ${x.con}</div>${gb(x.g,x.b)}</article>`;}
+const stars=n=>'★'.repeat(n)+'<span class="off">'+'★'.repeat(3-n)+'</span>';
+function evalBox(c){if(!c.v)return '<p class="small">결정된 효과가 없어 평가를 보류합니다.</p>';
+ return `<div class="evgrid"><div><div class="small" style="margin-bottom:4px">세부 축 (2 = 보통)</div><table class="t axes"><tbody>${AX.map((a,i)=>`<tr><th>${a}</th><td class="stars">${stars(c.v[i])}</td><td class="small">${AXD[a]}</td></tr>`).join('')}</tbody></table><p class="small">${c.vn}</p></div>
+ <div><div class="small" style="margin-bottom:4px">역할 점수 (세부 축으로 계산)</div><table class="t roles"><tbody>${Object.keys(ROLE).map(k=>`<tr><th>${ROLE[k][0]}</th><td class="stars">${stars(roleScore(c,k))}</td><td class="small">${ROLE[k][2]}${c.adj?.[k]?` <b>${c.adj[k][0]>0?'+1':'−1'}</b> ${c.adj[k][1]}`:''}</td></tr>`).join('')}</tbody></table></div></div>
+ <p class="small">결정된 효과만으로 매긴 값입니다. 보류된 부분이 정해지면 다시 계산하고, 시뮬레이션이 완성되면 실제 승률로 바꿉니다.</p>`;}
+function charPage(c){const S=SCHOOL[c.school],O=ORIG[c.id];const ex=c.e.map((x,i)=>eCard(`${c.code}-${x.code||'E'+(i+1)}`,x)).join('')+(c.xcard||'');
+ const ca=(c.ca||[]).map((x,i)=>aCard(`${c.code}-A${c.a.length+i+1}`,x,1)).join(''),ce=(c.ce||[]).map((x,i)=>eCard(`${c.code}-E${c.e.filter(x=>!x.code).length+i+1}`,x,1)).join('');
+ return `<section style="--school:${S.color}"><div class="hero"><img class="pt" src="img/${c.id}.png" alt="${c.name}">
+ <div><h2>${c.name}</h2><div class="meta">${c.code} · ${S.name} · ${c.club}</div>
+ <div class="chips"><span class="chip">${c.weapon}</span><span class="chip">${c.role}</span><span class="chip">생명력 ${c.hp||4}${c.hpc?` · 후보 ${c.hpc}`:''}</span><span class="chip">취미 · ${O.hobby}</span></div></div></div>
+ ${c.hold?`<div class="box" style="border-left:5px solid #9aa3b2"><b>보류</b> · ${c.hold}</div>`:''}
+ <details class="orig"><summary>원작 스킬 (블루 아카이브, 최대 레벨 기준 수치)</summary><div class="scroll"><table class="stack"><thead><tr><th>종류</th><th>이름</th><th>효과</th></tr></thead><tbody>${O.s.map(o=>`<tr><td data-l="종류">${o[0]}${o[2]?` · 코스트 ${o[2]}`:''}</td><td data-l="이름">${o[1]}</td><td data-l="효과">${o[3]}</td></tr>`).join('')}</tbody></table></div></details>
+ <h3 class="sec">고유 능력</h3>${c.a.length?`<div class="cards">${c.a.map((x,i)=>aCard(`${c.code}-A${i+1}`,x)).join('')}</div>`:'<p class="small">미정</p>'}
+ <h3 class="sec">EX 스킬 <small>AP를 내고 카드를 뒤집어(소진) 발동 · 내 차례가 끝날 때 준비 상태로</small></h3>${ex?`<div class="cards">${ex}</div>`:'<p class="small">미정</p>'}
+ ${c.xh||''}${ca||ce?`<h3 class="sec">후보 <small>아직 결정 안 됨 · 골라 주세요</small></h3>${ca?`<h4 class="sub">고유 능력 후보</h4><div class="cards">${ca}</div>`:''}${ce?`<h4 class="sub">EX 후보</h4><div class="cards">${ce}</div>`:''}`:''}${c.q?`<h3 class="sec">검토할 점</h3><div class="box" style="margin-top:0">${c.q}</div>`:''}
+ <h3 class="sec">역할별 평가</h3><div class="box" style="margin-top:0">${evalBox(c)}</div></section>`;}
+const BANG=[['바트 캐시디',4,'생명력을 1 잃을 때마다 카드 1장을 뽑는다.'],['블랙 잭',4,'카드 뽑기 단계에 둘째 장을 공개한다. 하트·다이아면 1장을 더 뽑는다.'],['캘러미티 자넷',4,'뱅!과 빗나감!을 서로 바꿔 쓸 수 있다.'],['엘 그링고',3,'피해를 받을 때마다 공격자의 손패에서 1장을 무작위로 가져온다.'],['제시 존스',4,'카드 뽑기 단계의 첫 장을 다른 플레이어 손패에서 가져올 수 있다.'],['주르도네',4,'항상 술통(엄폐물)이 있는 것으로 친다.'],['키트 칼슨',4,'카드 뽑기 단계에 3장을 보고 2장을 가진다.'],['럭키 듀크',4,'판정할 때 2장을 뒤집어 하나를 고른다.'],['폴 레그렛',3,'다른 플레이어가 나를 볼 때 거리가 1 증가한다.'],['페드로 라미레즈',4,'카드 뽑기 단계의 첫 장을 버린 더미 맨 위에서 가져올 수 있다.'],['로즈 둘란',4,'다른 플레이어를 볼 때 거리 −1.'],['시드 케첨',4,'카드 2장을 버리고 생명력 1을 회복할 수 있다.'],['슬랩 더 킬러',4,'그의 뱅!은 빗나감! 2장으로만 회피할 수 있다.'],['수지 라파예트',4,'손패가 0장이 되면 1장을 뽑는다.'],['벌처 샘',4,'탈락한 플레이어의 카드를 모두 가져온다.'],['윌리 더 키드',4,'뱅!을 횟수 제한 없이 쓸 수 있다.']];
+const HINT={'블랙 잭':'판정은 주사위 짝수','캘러미티 자넷':'이전 후보: 와카모','폴 레그렛':'눈에 띄기 싫어하는 학생이면 누구든','로즈 둘란':'저격수(SR) 후보: 하루나·와카모·아루','슬랩 더 킬러':'이오리 일발필중과 비슷함','벌처 샘':'이 게임에서는 "전투 불능이 된 플레이어의 카드를 모두 가져온다"'};
+function bangPage(){const find=n=>{for(const c of C)for(const [i,a] of c.a.entries())if(a.src.includes(n))return [c,i];return null};
+ const findc=n=>{for(const c of C)for(const [i,a] of (c.ca||[]).entries())if(a.src.includes(n))return [c,c.a.length+i];return null};
+ const rows=BANG.map(b=>{const f=find(b[0]);return {f,html:`<tr><td><b>${b[0]}</b><div class="small">생명력 ${b[1]}</div></td><td>${kw(b[2])}</td><td>${f?`<a href="#${f[0].id}">${f[0].name} ${f[0].code}-A${f[1]+1}</a>`:(g=>g?`<span class="tg ctg">후보</span> <a href="#${g[0].id}">${g[0].name} ${g[0].code}-A${g[1]+1}</a>`:'<span class="tg" style="background:#9aa3b2;color:#fff">미배정</span>')(findc(b[0]))}${HINT[b[0]]?`<div class="small">${HINT[b[0]]}</div>`:''}</td></tr>`}});
+ const tbl=l=>`<div class="scroll"><table class="t"><thead><tr><th>원작 캐릭터</th><th>능력</th><th>배정</th></tr></thead><tbody>${l.map(r=>r.html).join('')}</tbody></table></div>`;
+ return `<section style="--school:var(--sky)"><div class="box"><h3>원작 BANG! 캐릭터 능력</h3><p class="small">기본판 16명. 판정은 원작의 카드 뒤집기 대신 이 게임의 주사위로 옮깁니다. 한글 이름은 국내판 표기를 확인해 주세요.</p></div>
+ <h3 class="sec">아직 배정 안 됨</h3><div class="box" style="margin-top:0">${tbl(rows.filter(r=>!r.f))}</div>
+ <h3 class="sec">배정됨</h3><div class="box" style="margin-top:0">${tbl(rows.filter(r=>r.f))}</div></section>`;}
+
+function schoolPage(k,club){const S=SCHOOL[k],L=C.filter(c=>c.school===k&&(!club||clubOf(c)===club));
+ const nm=(x,cd,c)=>`<div class="sl${c?' c':''}"><span class="sid">${cd}</span> <b>${x.n}</b>${x.ap!=null?` <span class="small">AP ${x.ap}</span>`:''}${c?' <span class="tg ctg">후보</span>':''} <span class="small">${x.t}</span></div>`;
+ const col=(c,ka,ke)=>{const a=c[ka]||[],e=c[ke]||[],o=ka==='ca'?c.a.length:0,oe=ke==='ce'?c.e.filter(x=>!x.code).length:0,cc=ka==='ca';
+  return a.map((x,i)=>nm(x,`A${o+i+1}`,cc)).join('')+e.map((x,i)=>nm(x,x.code||`E${oe+i+1}`,cc)).join('')||'<span class="small">없음</span>'};
+ const st=c=>!c.a.length||!c.e.length?'<span class="tg" style="background:#d08a12;color:#fff">미정 있음</span>':'<span class="tg" style="background:#1f9d6a;color:#fff">확정</span>';
+ const info=club?clubInfo(k,club):null,todos=club?[]:(CLUBS[k]||[]).filter(x=>!C.some(c=>c.school===k&&clubOf(c)===x.n));
+ const head=`<section style="--school:${S.color}"><div class="hero">${emb(k,'pt','object-fit:contain;background:#fff')}
+ <div><h2>${club?`${club} <small style="font-size:60%;opacity:.85">${S.name}</small>`:S.name}</h2><div class="meta">${L.length?L.length+'명':'구현된 캐릭터 없음'}${club?'':` · ${clubsOf(k).join(' · ')}`}</div></div></div>${info?todoClubBox(k,info):''}`;
+ const todoList=todos.length?`<h3 class="sec">미구현 동아리 <small>컨셉을 잡을 때 참고</small></h3>${todos.map(x=>todoClubBox(k,x)).join('')}`:'';
+ if(!L.length)return head+todoList+'</section>';
+ return head+`
+ <div class="box"><div class="scroll"><table class="t sch"><thead><tr><th>캐릭터</th><th>확정</th><th>후보</th></tr></thead><tbody>
+ ${L.map((c,i)=>(!club&&(i===0||clubOf(L[i-1])!==clubOf(c))?`<tr><th colspan="3" style="text-align:left;padding-top:12px;color:var(--school)"><a href="#${clubKey(k,clubOf(c))}">${clubOf(c)}</a></th></tr>`:'')+`<tr><td><a href="#${c.id}" class="who"><img src="img/${c.id}.png" alt="">${c.name}</a><div class="small">${c.code} · ${c.weapon} · ${c.role}</div>${st(c)}</td><td>${col(c,'a','e')}</td><td>${col(c,'ca','ce')}</td></tr>`).join('')}
+ </tbody></table></div><p class="small">이름을 누르면 캐릭터 페이지로 갑니다. 세력·동아리 안에서 역할·EX 비용이 겹치지 않는지 비교할 때 쓰세요.</p></div>
+ <h3 class="sec">역할 점수 비교</h3><div class="box" style="margin-top:0"><div class="scroll"><table class="t"><thead><tr><th>캐릭터</th>${AX.map(a=>`<th>${a}</th>`).join('')}${Object.values(ROLE).map(r=>`<th>${r[0]}</th>`).join('')}</tr></thead><tbody>
+ ${L.map(c=>`<tr><th>${c.name}</th>${c.v?AX.map((a,i)=>`<td>${c.v[i]}</td>`).join('')+Object.keys(ROLE).map(r=>`<td><b>${roleScore(c,r)}</b></td>`).join(''):`<td colspan="9" class="small">보류</td>`}</tr>`).join('')}
+ </tbody></table></div></div>${todoList}</section>`;}
+const dice=n=>`<span class="dice">${[1,2,3,4,5,6].map(v=>`<i class="${n==='even'?(v%2===0?'on':''):n==='odd'?(v%2?'on':''):(v===6?'on':'')}"></i>`).join('')}</span>`;
+function roleSummary(){const R=C.filter(c=>c.v);return Object.keys(ROLE).map(k=>{const hi=R.filter(c=>roleScore(c,k)===3),lo=R.filter(c=>roleScore(c,k)===1);const ln=l=>l.map(c=>`<a href="#${c.id}">${c.name}</a>`).join(', ')||'없음';
+ return `<div class="role"><h4>${ROLE[k][0]}</h4><p class="small">${ROLE[k][1]} 점수 = ${ROLE[k][2]}.</p><p><b class="hi">★3 유리</b> ${ln(hi)}</p><p><b class="lo">★1 불리</b> ${ln(lo)}</p></div>`}).join('');}
+const phTable=keys=>`<table class="t"><tbody>${keys.map(k=>`<tr><th style="width:9em">${k} ${PH[k][0]}</th><td>${kw(PH[k][1])}</td></tr>`).join('')}</tbody></table>`;
+function overview(){
+ return `<section style="--school:var(--sky)">
+ <div class="box"><h3>설계 원칙</h3><ul class="tight">
+ <li><b>뱅!의 블루 아카이브 판</b>: 원작 규칙을 그대로 두고, 캐릭터마다 고유 능력과 EX 스킬만 얹습니다.</li>
+ <li><b>한 방에 끝나지 않게</b>: EX 하나로 잃는 생명력은 기본 1, 많아도 2.</li>
+ 
+ <li><b>뱅!으로 취급하면 설명을 줄임</b>: "뱅!을 쓴다"라고 적으면 회피·사정거리 같은 뱅! 규칙은 따로 적지 않습니다. 뱅!이 아닌 피해는 <span class="kw kw-atk">결투</span>나 ${kw('직접 피해')}로 적습니다.</li>
+ <li><b>EX는 소진형</b>: AP를 내고 EX 카드를 뒤집어 소진합니다. 게임은 소진 상태로 시작하고 내 차례가 끝날 때 준비 상태로 돌아오므로, 반응형을 포함해 한 바퀴에 1번입니다. 첫 라운드에는 내 차례가 끝난 뒤부터 쓸 수 있습니다. 카드를 뒤집어 뒷면을 쓰는 방식은 보류하고, 지금은 앞면만 씁니다.</li>
+ <li><b>결속 카드</b>: 캐릭터 전용 카드(드론, 종막: 디스트로이어, 빛의 검: 슈퍼노바, 페로로 인형, 리틀 머신건 V, 알바비, 방탄 방패, 행운)는 그 캐릭터의 결속 더미에 둡니다. "내 결속 카드에서 ○○을 찾아 장착한다"로 꺼내고, ${kw('결속')} 규칙(소유권 이전 면역, 플레이 영역을 벗어나면 결속 더미로)을 따릅니다. 혼란·공포 같은 상태 카드는 공용 상태 카드 더미에 둡니다.</li></ul></div>
+ <div class="box"><h3>차례와 공격의 단계</h3><p class="small">모든 효과에 "적용 단계"를 붙였습니다. 여러 효과가 한 단계에 겹치면 공격자 → 대상 → 시계 방향 순서로 처리합니다 (제안).</p>
+ <div class="evgrid"><div><h4 style="margin:6px 0">내 차례</h4>${phTable(['T1','T2','T3','T4','T5','T6'])}</div><div><h4 style="margin:6px 0">카드·EX 사용 (T4 안에서 되풀이)</h4>${phTable(['U0','U1','U2','U3','U4','U5'])}</div></div>
+ <div class="evgrid"><div><h4 style="margin:6px 0">공격 (U4 안에서 대상마다)</h4>${phTable(['B1','B2','B3','B4'])}</div><div><h4 style="margin:6px 0">피해 (공격·다이너마이트·직접 피해 모두)</h4>${phTable(['D1','D2','D3','D4','D5'])}</div></div>
+ <p class="small">흐름 예: T4 → U0 → 뱅! 선언 U1 → 사용 U2 → 대응 U3 → 효과 처리 U4 [B1 대상이 됨 → B2 회피 → B3 명중 → D1~D5 → B4] → U5 → U0 → … → T5.</p>
+ <h4 style="margin:10px 0 4px">언제나</h4>${phTable(['J','H'])}</div>
+ <div class="box"><h3>효과 문법</h3><div class="scroll"><table class="t"><tbody>
+ <tr><th>타이밍</th><td><span class="tg">상시</span> <span class="tg">내 차례</span> <span class="tg react">반응</span> <span class="tg react">자유</span> 빈 타이밍(U0)마다, 다른 사람 차례에도 각 단계 사이에</td></tr>
+ <tr><th>적용 단계</th><td>${phase('B3')} 처럼 칩으로. 올리면 단계 설명이 나옵니다.</td></tr>
+ <tr><th>효과</th><td>1~2문장. 반응형은 <b class="lab">반응 조건</b> ~ / <b class="lab">효과</b> ~ 로 나눠 적습니다.</td></tr>
+ <tr><th>제한</th><td>괄호 대신 <span class="lim">제한</span> 칩. EX 뱅!의 턴당 제한 예외도 칩으로 표시합니다.</td></tr>
+ <tr><th>키워드</th><td>${kw('뱅!·빗나감! 같은 카드는 색 칩, 공포·보호막 같은 상태는 점선 밑줄')}. 올리면 (휴대폰은 누르면) 뜻이 나옵니다.</td></tr></tbody></table></div></div>
+ <div class="box"><h3>주사위 기준</h3><div class="scroll"><table class="t"><thead><tr><th>조건</th><th>확률</th><th>쓰는 곳</th></tr></thead><tbody>
+ <tr><td>${dice('six')} 6</td><td>17%</td><td>치명타(피해 2), 드문 추가 효과</td></tr>
+ <tr><td>${dice('even')} 짝수 / ${dice('odd')} 홀수</td><td>50%</td><td>상태 이상, 반격, 회피</td></tr>
+ <tr><td>${dice('even')} ${dice('even')} 2개 모두 짝수</td><td>25%</td><td>원작의 하트 판정(엄폐물·감옥 탈출 등)을 옮길 때</td></tr>
+ <tr><td>여러 개 굴려 세기</td><td>—</td><td>"짝수가 나온 개수만큼". 최대치를 제한으로 둠</td></tr></tbody></table></div></div>
+ <div class="box"><h3>키워드 사전</h3><div class="scroll"><table class="t"><tbody>${Object.entries(KW).filter(([,v])=>v[0]!=='card').map(([k,v])=>`<tr><th>${kw(k)}</th><td>${v[1]}</td></tr>`).join('')}</tbody></table></div></div>
+ <div class="box" id="ap"><h3>AP 규칙 (2026-12-07 개정: 카드 비용 폐지)</h3><ul class="tight">
+ <li><b>카드에는 AP 비용이 없습니다.</b> AP는 <b>EX 스킬에만</b> 씁니다. 카드 사용은 원작처럼 뱅! 1장 제한만 있습니다.</li>
+ <li>게임은 <b>AP 0</b>으로 시작합니다. <b>내 차례가 시작할 때 +1</b>, <b>생명력을 1 잃을 때마다 +1</b>. 최대 6, 남은 AP는 다음 차례로 넘어갑니다.</li>
+ <li>맞을수록 EX가 빨리 찹니다 — 몰린 쪽에 반격 수단을 주는 장치.</li>
+ <li>EX는 AP를 내고 카드를 뒤집어 소진합니다. 게임은 소진 상태로 시작하고, 내 차례가 끝날 때 준비 상태로 돌아옵니다.</li>
+ <li><b>내 차례에는 행동과 EX 스킬 중 하나만</b> 합니다 (2026-12-08). EX 스킬을 쓴 차례에는 카드·능력을 쓸 수 없고, 카드·능력을 쓴 차례에는 EX 스킬을 쓸 수 없습니다. 카드를 뽑는 것과 남의 공격에 대응하는 것은 행동이 아닙니다. 예외: 반응 EX(아스나 직감).</li></ul>
+ <p class="small">이전 규칙(카드마다 AP 비용, 라운드마다 AP 수급 증가)은 관리가 어려워 폐지. 비용에 기대던 능력은 대체: 노노미 리틀 머신건(기관총 AP −1 → 삭제, 카드 2장으로 기관총 차례마다 1번), 와카모 약탈의 시간(카드 비용 −1 → 뱅! 1장 더), 빛의 검: 슈퍼노바(뱅! 비용 +1 → 빔!: 빗나감!·술통 등 뱅! 대응 불가, 맞으면 대상이 손패 1장을 무작위로 버림). 아래 "AP 값 매기기"는 옛 기준이라 EX 비용은 다시 맞춰야 함.</p></div>
+ <div class="box" id="apval"><h3>AP 값 매기기 (EX 비용 기준)</h3>
+ <p class="small">카드에도 AP가 붙었으니, EX가 하는 일을 "카드 + 그 카드의 AP"로 바꿔 비용을 맞춥니다. EX는 카드를 쓰지 않는 대신 한 바퀴에 1번입니다.</p>
+ <div class="scroll"><table class="t"><thead><tr><th>효과</th><th>값</th><th>계산</th></tr></thead><tbody>
+ <tr><td>카드 1장 뽑기, ${kw('빗나감!')} 1장만큼 막기</td><td><b>1</b></td><td>카드 1장 ≈ 1 AP</td></tr>
+ <tr><td>${kw('보호막')} 1</td><td><b>0.5</b></td><td>명중은 막지 못하고, 공격받지 않으면 사라짐. 빗나감!·회복보다 낮게</td></tr>
+ <tr><td>${kw('뱅!')}을 쓴다 (카드 없이)</td><td><b>2</b></td><td>뱅! 카드 1 AP + 카드 1장</td></tr>
+ <tr><td>장착 카드 1장 버리기 / 가져오기</td><td><b>2</b></td><td>캣 벌로우·강탈! 1 AP + 카드 1장</td></tr>
+ <tr><td>뱅! + 추가 효과 (공포·장비 버리기·표식 등)</td><td><b>3</b></td><td>2 + 추가 효과 1</td></tr>
+ <tr><td>${kw('감옥')}·${kw('결투')} 효과</td><td><b>3</b></td><td>카드 2 AP + 카드 1장</td></tr>
+ <tr><td>${kw('기관총')} 효과, 전용 무기 장착</td><td><b>4</b></td><td>카드 3 AP + 카드 1장</td></tr>
+ <tr><td>확률·조건이 붙은 효과</td><td>−1</td><td>기댓값만큼 깎음 (예: 아스나 대박 아니면 쪽박 2)</td></tr></tbody></table></div>
+ <h4 style="margin:12px 0 4px">AP로 새로 할 수 있는 것</h4><ul class="tight">
+ <li><b>비용 줄이기</b>: 시로코 돌격대장, 히나 냉정한 선도부장, 노노미 플래티넘 카드, 세리카 귀찮게 하지 마!</li>
+ <li><b>비용 늘리기</b>: 아리스 슈퍼노바(내 뱅! +1, 대신 빔!), 히후미 페로로 님의 지원, 마키 시스템 해킹, 유우카 예산 삭감</li>
+ <li><b>AP 나눠 주기</b>: 노노미 한턱 쏠게요~, 나츠 이거 먹고 힘내</li>
+ <li><b>남은 AP 쓰기</b>: 세리카 알바비 정산, 호시노 아저씨는 좀 쉴게~</li></ul>
+ <h4 style="margin:12px 0 4px">나중에 정할 것</h4><ul class="tight">
+ <li><b>AP를 최대치까지 다시 채우는 효과</b>는 차례를 한 번 더 하는 것과 비슷해 너무 강할 수 있습니다. 넣지 않고, 피드백을 받으며 정합니다.</li>
+ <li>상대 차례를 끝내는 효과(카요코 노려보기)와 AP를 넘기는 효과(호시노)도 같은 이유로 비용을 시험해 봐야 합니다.</li></ul></div>
+ <div class="box" id="side"><h3>전용 카드 종류</h3><p class="small">결속 카드는 캐릭터마다 결속 더미에, 상태 카드는 공용 상태 카드 더미에 둡니다.</p>
+ <div class="scroll"><table class="t"><thead><tr><th>종류</th><th>카드</th><th>쓰는 캐릭터</th></tr></thead><tbody>
+ <tr><td>${kw('상태 카드')} (공용)</td><td>${kw('혼란')}, ${kw('공포')}, ${kw('트랩')}, 전용 ${kw('감옥')} (제안). 색·태그는 나중에</td><td>호시노·카요코·아즈사·이오리</td></tr>
+ <tr><td>무기 (결속)</td><td>${kw('종막: 디스트로이어')}, ${kw('빛의 검: 슈퍼노바')}</td><td>히나, 아리스</td></tr>
+ <tr><td>일시적 카드 (결속)</td><td>${kw('공격 드론')} 2장, ${kw('페로로 인형')} 2장</td><td>시로코, 히후미</td></tr>
+ <tr><td>장착 카드 (결속)</td><td>${kw('표식')}</td><td>마키</td></tr>
+ <tr><td>토큰</td><td>${kw('분노')}, ${kw('보호막')}</td><td>네루, 유우카</td></tr></tbody></table></div></div>
+ <div class="box" id="hp"><h3>생명력 3·5 캐릭터 후보</h3>
+ <p class="small">기본은 생명력 4. 5는 방어에 패널티를 붙여 지나치게 오래 버티지 않게, 3은 생존을 돕는 효과를 붙여 너무 빨리 퇴장하지 않게 합니다. 원작에도 생명력 3 캐릭터(폴 레그렛: 거리 1 증가, 엘 그링고: 맞으면 카드 빼앗기)가 있습니다.</p>
+ <div class="scroll"><table class="t"><thead><tr><th>캐릭터</th><th>생명력</th><th>붙이는 효과</th><th>이유</th></tr></thead><tbody>
+ <tr><td><a href="#mika">미카</a> C15</td><td><b>5</b></td><td>패널티: ${kw('빗나감!')}을 쓸 수 없다.</td><td>몸으로 버티는 괴력의 공주님. A1(한 차례에 1만 잃음)과 겹쳐, 버티지만 매 차례 확실히 닳음.</td></tr>
+ <tr><td><a href="#neru">네루</a> C11</td><td><b>5</b></td><td>패널티: ${kw('엄폐물')}을 장착할 수 없고 ${kw('엄폐')}를 받지 않는다.</td><td>맞으면서 돌격하는 성격. 맞을수록 분노가 쌓이는 A1과 맞음.</td></tr>
+ <tr><td><a href="#yuuka">유우카</a> C10</td><td><b>5</b></td><td>패널티: ${kw('빗나감!')}을 쓸 때 AP 1을 낸다 (원래 0).</td><td>회계라 뭐든 비용 처리. AP를 남겨야만 막을 수 있음. EX 보호막과 겹쳐 너무 단단하면 Q.E.D를 줄임.</td></tr>
+ <tr><td><a href="#arisu">아리스</a> C14</td><td><b>3</b></td><td>보조: 게임에 1번, ${phase('D5')} 대신 생명력 1로 남는다 ("용사는 쓰러지지 않아요").</td><td>작은 몸 + RPG 용사의 부활. 막을 수 없는 빔!을 가진 유리 대포.</td></tr>
+ <tr><td><a href="#iori">이오리</a> C08</td><td><b>3</b></td><td>보조: 다른 플레이어가 나를 볼 때 거리가 1 증가한다.</td><td>후열 저격수. 공격 일변도라 생존 축이 이미 1.</td></tr>
+ <tr><td><a href="#hifumi">히후미</a> C16 <span class="tg" style="background:#1f9d6a;color:#fff">확정</span></td><td><b>3</b></td><td>보조: 페로로 인형 2장(빗나감!) + 인형마다 거리 1 증가, 버려지면 1장.</td><td>겁 많은 성격, 인형 뒤에 숨음.</td></tr>
+ <tr><td><a href="#natsu">나츠</a> C19 <span class="tg" style="background:#1f9d6a;color:#fff">확정</span></td><td><b>3</b></td><td>보조: 생명력을 1 잃을 때마다 카드 1장 + 카드 2장으로 회복.</td><td>맞으며 버티는 탱커. 카드 수급을 보완.</td></tr>
+ <tr><td><a href="#kazusa">카즈사</a> C18</td><td><b>3</b></td><td>보조: 후보 능력 "눈에 띄지 않게"(거리 1 증가)와 짝.</td><td>원작 폴 레그렛도 생명력 3. 회복 카드를 AP로도 쓰니 회복을 아끼기 어려움.</td></tr></tbody></table></div>
+ <p class="small">보안관은 원작처럼 생명력 +1. 생명력이 정해지면 역할 평가의 생존 축에 ±1로 반영합니다. 캐릭터 페이지의 "생명력 4 · 후보 n" 칩으로 표시했습니다.</p></div>
+ <div class="box" id="roles"><h3>역할별 평가 방법</h3>
+ <p>캐릭터마다 다섯 축을 1~3으로 매기고 (2 = 보통), 역할 점수를 계산합니다. 광역 공격처럼 역할에 따라 득실이 갈리는 효과는 ±1로 보정하고 이유를 적습니다.</p>
+ <div class="scroll"><table class="t"><thead><tr><th>축</th><th>뜻</th></tr></thead><tbody>${AX.map(a=>`<tr><th>${a}</th><td>${AXD[a]}</td></tr>`).join('')}</tbody></table></div>
+ <div class="rolegrid" style="margin-top:12px">${roleSummary()}</div>
+ <p class="small">결정된 효과가 있는 캐릭터만 계산했습니다. 세리카·아리스는 보류. 정확한 값은 시뮬레이션을 몇 번 돌려 보고 바꿉니다.</p></div>
+ <div class="box" id="faint"><h3>전투 불능 규칙</h3><ol class="tight">
+ <li>생명력을 잃은 뒤(D3) 생명력이 0 이하면 ${phase('D4')}이 열린다. ${kw('맥주')} 같은 회복 카드나 회복 효과를 내 차례가 아니어도 쓸 수 있다. 이때 쓰는 회복 카드는 AP 0 (제안).</li>
+ <li>그 뒤 ${phase('D5')}을 한다. 그래도 0 이하면 ${kw('전투 불능')}이 된다. 원작의 탈락과 같다.</li>
+ <li>전투 불능이 되면 역할을 공개하고, 손패와 앞에 놓인 카드를 모두 버린다 (결속 카드는 결속 더미로). 원작 보상·벌칙(무법자를 쓰러뜨리면 카드 3장, 보안관이 부관을 쓰러뜨리면 모든 카드를 버림)도 이 단계에서 처리한다.</li>
+ <li>전투 불능인 플레이어는 대상이 되지 않고 거리 계산에서 빠진다. 저절로 돌아오지 않는다.</li>
+ <li>승리 조건은 원작과 같다. 보안관이 전투 불능이 되면 게임이 끝난다.</li></ol>
+ <h4 style="margin:12px 0 4px">부활 카드 (제안 · 몇 장만)</h4><div class="scroll"><table class="t"><thead><tr><th>카드</th><th>효과</th><th>장수</th></tr></thead><tbody>
+ <tr><td><b>구호 요청</b> (AP 3)</td><td>전투 불능인 플레이어 1명을 생명력 1로 돌아오게 한다. 그 플레이어는 카드 2장을 뽑는다. 공개된 역할은 그대로다.</td><td>1~2</td></tr>
+ <tr><td><b>응급 처치</b> (반응, AP 0)</td><td>다른 플레이어의 회복 타이밍(D4)에 이 카드를 버리고, 그 플레이어의 생명력을 1로 만든다.</td><td>1</td></tr></tbody></table></div>
+ <p class="small">돌아온 플레이어는 역할이 공개된 채라 바로 표적이 됩니다. 이름과 장수는 나중에 정합니다.</p></div>
+ <div class="box"><h3>향후 수정 계획 (지금은 적용 안 함)</h3><p><b>당번 쟁탈전</b>: 역할 대신 "당번" 1명 대 나머지 구도. 당번을 쓰러뜨린 사람이 다음 당번이 됩니다. 덱이 2번 바닥나거나, 당번 외의 모두가 쓰러지면 끝. 지금은 원작 뱅!의 블루 아카이브 판에 집중합니다.</p><p><b>학원 효과 → 상황 카드</b>: 학원별 효과는 캐릭터에서 떼어 내 "상황 카드"(판 전체에 거는 이벤트 카드 같은 효과)로 쓰는 방향. 지난 정리는 아티팩트 이전 버전에 남아 있습니다.</p></div>
+ </section>`;}
+
+/** 동아리 이름 (직책 괄호 뺌): "흥신소 68 (사장)" → "흥신소 68", "(정학 · 칠수인)" → "정학 · 칠수인" */
+/* 동아리 정보: 구현된 동아리는 같은 동아리의 미구현 학생(more), 미구현 동아리는 학생(m)·설명(d)·컨셉 힌트(h).
+   학교·동아리·학생 소속은 bluearchive.wiki 기준. ※ 표시는 한국 서버 표기 확인 필요 */
+Object.assign(SCHOOL,{
+ arius:{name:'아리우스',color:'#5d6170',todo:true},
+ redwinter:{name:'레드윈터',color:'#b23a48',todo:true},
+ shanhaijing:{name:'산해경',color:'#2f8f6b',todo:true},
+ srt:{name:'SRT 특수학원',color:'#3c5a8a',todo:true},
+ valkyrie:{name:'발키리 경찰학교',color:'#4a6fa5',todo:true},
+ highlander:{name:'하이랜더 철도학원',color:'#7a5c2e',todo:true},
+ wildhunt:{name:'와일드헌트 예술학원',color:'#7b4fa0',todo:true},
+ odyssey:{name:'오딧세이 해양학원',color:'#1f7fa8',todo:true}});
+const CLUBS={
+ abydos:[
+  {n:'대책위원회',en:'Foreclosure Task Force',more:'아야네 (서기·오퍼레이터)',d:'폐교 위기에 몰린 학교의 빚을 갚으려고 남은 학생 다섯 명이 꾸린 위원회.',h:'공통 컨셉: 전용 카드를 앞에 깔기 (드론·리틀 머신건 V·알바비·방탄 방패).'},
+  {n:'아비도스 학생회',en:'Abydos Student Council',m:'시로코*테러',d:'지금은 사실상 사라진 옛 학생회. 호시노가 선배 유메와 함께 있던 곳으로, 호시노의 과거와 이어진다.',h:'잃어버린 것·과거: 버림 더미에서 되찾기, 전투 불능과 관련된 효과.',c:['mine','deadman','teren','ghost']}],
+ gehenna:[
+  {n:'흥신소 68',more:'무츠키, 하루카',d:'아루가 세운 무허가 해결사 사무소. 돈만 받으면 무슨 일이든 맡는다.',h:'위험을 감수하는 한 방, 폭발물(무츠키), 대가를 치르는 효과.',c:['jacky','shotgun','wanted','roulette','howitzer']},
+  {n:'선도부',more:'아코 (행정관), 치나츠',d:'게헨나의 치안을 맡는 조직. 히나가 부장, 아코가 행정관.',h:'단속·처벌(감옥), 정보 지원(아코).',c:['handcuffs','sermon','colorado','henry']},
+  {n:'미식연구회',more:'준코, 아카리, 이즈미',d:'맛을 위해서라면 식당 폭파도 마다하지 않는 "미식 테러리스트". 선도부의 단골 단속 대상.',h:'생명력: 최대 생명력 바꾸기, 생명력을 대가로 내기, 생명력 주고받기. 하루나(최대 생명력을 넘는 회복)가 기준.',c:['chuck','blood','highnoon','greg','teren']},
+  {n:'만마전',en:'Pandemonium Society',m:'마코토 (의장), 이로하, 이부키, 사츠키, 치아키',d:'게헨나의 학생회. 의장 마코토는 선도부(히나)와 늘 부딪힌다. 이로하는 전차를 몬다.',h:'권력·명령: 다른 플레이어의 행동을 강제하기, 전차 같은 큰 장비.',c:['law','daltons','howitzer','judge']},
+  {n:'급식부',en:'School Lunch Club',m:'후우카, 주리',d:'게헨나 전교생의 급식을 단 둘이 책임지는 부. 미식연구회에 자주 끌려간다.',h:'카드 나눠 주기(잡화점류), 회복.',c:['tequila','canteen','doctor','youl']},
+  {n:'구급의학부',en:'Emergency Medicine Department',m:'세나',d:'부상자를 실어 나르는 구급 부서. 세나는 다친 사람을 "시체"라고 부른다.',h:'쓰러지기 직전 구조, 전투 불능 처리에 끼어들기.',c:['saved','teren','greg','liquor']},
+  {n:'온천개발부',en:'Hot Springs Department',m:'메구, 카스미',d:'온천을 찾겠다며 학교 곳곳을 파고 폭파하는 부.',h:'온천 카드와 연계한 회복, 지형 폭파(거리 바꾸기).',c:['hideout','ambush','ricochet','brawl']},
+  {n:'트윙클 트윙클 클럽 ※',en:'Twinkle Twinkle Club',m:'키라라, 에리카',d:'멋과 유행을 좇는 동아리.',h:'꾸미기·주목: 대상 바꾸기(도발), 손패 보여 주기.',c:['law','youl','flint']}],
+ millennium:[
+  {n:'세미나',more:'리오 (회장), 노아, 코유키',d:'밀레니엄의 학생회. 학교 예산을 쥐고 있다.',h:'(향후 추가할 때 참조) 예산 = 드로우: 뽑는 장수 늘리기·줄이기, 다른 플레이어의 드로우 통제. 유우카(키트 칼슨)가 기준.',c:['pixie','bill','train','thirst','union','youl']},
+  {n:'C&C',more:'카린, 아카네, 토키',d:'세미나 직속 비밀 요원 조직. 메이드 복장으로 임무를 수행한다.',h:'고유 스택: 캐릭터마다 자기만의 토큰을 쌓아 쓰는 방식 (수정 예정). 네루 분노가 기준. 임무·암살 느낌.',c:['sniper','aim','colorado','buffalo','wanted']},
+  {n:'베리타스',more:'하레, 코타마, 치히로',d:'밀레니엄의 해커 집단.',h:'해킹: 상대 방해. 상태 카드(디버프), 카드 소진(뒤집기), 효과 무효, 손패 보기. 마키(소진)가 기준.',c:['belle','lasso','judge','hangover','ricochet']},
+  {n:'게임개발부',more:'유즈 (부장), 모모이, 미도리',d:'폐부 위기를 게임을 만들어 넘긴 부.',h:'게임 규칙 비틀기: 진행 방향, 거리, 뱅! 횟수, 손패 한도, 캐릭터 능력 같은 기본 규칙을 잠깐 바꾸기. 아리스(같은 이름 카드 여러 장 장착)가 기준.',c:['reverse','ambush','shootout','vera','greygory','newid']},
+  {n:'엔지니어부',en:'Engineering Department',m:'우타하, 히비키, 코토리',d:'무엇이든 만들어 내는 공방. 아리스의 슈퍼노바를 만든 곳.',h:'장비 제작·강화, 전용 카드 되살리기.',c:['jose','pat','lee','charge']},
+  {n:'초현상특무부 ※',en:'Super Phenomenon Task Force',m:'히마리, 에이미, 케이',d:'설명하기 어려운 현상을 조사하는 특무 조직.',h:'판정·주사위 조작, 예측(덱 위 보기).',c:['john','blessing','curse','peyote']},
+  {n:'트레이닝부 ※',en:'Athletics Training Club',m:'스미레, 레이',d:'몸을 단련하는 운동부.',h:'체력·버티기, 거리 줄이기.',c:['spencer','teren','liquor']}],
+ trinity:[
+  {n:'티파티',more:'나기사, 세이아',d:'트리니티의 최고 의결 기구. 세 분파의 수장이 모인다.',h:'정치·배신, 정체 숨기기.',c:['newid','blood','flint','hangover']},
+  {n:'보충수업부',more:'하나코, 코하루',d:'낙제 위기의 학생을 모은 부. 에덴 조약 이야기의 중심.',h:'함정·서로 지켜 주기, 페로로.',c:['saved','backfire','henry','rattlesnake']},
+  {n:'방과후 디저트부',more:'아이리, 요시미',d:'방과후에 디저트를 먹으러 다니는 부.',h:'회복: 회복량 늘리기, 다른 플레이어가 회복할 때 끼어들기, 회복을 다른 자원으로 바꾸기. 카즈사(회복 → AP)·나츠(카드 → 회복)가 기준.',c:['tjoe','yto','lemonade','canteen','whisky']},
+  {n:'정의실현위원회',en:'Justice Task Force',m:'츠루기 (위원장), 하스미, 마시로, 이치카',d:'트리니티의 치안·무력을 맡는 위원회.',h:'처벌(감옥), 저격(하스미·마시로).',c:['sniper','handcuffs','colorado','springfield']},
+  {n:'시스터후드',en:'The Sisterhood',m:'사쿠라코, 마리, 히나타',d:'수녀회 조직. 정보력이 뛰어나고 비밀이 많다.',h:'정체 알아내기, 축복·회복.',c:['blessing','doctor','bible','law']},
+  {n:'구호기사단',en:'Remedial Knights',m:'미네 (단장), 세리나, 하나에',d:'다친 학생을 돌보는 구호 조직.',h:'회복, 대신 맞아 주기.',c:['saved','lemonade','canteen','doctor']},
+  {n:'도서위원회',en:'Library Committee',m:'우이, 시미코',d:'트리니티의 도서관·고서관을 관리한다.',h:'덱 보기, 원하는 카드 찾기.',c:['mine','john','ranch','dutch']},
+  {n:'트리니티 자경단 ※',en:"Trinity's Vigilante Crew",m:'스즈미, 레이사',d:'정식 조직이 아닌 자경단.',h:'정의감: 반격, 약한 쪽 편들기.',c:['backfire','henry','vendetta']}],
+ hyakkiyako:[
+  {n:'정학 · 칠수인',more:'',d:'정학 처분을 받고 교정국에 갇혔다가 탈옥한 일곱 명. 와카모는 그중 "재앙의 여우".',h:'탈옥, 감옥 판정.',c:['escape','deadman','vendetta']},
+  {n:'백화요란 분쟁조정위원회',en:'Hyakkaryouran',m:'나구사, 유카리, 렌게, 키쿄',d:'백귀야행 안의 분쟁을 조정하는 위원회.',h:'중재·결투, 다툼 멈추기.',c:['sermon','mick','handcuffs']},
+  {n:'수행부',en:'Inner Discipline Club',m:'츠바키, 미모리, 카에데',d:'몸과 마음을 닦는 수행 동아리.',h:'버티기·방어.',c:['elena','ironplate','spencer']},
+  {n:'인법연구부',en:'Ninjutsu Research Department',m:'미치루, 이즈나, 츠쿠요',d:'닌자를 동경해 인법을 연구하는 부.',h:'은신(거리 늘리기), 기습.',c:['hideout','escape','knife','evelyn']},
+  {n:'음양부',en:'Yin-Yang Club',m:'치세, 카호, 니야',d:'점술과 음양술을 다루는 부.',h:'덱 위 보기, 주사위 다시 굴리기.',c:['peyote','john','blessing','curse']},
+  {n:'축제운영위원회 ※',en:'Festival Organization Committee',m:'시즈코, 피나, 우미카',d:'백귀야행의 축제를 준비하고 운영한다.',h:'카드 나눠 주기(잡화점류).',c:['train','youl','tequila']}],
+ arius:[
+  {n:'아리우스 스쿼드',en:'Arius Squad',m:'사오리, 미사키, 히요리, 아츠코',d:'트리니티에서 갈라져 나온 아리우스의 특수부대. 에덴 조약 이야기에서 적으로 나온다. 아즈사의 옛 동료.',h:'배신자 역할, 팀 공격.',c:['ghost','doc','blackflower','derspot']},
+  {n:'니코메디아의 부대 ※',en:"Nicomedia's Troop",m:'스바루',d:'아리우스 소속 부대.',h:'미정.',c:['charge','evelyn']}],
+ redwinter:[
+  {n:'레드윈터 사무국',en:'Red Winter Secretariat',m:'체리노 (서기장), 토모에, 마리나',d:'혁명과 숙청이 끊이지 않는 레드윈터의 학생회.',h:'숙청·정권 교체: 역할 바꾸기, 감옥.',c:['newid','reverse','daltons']},
+  {n:'227호 특별반 ※',en:'Class No. 227',m:'노도카, 시구레',d:'문제 학생이 모이는 특별반.',h:'추방된 자: 버림 더미 활용.',c:['mine','gary']},
+  {n:'지식해방전선 ※',en:'Knowledge Liberation Front',m:'메루, 모미지',d:'지식의 해방을 외치는 단체.',h:'정보 공개: 손패 공개.',c:['law','youl']},
+  {n:'노동당 ※',en:'Labor Party',m:'미노리',d:'노동자의 권리를 외치는 단체.',h:'파업: 차례 건너뛰기.',c:['thirst','sermon','liquor']},
+  {n:'출판부 ※',en:'Publishing Department',m:'야쿠모, 타카네',d:'레드윈터의 출판 조직.',h:'선전: 다른 플레이어의 선택 바꾸기.',c:['law','flint']},
+  {n:'183 특수작전부 ※',en:'Spec Ops No. 183',m:'안나, 에리나, 라나',d:'레드윈터의 특수작전 부대.',h:'기습 작전.',c:['evelyn','ambush','springfield']}],
+ shanhaijing:[
+  {n:'현룡문 ※',en:'Genryumon',m:'키사키, 미나',d:'산해경을 이끄는 학생회 조직.',h:'명령·질서.',c:['judge','handcuffs','sermon']},
+  {n:'매화원 ※',en:'Plum Blossom Garden',m:'슌, 코코나',d:'어린 학생들을 가르치는 곳.',h:'보살피기: 회복, 나눠 주기.',c:['doctor','tequila','blood']},
+  {n:'연단방 ※',en:'Chinese alchemy study group',m:'사야',d:'약을 연구하는 연금술 모임.',h:'약: 회복·상태 카드.',c:['whisky','liquor','canteen']},
+  {n:'현무상가 ※',en:'Black Tortoise Promenade',m:'루미, 레이조',d:'산해경의 상점가.',h:'장사: 카드 사고팔기.',c:['gold','dutch','jacky']}],
+ srt:[
+  {n:'RABBIT 소대',en:'RABBIT Platoon',m:'미야코, 사키, 모에, 미유',d:'폐교된 SRT 특수학원의 남은 소대. 공원에서 야영하며 버틴다.',h:'소대 작전: 같은 편 연계, 저격(미유).',c:['saved','molly','sniper']},
+  {n:'FOX 소대',en:'FOX Squad',m:'니코, 쿠루미, 오토기',d:'SRT의 정예 소대.',h:'정예 작전.',c:['doc','blackflower','lee']}],
+ valkyrie:[
+  {n:'공안국 ※',en:'Public Peace Bureau',m:'칸나, 코노카',d:'키보토스의 치안을 맡는 발키리의 공안 조직.',h:'수사·체포: 감옥, 정체 확인.',c:['handcuffs','henry','judge']},
+  {n:'생활안전국 ※',en:'Public Safety Bureau',m:'키리노, 후부키',d:'거리 순찰을 맡는 부서.',h:'순찰: 거리·사거리.',c:['ambush','conestoga']}],
+ highlander:[
+  {n:'CCC ※',en:'CCC',m:'히카리, 노조미',d:'하이랜더 철도학원의 조직.',h:'철도: 덱 맨 위 카드, 하이랜더 철도 폭주.',c:['train','union','reverse']},
+  {n:'화물운송부 ※',en:'Freight Logistics Department',m:'아오바',d:'화물 운송을 맡는 부서.',h:'운송: 카드 옮기기.',c:['pat','flint','ragtime']}],
+ wildhunt:[
+  {n:'자유무역 카르텔 ※',en:'Free Trade Cartel',m:'미요, 후유, 리츠',d:'와일드헌트의 교역 조직.',h:'교환·거래.',c:['flint','gold','gary']},
+  {n:'오컬트 조사회 ※',en:'Occult Investigation Society',m:'츠무기, 에리, 카노에, 레나',d:'괴이를 조사하는 모임.',h:'저주·판정.',c:['curse','rattlesnake','ghosttown']},
+  {n:'예술 의회 ※',en:'Assembly of Arts',m:'마나미, 우라라',d:'와일드헌트의 예술 조직.',h:'미정.',c:['lee','vera']}],
+ odyssey:[
+  {n:'다이빙부 ※',en:'Diving Club',m:'코코로, 코토네',d:'바다에 잠수하는 부.',h:'미정.',c:['hideout','escape','teren']}]};
+/* 원작 BANG! 확장판에서 가져올 수 있는 효과 (기본판에 없는 것). 판정은 이 게임의 주사위로 옮김. 한글 이름은 국내판 표기 확인 필요 */
+const XP={dc:'닷지 시티',ws:'와일드 웨스트 쇼',gr:'골드 러시',hn:'하이 눈 (상황)',fc:'한 줌의 카드 (상황)',vs:'밸리 오브 섀도우',ad:'암드 앤 데인저러스'};
+const SRC={
+ belle:['벨 스타','dc','캐릭터','내 차례에는 다른 플레이어 앞의 카드가 모두 없는 것처럼 된다.'],
+ bill:['빌 노페이스','dc','캐릭터','카드 뽑기 단계에 1장 + 잃은 생명력만큼 뽑는다.'],
+ chuck:['척 웽감','dc','캐릭터','내 차례에 생명력 1을 잃고 카드 2장을 뽑을 수 있다.'],
+ doc:['닥 홀리데이','dc','캐릭터','차례마다 1번, 카드 2장을 버려 사정거리 안 1명에게 뱅!. 뱅! 제한에 포함되지 않는다.'],
+ elena:['엘레나 푸엔테','dc','캐릭터','아무 카드나 빗나감!으로 쓸 수 있다.'],
+ greg:['그렉 디거','dc','캐릭터','다른 플레이어가 전투 불능이 되면 생명력 2를 회복한다.'],
+ herb:['허브 헌터','dc','캐릭터','다른 플레이어가 전투 불능이 되면 카드 2장을 뽑는다.'],
+ jose:['호세 델가도','dc','캐릭터','손패의 파란 카드 1장을 버리고 카드 2장을 뽑는다. 차례마다 2번.'],
+ molly:['몰리 스타크','dc','캐릭터','내 차례가 아닐 때 손패를 쓰면 카드 1장을 뽑는다.'],
+ pat:['팻 브레넌','dc','캐릭터','카드 뽑기 대신 아무 플레이어 앞의 카드 1장을 가져온다.'],
+ pixie:['픽시 피트','dc','캐릭터','카드 뽑기 단계에 3장을 뽑는다.'],
+ sean:['숀 맬러리','dc','캐릭터','손패를 10장까지 가질 수 있다.'],
+ tjoe:['테킬라 조','dc','캐릭터','회복 카드 1장으로 생명력 2를 회복한다.'],
+ vera:['베라 커스터','dc','캐릭터','차례가 시작할 때 다른 캐릭터 1명을 골라, 다음 차례까지 그 능력을 쓴다.'],
+ brawl:['난투','dc','카드','카드 1장을 더 버려, 다른 플레이어 모두 손패나 앞의 카드 1장씩을 버리게 한다.'],
+ springfield:['스프링필드','dc','카드','카드 1장을 더 버려, 거리에 상관없이 1명에게 뱅!.'],
+ whisky:['위스키','dc','카드','카드 1장을 더 버려 생명력 2를 회복한다.'],
+ tequila:['테킬라','dc','카드','카드 1장을 더 버려, 아무 플레이어 1명의 생명력 1을 회복시킨다.'],
+ ragtime:['래그타임','dc','카드','카드 1장을 더 버려, 거리에 상관없이 강탈!.'],
+ dodge:['닷지','dc','카드','빗나감! + 카드 1장 뽑기.'],
+ bible:['성경','dc','녹색 카드','버려서 빗나감! + 카드 1장 뽑기.'],
+ canteen:['수통','dc','녹색 카드','버려서 생명력 1 회복.'],
+ howitzer:['곡사포','dc','녹색 카드','버려서 기관총 효과.'],
+ buffalo:['버팔로 라이플','dc','녹색 카드','버려서 거리에 상관없이 1명에게 뱅!.'],
+ conestoga:['코네스토가','dc','녹색 카드','버려서 거리에 상관없이 강탈!.'],
+ knife:['칼','dc','녹색 카드','버려서 거리 1 안의 1명에게 뱅!.'],
+ ironplate:['철판','dc','녹색 카드','버려서 빗나감!.'],
+ hideout:['은신처','dc','파란 카드','다른 플레이어가 나를 볼 때 거리가 1 증가한다. 라이딩과 함께 둘 수 있다.'],
+ spencer:['빅 스펜서','ws','캐릭터','손패 5장으로 시작한다. 빗나감!을 쓸 수 없다.'],
+ flint:['플린트 웨스트우드','ws','캐릭터','차례마다 1번, 손패 1장을 다른 플레이어에게 주고 그 플레이어의 손패 2장을 무작위로 가져온다.'],
+ gary:['게리 루터','ws','캐릭터','다른 플레이어가 손패 정리로 버린 카드를 모두 가져온다.'],
+ greygory:['그레고리 덱','ws','캐릭터','차례가 시작할 때 남은 캐릭터 카드 2장을 뽑아, 그 차례에 두 능력을 쓴다.'],
+ john:['존 페인','ws','캐릭터','누가 판정할 때마다, 내 손패가 6장보다 적으면 카드 1장을 뽑는다.'],
+ lee:['리 반 클리프','ws','캐릭터','뱅! 카드 1장을 버려, 방금 쓴 갈색 카드의 효과를 한 번 더 쓴다.'],
+ teren:['테렌 킬','ws','캐릭터','전투 불능이 될 때 주사위 2개를 굴려 모두 홀수가 아니면, 생명력 1로 남고 카드 1장을 뽑는다.'],
+ youl:['율 그리너','ws','캐릭터','카드 뽑기 전에, 나보다 손패가 많은 플레이어가 1장씩 나에게 준다.'],
+ gold:['금·장비 상점','gr','규칙','금 토큰을 모아 장비 카드를 산다. 금은 생명력을 잃거나 카드를 팔아 얻는다.'],
+ donbell:['돈 벨','gr','캐릭터','차례가 끝날 때 주사위를 굴려 짝수면 차례를 한 번 더 한다. 연속은 1번까지.'],
+ dutch:['더치 윌','gr','캐릭터','카드 뽑기 단계에 2장을 보고 1장을 가지고, 나머지는 버리고 금 1을 얻는다.'],
+ yto:['마담 이토','gr','캐릭터','누가 회복 카드를 쓰면 카드 1장을 뽑는다.'],
+ jacky:['재키 무리에타','gr','캐릭터','금 2를 내고 거리에 상관없이 1명에게 뱅!. (이 게임에서는 AP)'],
+ shotgun:['엽총','gr','장비','내 뱅!이 명중하면 그 플레이어는 손패 1장을 버린다.'],
+ union:['유니언 퍼시픽','gr','장비','카드 4장을 뽑는다.'],
+ wanted:['현상수배','gr','장비','다른 플레이어 앞에 놓는다. 그 플레이어를 전투 불능으로 만든 플레이어는 카드 2장을 뽑는다.'],
+ blessing:['축복','hn','상황','모든 판정 주사위를 짝수로 친다.'],
+ curse:['저주','hn','상황','모든 판정 주사위를 홀수로 친다.'],
+ daltons:['달튼 형제','hn','상황','앞에 파란 카드가 있는 플레이어는 그중 1장을 버린다.'],
+ doctor:['의사','hn','상황','생명력이 가장 적은 플레이어가 생명력 1을 회복한다.'],
+ ghosttown:['유령 마을','hn','상황','전투 불능인 플레이어가 이번 한 바퀴 동안 유령으로 차례를 한다. 유령은 쓰러지지 않는다.'],
+ reverse:['골드 러시','hn','상황','이번 바퀴는 진행 방향이 반대다.'],
+ hangover:['숙취','hn','상황','모든 캐릭터 능력이 없는 것처럼 된다.'],
+ highnoon:['하이 눈','hn','상황','차례가 시작할 때 생명력 1을 잃는다.'],
+ sermon:['설교','hn','상황','자기 차례에 뱅!을 쓸 수 없다.'],
+ shootout:['총격전','hn','상황','차례마다 뱅!을 2번 쓸 수 있다.'],
+ thirst:['갈증','hn','상황','카드 뽑기 단계에 1장만 뽑는다.'],
+ reverend:['목사','hn','상황','회복 카드를 쓸 수 없다.'],
+ train:['기차 도착','hn','상황','카드 뽑기 단계에 1장을 더 뽑는다.'],
+ handcuffs:['수갑','hn','상황','차례가 시작할 때 카드 종류 하나를 정하고, 그 차례에는 그 종류만 쓴다.'],
+ newid:['새로운 신분','hn','상황','캐릭터를 다른 캐릭터로 바꿀 수 있다. 바꾸면 생명력 2로 시작한다.'],
+ mine:['폐광','fc','상황','카드를 덱 대신 버린 더미에서 뽑는다.'],
+ ambush:['매복','fc','상황','모든 플레이어 사이의 거리가 1이다.'],
+ ranch:['목장','fc','상황','카드 뽑기 뒤 손패를 원하는 만큼 버리고, 그만큼 다시 뽑는다.'],
+ blood:['피의 형제','fc','상황','차례가 시작할 때 생명력 1을 잃고 다른 플레이어 1명의 생명력 1을 회복시킬 수 있다.'],
+ deadman:['망자','fc','상황','처음 전투 불능이 된 플레이어가 생명력 2, 카드 2장으로 돌아온다.'],
+ liquor:['독주','fc','상황','카드 뽑기를 건너뛰고 생명력 1을 회복할 수 있다.'],
+ lasso:['올가미','fc','상황','앞에 놓인 카드가 모두 없는 것처럼 된다.'],
+ law:['서부의 법','fc','상황','카드 뽑기 단계의 둘째 장을 공개하고, 쓸 수 있으면 반드시 그 차례에 쓴다.'],
+ peyote:['페요테','fc','상황','카드를 뽑기 전에 짝·홀을 말하고 주사위를 굴려, 맞히는 동안 계속 1장씩 뽑는다.'],
+ roulette:['러시안 룰렛','fc','상황','차례대로 빗나감!을 내고, 처음 못 내는 플레이어가 생명력 2를 잃는다.'],
+ sniper:['저격수','fc','상황','뱅! 2장을 함께 내면, 그 뱅!은 빗나감! 2장이 있어야 회피한다.'],
+ vendetta:['복수','fc','상황','차례가 끝날 때 판정해 성공하면 차례를 한 번 더 한다. 연속은 1번까지.'],
+ ricochet:['도탄','fc','상황','뱅! 1장을 버려 아무 플레이어 앞의 카드 1장을 노린다. 빗나감!으로 막지 못하면 그 카드를 버린다.'],
+ judge:['판사','fc','상황','앞에 카드를 놓을 수 없다.'],
+ fistful:['한 줌의 카드','fc','상황','차례가 시작할 때 손패 장수만큼 뱅!의 대상이 된다.'],
+ ghost:['유령','vs','카드','전투 불능인 플레이어 앞에 놓는다. 그 플레이어는 이 카드가 있는 동안 쓰러지지 않고 차례를 한다.'],
+ backfire:['반격','vs','카드','빗나감! + 공격한 플레이어에게 뱅!.'],
+ saved:['구원','vs','카드','내 차례가 아닐 때 다른 플레이어가 잃을 생명력 1을 막고, 카드 1장을 뽑는다.'],
+ escape:['탈출','vs','카드','뱅!이 아닌 갈색 카드의 대상이 되었을 때 그 효과에서 벗어난다.'],
+ aim:['조준','vs','카드','뱅!과 함께 내면 그 뱅!의 피해 +1.'],
+ rattlesnake:['방울뱀','vs','파란 카드','다른 플레이어 앞에 놓는다. 그 플레이어는 차례 시작 판정에 실패하면 생명력 1을 잃는다.'],
+ evelyn:['에블린 셰뱅','vs','캐릭터','카드 뽑기 단계에 뽑을 카드 1장 대신 다른 플레이어 1명에게 뱅!. 2장이면 서로 다른 2명.'],
+ henry:['헨리 블록','vs','캐릭터','내 카드를 빼앗거나 버리게 한 플레이어는 나의 뱅!을 맞는다.'],
+ lemonade:['레모네이드 짐','vs','캐릭터','다른 플레이어가 회복 카드를 쓰면, 카드 1장을 버리고 생명력 1을 회복할 수 있다.'],
+ mick:['믹 디펜더','vs','캐릭터','뱅!이 아닌 공격 카드의 대상이 되면 빗나감!으로 피할 수 있다.'],
+ colorado:['콜로라도 빌','vs','캐릭터','뱅!을 쓸 때 판정해 성공하면 그 뱅!은 회피할 수 없다.'],
+ blackflower:['블랙 플라워','vs','캐릭터','차례마다 1번, 정해진 종류의 카드 1장을 버려 뱅!을 1번 더 쓴다.'],
+ tuco:['투코 프란치스카너','vs','캐릭터','앞에 파란 카드가 없으면 카드 뽑기 단계에 2장을 더 뽑는다.'],
+ derspot:['데어 슈포트 부르스트 링어','vs','캐릭터','차례마다 1번, 뱅! 카드를 기관총으로 쓴다.'],
+ charge:['장전 토큰','ad','규칙','카드 위에 장전 토큰을 올려 두고, 토큰을 내서 더 강한 효과를 쓴다.']
+};
+function candTbl(l){return `<div class="scroll"><table class="t"><thead><tr><th>원작 효과</th><th>이 게임으로 옮기면</th></tr></thead><tbody>${l.map(k=>{const s=SRC[k];if(!s)return '';return `<tr><td><b>${s[0]}</b><div class="small">${XP[s[1]]} · ${s[2]}</div></td><td>${s[3]}</td></tr>`}).join('')}</tbody></table></div>`;}
+
+const clubInfo=(k,cl)=>(CLUBS[k]||[]).find(x=>x.n===cl);
+const emb=(k,cls,st)=>SCHOOL[k].todo?`<span class="${cls} emb-txt" style="${st||''}">${SCHOOL[k].name.slice(0,1)}</span>`:`<img class="${cls}" src="img/emb-${k}.png" alt="" style="${st||''}">`;
+function todoClubBox(k,x){return `<div class="box clubinfo"><h3>${x.n}${x.en?` <small class="small">${x.en}</small>`:''}${x.m?' <span class="tg ctg">미구현</span>':''}</h3>
+ <p>${x.d}</p>${x.m?`<p class="small"><b>학생</b> ${x.m}</p>`:''}${x.more?`<p class="small"><b>아직 없는 학생</b> ${x.more}</p>`:''}<p class="small"><b>컨셉</b> ${x.h}</p>${x.c?candTbl(x.c):''}</div>`;}
+const clubOf=c=>c.club.replace(/ \(.*\)$/,'').replace(/^\((.*)\)$/,'$1');
+const clubsOf=k=>{const have=C.filter(c=>c.school===k).map(clubOf);return [...(CLUBS[k]||[]).map(x=>x.n),...have].filter((v,i,a)=>a.indexOf(v)===i);};
+const clubKey=(k,cl)=>`club-${k}-${clubsOf(k).indexOf(cl)}`;
+rail.innerHTML=`<button class="tab" role="tab" data-k="ap"><b>설계 원칙 · 규칙</b></button><button class="tab" role="tab" data-k="bang"><b>원작 BANG! 캐릭터</b></button>`
+ +Object.keys(SCHOOL).map(k=>`<button class="tab grp-tab" role="tab" data-k="${k}" style="--school:${SCHOOL[k].color}">${emb(k,'')}<b>${SCHOOL[k].name}</b><span>${SCHOOL[k].todo?'미구현':C.filter(c=>c.school===k).length+'명'}</span></button>`
+ +clubsOf(k).map(cl=>{const L=C.filter(c=>c.school===k&&clubOf(c)===cl);
+   return `<button class="tab club-tab${L.length?'':' todo'}" role="tab" data-k="${clubKey(k,cl)}" style="--school:${SCHOOL[k].color}">${cl}<span>${L.length?L.length+'명':'미구현'}</span></button>`
+   +L.map(c=>`<button class="tab in-club" role="tab" data-k="${c.id}"><img src="img/${c.id}.png" alt="">${c.name}<span>${c.code}</span></button>`).join('')}).join('')).join('');
+function show(){const k=(location.hash||'#ap').slice(1);const c=C.find(x=>x.id===k);const s=SCHOOL[k]?k:null;
+ const cm=k.match(/^club-(\w+)-(\d+)$/),cs=cm&&SCHOOL[cm[1]]?cm[1]:null,cl=cs?clubsOf(cs)[+cm[2]]:null;
+ sheet.innerHTML=c?charPage(c):s?schoolPage(s):cl?schoolPage(cs,cl):k==='bang'?bangPage():overview();
+ const sel=c?c.id:s||(cl?k:null)||(k==='bang'?'bang':'ap');
+ for(const t of rail.querySelectorAll('.tab'))t.setAttribute('aria-selected',t.dataset.k===sel);}
+rail.addEventListener('click',e=>{const t=e.target.closest('.tab');if(!t)return;location.hash=t.dataset.k;window.scrollTo({top:0});});
+window.addEventListener('hashchange',()=>{show();window.scrollTo({top:0});});
+show();
+</script>
+</body>
+</html>

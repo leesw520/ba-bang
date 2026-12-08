@@ -30,17 +30,17 @@ describe('content/ 데이터', () => {
     const hoshino = serials.filter((s) => s.group === 'P01-hoshino')
     expect(hoshino.map((s) => s.serial)).toEqual(['P01-hoshino-01', 'P01-hoshino-02'])
     expect(hoshino.every((s) => s.source === 'image' && s.label === 'hoshino' && s.labelName === '호시노')).toBe(true)
-    expect(hoshino[0]).toMatchObject({ line: '자, 준비됐지?', flavor: null, name: '자, 준비됐지?' })
+    expect(hoshino[0]).toMatchObject({ line: '자, 준비됐지?', flavor: null, name: '뱅!' }) // 이름은 늘 카드 이름, 대사는 따로
     expect(hoshino[0].tags).toContain('호시노')
     expect(hoshino[0].allTags[0]).toBe('뱅!') // 카드 이름이 첫 태그
   })
 
-  it('대사가 없으면 카드 이름, 카드의 옛 이름은 태그로', () => {
+  it('이름은 늘 카드 이름, 카드의 옛 이름은 태그로', () => {
     const supply = serialsOf(cards.find((c) => c.id === 'act-supply'))
     expect(supply[0]).toMatchObject({ line: null, name: '수송 차량' })
     expect(supply[0].allTags).toEqual(['수송 차량', '역마차'])
     const raid = serialsOf(cards.find((c) => c.id === 'act-barrage'))
-    expect(raid.find((s) => s.group === 'P10-sukeban').name).toBe('스케반!')
+    expect(raid.find((s) => s.group === 'P10-sukeban')).toMatchObject({ name: '무장 습격', line: '스케반!' })
   })
 
   it('실제 이미지가 없는 카드는 샘플 일러스트', () => {

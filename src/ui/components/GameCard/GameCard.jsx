@@ -24,7 +24,7 @@ export default function GameCard({ copy, card, faceDown = false, compact = true,
   return (
     <div className={`game-card ${fluid ? 'is-fluid' : ''} ${className}`} {...rest}>
       {shown ? <img src={shown.url} alt="" draggable={false} /> : <div className="game-card-blank" />}
-      <CardFace card={card} faction={shown?.faction} club={shown?.club} compact={compact} />
+      <CardFace card={card} line={compact ? undefined : shown?.line} faction={shown?.faction} club={shown?.club} compact={compact} />
     </div>
   )
 }

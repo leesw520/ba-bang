@@ -103,7 +103,7 @@ export default function CardDetail({ group, serials, copyIndex, initialSerial, o
             size={viewerCardHeight(vp)}
             frontImage={shown?.url}
             backImage={backImageOf(card)}
-            overlay={<CardFace card={card} serial={current?.serial} name={current?.name} faction={current?.faction} club={current?.club} />}
+            overlay={<CardFace card={card} serial={current?.serial} line={current?.line} faction={current?.faction} club={current?.club} />}
             onSingleClick={() => setViewing(false)}
             doubleClickFlips
           />
@@ -152,7 +152,7 @@ export default function CardDetail({ group, serials, copyIndex, initialSerial, o
           </div>
           <h2>{card.name}</h2>
           {current?.line && (
-            <p className="detail-line" title="대사 (카드 앞면에는 카드 이름 대신 표시)">
+            <p className="detail-line" title="대사">
               “{current.line}”
             </p>
           )}

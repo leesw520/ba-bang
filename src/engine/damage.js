@@ -6,7 +6,9 @@ import {
   alivePlayers,
   apMax,
   cardOf,
+  cardLabel,
   discardCard,
+  discardFromPlay,
   drawTo,
   gainAp,
   hasCardInPlay,
@@ -16,12 +18,13 @@ import {
   nameOf,
   nextId,
   removeFromHand,
+  takeFromPile,
   cardsLabel,
 } from './helpers.js'
 
 /**
  * i 에게 피해 amount. source = 피해를 준 플레이어 (없으면 null, 예: 다이너마이트)
- * opts.viaBang : 뱅!으로 생긴 피해 (세리카 맞불)
+ * opts.viaBang : 뱅!으로 생긴 피해
  * opts.capKey  : 이 키로 묶인 피해는 차례마다 최대 2 (네루·아리스 EX 스킬)
  * 돌려주는 값: 실제로 잃은 생명력
  */
@@ -31,7 +34,7 @@ export function damage(ctx, i, amount, source, opts = {}) {
   if (!p.alive || s.winner || amount <= 0) return 0
 
   // D2 막기
-  if (p.invincible === s.turn?.number) {
+  if (p.invincible === s.turn?.number || p.exInvincible) {
     log(ctx, `${nameOf(ctx, i)} 무적이라 생명력을 잃지 않습니다.`, { t: 'blocked', player: i })
     return 0
   }
@@ -63,6 +66,7 @@ export function damage(ctx, i, amount, source, opts = {}) {
   gainAp(ctx, i, amount)
   if (p.ap > apBefore) log(ctx, `${nameOf(ctx, i)} AP +${p.ap - apBefore} (AP ${p.ap}/${apMax(ctx)})`, { t: 'refresh', player: i })
   afterLifeLoss(ctx, i, amount, source, opts)
+  hongwhaBloom(ctx, i)
 
   if (p.hp > 0) return amount
 
@@ -76,10 +80,7 @@ export function damage(ctx, i, amount, source, opts = {}) {
     }
     p.hp += need
     log(ctx, `${nameOf(ctx, i)} 손패의 ${cardsLabel(ctx, savers.slice(0, need))}을(를) 버리고 버팁니다 (생명력 ${p.hp})`, { t: 'lifesaver', player: i })
-    if (isChar(ctx, i, 'kazusa')) {
-      gainAp(ctx, i, need)
-      log(ctx, `${nameOf(ctx, i)} 슈거・하이: AP +${need} (AP ${p.ap}/${apMax(ctx)})`, { t: 'ability', player: i })
-    }
+    sugarHigh(ctx, i)
     return amount
   }
   // D5 전투 불능
@@ -87,7 +88,7 @@ export function damage(ctx, i, amount, source, opts = {}) {
   return amount
 }
 
-/** D3 반응: 미카 무적, 나츠 드로우, 세리카 맞불 */
+/** D3 반응: 미카 무적, 나츠 드로우 */
 function afterLifeLoss(ctx, i, amount, source, opts) {
   const s = ctx.s
   const p = s.players[i]
@@ -99,29 +100,57 @@ function afterLifeLoss(ctx, i, amount, source, opts) {
     const n = drawTo(ctx, i, amount)
     if (n) log(ctx, `${nameOf(ctx, i)} 디저트 타임: 카드 ${n}장을 뽑습니다.`, { t: 'draw', player: i, count: n })
   }
-  if (
-    opts.viaBang &&
-    isChar(ctx, i, 'serika') &&
-    source != null &&
-    source !== i &&
-    s.players[source].alive &&
-    p.exReady &&
-    p.ap >= 2 &&
-    !hasCardInPlay(ctx, i, 'status-fear')
-  ) {
-    s.pending.push({
-      type: 'choice',
-      id: nextId(ctx),
-      player: i,
-      kind: 'serika_counter',
-      target: source,
-      prompt: `맞불 (EX 스킬, AP 2): ${nameOf(ctx, source)}에게 뱅!을 쓸까요?`,
-      options: [
-        { id: 'yes', label: '맞불 쓰기 (AP 2)' },
-        { id: 'no', label: '쓰지 않음' },
-      ],
-    })
+}
+
+/**
+ * 와카모 EX 홍화점복. 상태 카드는 와카모의 다음 차례가 시작할 때 버린다.
+ * 그 사이에 그 플레이어가 생명력을 잃으면 카드를 뒤집고(피어남), 와카모의 차례가 오면 피해 1.
+ * player.hongwha = { copyId, owner, bloomed }
+ */
+export function placeHongwha(ctx, i, t) {
+  const tp = ctx.s.players[t]
+  if (!tp.alive || tp.hongwha) return false
+  const copyId = takeFromPile(ctx, 'status-hongwha')
+  if (!copyId) return false
+  tp.inPlay.push(copyId)
+  tp.hongwha = { copyId, owner: i, bloomed: false }
+  log(ctx, `${nameOf(ctx, t)} 앞에 ${cardLabel(ctx, copyId)} 상태 카드를 놓습니다.`, { t: 'status', player: t, copyId })
+  return true
+}
+
+/** 홍화점복이 놓인 플레이어가 생명력을 잃으면 카드를 뒤집는다 */
+function hongwhaBloom(ctx, i) {
+  const p = ctx.s.players[i]
+  const h = p.hongwha
+  if (!h || h.bloomed || !p.inPlay.includes(h.copyId)) return
+  h.bloomed = true
+  log(ctx, `${nameOf(ctx, i)} 앞의 ${cardLabel(ctx, h.copyId)} 카드가 뒤집힙니다.`, { t: 'flip', player: i, copyId: h.copyId })
+}
+
+/** 와카모의 차례가 시작할 때: 뒤집힌 홍화점복은 피해 1 뒤 버리고, 아니면 그냥 버린다 */
+export function hongwhaTurnStart(ctx, owner) {
+  const s = ctx.s
+  for (const p of s.players) {
+    const h = p.hongwha
+    if (!h || h.owner !== owner) continue
+    p.hongwha = null
+    if (!p.alive || !p.inPlay.includes(h.copyId)) continue
+    discardFromPlay(ctx, p.index, h.copyId)
+    if (h.bloomed) {
+      log(ctx, `${nameOf(ctx, owner)} 홍화점복: ${nameOf(ctx, p.index)}에게 피해 1.`, { t: 'ability', player: owner, target: p.index })
+      damage(ctx, p.index, 1, owner)
+      if (s.winner) return
+    } else log(ctx, `${nameOf(ctx, p.index)} 앞의 ${cardLabel(ctx, h.copyId)} 카드가 버려집니다.`, { t: 'status_end', player: p.index, copyId: h.copyId })
   }
+}
+
+/** 카즈사 슈거・하이: 생명력을 회복하면 AP +1 */
+function sugarHigh(ctx, i) {
+  if (!isChar(ctx, i, 'kazusa')) return
+  const p = ctx.s.players[i]
+  const before = p.ap ?? 0
+  gainAp(ctx, i, 1)
+  if (p.ap > before) log(ctx, `${nameOf(ctx, i)} 슈거・하이: AP +1 (AP ${p.ap}/${apMax(ctx)})`, { t: 'ability', player: i })
 }
 
 /** 회복. 하루나는 최대 생명력을 넘어서 회복할 수 있다. 돌려주는 값: 실제로 회복한 양 */
@@ -135,6 +164,7 @@ export function heal(ctx, t, amount) {
   if (got > 0) {
     log(ctx, `${nameOf(ctx, t)} 생명력 +${got} (${p.hp}/${p.maxHp})`, { t: 'heal', player: t })
     if (ctx.s.turn?.player === t) ctx.s.turn.healed = true
+    sugarHigh(ctx, t)
   }
   return got
 }
@@ -154,7 +184,14 @@ export function eliminate(ctx, i, killer) {
   p.timed = []
   p.flipped = []
   p.shield = null
+  p.hongwha = null
   for (const copyId of [...hand, ...inPlay]) discardCard(ctx, copyId)
+  // 와카모가 쓰러지면 그가 놓은 홍화점복도 버린다
+  for (const q of s.players) {
+    if (q.hongwha?.owner !== i) continue
+    if (q.inPlay.includes(q.hongwha.copyId)) discardFromPlay(ctx, q.index, q.hongwha.copyId)
+    q.hongwha = null
+  }
   const lost = [...hand, ...inPlay]
   log(ctx, `${nameOf(ctx, i)} 전투 불능! 정체는 ${ROLE_NAME[p.role]}였습니다.${lost.length ? ` 가진 카드를 모두 버립니다 (${cardsLabel(ctx, lost)}).` : ''}`, { t: 'eliminated', player: i, killer })
 

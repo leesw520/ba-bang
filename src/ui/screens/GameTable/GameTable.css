@@ -1950,3 +1950,10 @@
   color: var(--accent);
   font-weight: 700;
 }
+
+/* 소진: 뒤집힌 카드 (쓸 수 없음) */
+.play-area-card button, .ps-card button { position: relative; }
+.play-area-card.is-spent .game-card, .ps-card.is-spent .game-card { filter: grayscale(1) brightness(0.45); }
+.spent-stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-12deg); padding: 2px 8px; border: 2px solid #ff6b6b; border-radius: 6px; color: #ff6b6b; background: rgba(10, 14, 24, 0.75); font-weight: 900; font-size: 13px; letter-spacing: 0.1em; pointer-events: none; white-space: nowrap; }
+.inplay-chip.is-spent { opacity: 0.55; }
+.spent-tag { font-style: normal; font-weight: 800; color: #ff6b6b; margin-right: 3px; }

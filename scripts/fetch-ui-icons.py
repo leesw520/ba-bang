@@ -200,11 +200,21 @@ CARD_ICONS = {
 }
 
 
+def trim_sides(path):
+    """좌우 투명 여백을 잘라 낸다 (높이는 그대로). 카드에서 아이콘+글 묶음을 가운데 맞출 때 보이는 그림 기준이 되게."""
+    im = Image.open(path).convert('RGBA')
+    box = im.split()[3].point(lambda v: 255 if v > 20 else 0).getbbox()
+    if box and (box[0] > 0 or box[2] < im.width):
+        im.crop((box[0], 0, box[2], im.height)).save(path)
+
+
 def export_card_icons(root, dest):
     import shutil
     os.makedirs(dest, exist_ok=True)
     for name, src in CARD_ICONS.items():
-        shutil.copyfile(os.path.join(root, src + '.png'), os.path.join(dest, name + '.png'))
+        out = os.path.join(dest, name + '.png')
+        shutil.copyfile(os.path.join(root, src + '.png'), out)
+        trim_sides(out)
 
 
 def main(root):

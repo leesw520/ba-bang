@@ -1,5 +1,6 @@
 /** 카드 정의·덱 데이터 형식 검사. 순수 함수. 규칙은 docs/CARD_SCHEMA.md 참고. */
 import { MATCH_KEYS, MAX_DICE, MIN_DICE } from '../engine/dice.js'
+import { KEYWORD_RULES } from './keywords.js'
 
 export const CARD_TYPES = ['character', 'role', 'action', 'equipment', 'skill', 'bond', 'status']
 /** 덱 밖에서 따로 쓰는 카드: 스킬 카드(능력 + EX), 결속 카드(캐릭터 전용), 상태 카드 */
@@ -48,11 +49,12 @@ function validateCheck(check, at, err) {
   const n = check.dice ?? 1
   if (!isInt(n, MIN_DICE, MAX_DICE)) err(`${at}: check.dice는 ${MIN_DICE}~${MAX_DICE} 정수여야 합니다`)
   for (const k of Object.keys(m))
-    if (!MATCH_KEYS.includes(k)) err(`${at}: check.match에 알 수 없는 조건 "${k}" (${MATCH_KEYS.join('/')} — 판정은 주사위 눈으로만 정함)`)
+    if (!MATCH_KEYS.includes(k)) err(`${at}: check.match에 알 수 없는 조건 "${k}" (${MATCH_KEYS.join('/')})`)
   for (const k of ['allOf', 'anyOf'])
     if (m[k] !== undefined && !(Array.isArray(m[k]) && m[k].length && m[k].every((v) => isInt(v, 1, 6))))
       err(`${at}: check.match.${k}는 1~6 눈의 배열이어야 합니다`)
   if (m.doubles !== undefined && (m.doubles !== true || n < 2)) err(`${at}: check.match.doubles는 주사위 2개 이상일 때 true만`)
+  if (m.sumAtLeast !== undefined && !isInt(m.sumAtLeast, n, n * 6)) err(`${at}: check.match.sumAtLeast는 ${n}~${n * 6} 정수여야 합니다`)
   for (const o of [...(check.onMatch ?? []), ...(check.onMiss ?? [])])
     if (!CHECK_OUTCOMES.includes(o?.do)) err(`${at}: 알 수 없는 판정 결과 "${o?.do}"`)
 }
@@ -66,6 +68,10 @@ function validateCard(card, err) {
   if (!isText(card.name)) err(`${at}: name이 비어 있습니다`)
   if (typeof card.text !== 'string') err(`${at}: text가 없습니다`)
   else validateRichText(at, 'text', card.text, err)
+  if (card.keywords !== undefined) {
+    if (!Array.isArray(card.keywords) || !card.keywords.length) err(`${at}: keywords는 키워드 이름의 배열이어야 합니다`)
+    else for (const k of card.keywords) if (!KEYWORD_RULES[k]) err(`${at}: keywords의 "${k}"는 src/content/keywords.js 에 없는 키워드입니다`)
+  }
   if (card.note !== undefined) {
     if (!isText(card.note)) err(`${at}: note(※ 보충 문구)는 비어 있지 않은 문자열이어야 합니다`)
     else validateRichText(at, 'note', card.note, err)
@@ -116,8 +122,10 @@ function validateCard(card, err) {
     case 'bond':
       if (!isText(card.owner)) err(`${at}: owner(캐릭터 카드 id)가 필요합니다`)
       if (!BOND_USES.includes(card.use)) err(`${at}: use는 ${BOND_USES.join('/')} 중 하나`)
-      if (card.equip !== undefined && !(card.equip.slot === 'weapon' && isInt(card.equip.range, 1, 9)))
-        err(`${at}: 결속 무기는 equip: { slot: "weapon", range: 1~9 }`)
+      if (card.equip !== undefined && !((card.equip.slot === 'weapon' && isInt(card.equip.range, 1, 9)) || card.equip.slot === 'gear'))
+        err(`${at}: 결속 장착 카드는 equip: { slot: "weapon", range: 1~9 } 또는 { slot: "gear", ... }`)
+      if (card.use === 'temporary' && card.effects !== undefined && !(Array.isArray(card.effects) && card.effects.every((e) => EFFECT_KINDS.includes(e?.kind))))
+        err(`${at}: effects의 kind를 확인하세요`)
       break
     case 'role':
       if (!ROLE_KINDS.includes(card.roleKind)) err(`${at}: roleKind는 ${ROLE_KINDS.join('/')} 중 하나`)

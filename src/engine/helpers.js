@@ -153,13 +153,6 @@ export function discardCard(ctx, copyId) {
     return
   }
   s.bondPile.push(copyId)
-  if (card.id === 'bond-peroro') {
-    const h = findChar(ctx, 'hifumi')
-    if (h >= 0) {
-      const n = drawTo(ctx, h, 1)
-      if (n) log(ctx, `${nameOf(ctx, h)} 페로로 님이 지켜 줘요: 페로로 인형이 버려져 카드 1장을 뽑습니다.`, { t: 'draw', player: h, count: n })
-    }
-  }
 }
 
 /** 앞에 놓인 카드를 떼어 내 버린다 */
@@ -187,6 +180,13 @@ export function placeStatus(ctx, t, cardId) {
 }
 
 export const hasCardInPlay = (ctx, i, cardId) => ctx.s.players[i].inPlay.some((c) => cardOf(ctx.db, c)?.id === cardId)
+
+/** 소진된(뒤집힌) 카드인지. 소진된 카드는 쓸 수 없고 효과도 없다 (그 플레이어의 다음 차례가 끝나면 앞면) */
+export const isExhausted = (ctx, i, copyId) => (ctx.s.players[i].flipped ?? []).some((x) => x.copyId === copyId)
+
+/** 앞에 놓인 그 카드 중 소진되지 않은 것들 */
+export const readyInPlay = (ctx, i, cardId) =>
+  ctx.s.players[i].inPlay.filter((c) => cardOf(ctx.db, c)?.id === cardId && !isExhausted(ctx, i, c))
 
 /** 플레이어 앞에 놓인 카드 중 조건에 맞는 것 */
 export function findInPlay(ctx, i, pred) {
@@ -226,14 +226,18 @@ export function randomHandCard(ctx, i) {
 // ── 장착 효과 ──
 /**
  * 그 카드의 장착 효과가 지금 적용되는지.
- * 아즈사의 EX 스킬(모든 장착 카드를 없는 것처럼) 동안, 또는 마키의 능력으로 뒤집힌 카드는 효과가 없다.
+ * 아즈사의 EX 스킬(모든 장착 카드를 없는 것처럼) 동안, 또는 소진된(뒤집힌) 카드는 효과가 없다.
  * 상태 카드(감옥·다이너마이트·혼란·공포)는 장착 카드가 아니라서 영향을 받지 않는다.
  */
 export function equipActive(ctx, i, copyId) {
   const card = cardOf(ctx.db, copyId)
-  if (!card?.equip || card.equip.slot === 'status') return true
-  if (ctx.s.nullify) return false
-  return !(ctx.s.players[i].flipped ?? []).some((x) => x.copyId === copyId)
+  if (card?.type === 'status' || card?.equip?.slot === 'status') return true
+  if (isExhausted(ctx, i, copyId)) return false
+  if (!card?.equip) return true
+  // 아즈사 약점 노리기: 아즈사의 차례에는 다른 플레이어의 장착 카드가 없는 것처럼 된다
+  const tp = ctx.s.turn?.player
+  if (tp != null && tp !== i && ctx.s.players[tp]?.alive && isChar(ctx, tp, 'azusa')) return false
+  return true
 }
 
 /** 지금 효과가 있는 장착 카드들의 equip */
@@ -250,8 +254,8 @@ export function distance(ctx, a, b) {
   const base = Math.min(d, seats.length - d)
   const fromB = equipOf(ctx, b).reduce((sum, eq) => sum + (eq.distanceFromOthers ?? 0), 0)
   const toA = equipOf(ctx, a).reduce((sum, eq) => sum + (eq.distanceToOthers ?? 0), 0)
-  // 히후미: 다른 플레이어가 나를 볼 때 페로로 인형 1장마다 +1
-  const peroro = isChar(ctx, b, 'hifumi') ? ctx.s.players[b].inPlay.filter((c) => cardOf(ctx.db, c)?.id === 'bond-peroro').length : 0
+  // 히후미: 앞에 페로로 인형이 없으면 다른 플레이어가 나를 볼 때 +1
+  const peroro = isChar(ctx, b, 'hifumi') && !readyInPlay(ctx, b, 'bond-peroro').length ? 1 : 0
   return Math.max(1, base + fromB + toA + peroro)
 }
 
@@ -281,15 +285,17 @@ export function hasUnlimitedShots(ctx, i) {
 // ── 판정 (주사위) ──
 /**
  * 주사위를 check.dice 개(1~3) 굴려 check.match 조건에 맞는지 돌려준다. 눈은 시드 RNG 로 정해진다.
- * opts.luck = 아스나 번호: 아스나가 굴린 판정이 실패하면 행운으로 한 번 다시 굴린다.
+ * opts.want = 굴린 플레이어가 바라는 결과 (기본 true = 조건에 맞기). 아스나는 바라지 않는 결과면 행운을 버리고 다시 굴린다.
  */
 export function runCheck(ctx, i, check, label, opts = {}) {
   const n = diceCountOf(check)
   const extra = opts.extra ?? 0 // 더 굴리는 주사위 (그만큼 빼고 판정 — 가장 유리하게)
   const roll = () => Array.from({ length: n + extra }, () => rollDie(ctx.s))
   const judge = (d) => (extra ? combos(d, n).some((c) => matchDice(check.match, c)) : matchDice(check.match, d))
+  gainLuck(ctx, i)
   let dice = roll()
   let ok = judge(dice)
+  const want = opts.want ?? true
   const say = (d, k) =>
     log(ctx, `${nameOf(ctx, i)} ${label} 판정${extra ? ` (주사위 ${extra}개 더, ${extra}개 빼고)` : ''}: 🎲 ${d.join(' · ')} → ${k ? '성공' : '실패'}`, {
       t: 'check',
@@ -299,13 +305,31 @@ export function runCheck(ctx, i, check, label, opts = {}) {
       ok: k,
     })
   say(dice, ok)
-  if (!ok && opts.luck != null && isChar(ctx, opts.luck, 'asuna')) {
-    log(ctx, `${nameOf(ctx, opts.luck)} 행운: 주사위를 다시 굴립니다.`, { t: 'ability', player: opts.luck })
+  while (ok !== want && spendLuck(ctx, i)) {
     dice = roll()
     ok = judge(dice)
     say(dice, ok)
   }
   return ok
+}
+
+/** 아스나: 주사위를 굴리기 전에 결속 더미에서 행운 1장을 가져와 앞에 놓는다 */
+function gainLuck(ctx, i) {
+  if (!isChar(ctx, i, 'asuna') || !ctx.s.players[i].alive) return
+  const copyId = takeFromPile(ctx, 'bond-luck')
+  if (!copyId) return
+  ctx.s.players[i].inPlay.push(copyId)
+  log(ctx, `${nameOf(ctx, i)} 앞에 행운을 놓습니다.`, { t: 'place', player: i, copyId })
+}
+
+/** 아스나: 앞의 행운 1장을 버리고 다시 굴린다. 버렸으면 true */
+function spendLuck(ctx, i) {
+  if (!isChar(ctx, i, 'asuna') || !ctx.s.players[i].alive) return false
+  const [copyId] = readyInPlay(ctx, i, 'bond-luck')
+  if (!copyId) return false
+  discardFromPlay(ctx, i, copyId)
+  log(ctx, `${nameOf(ctx, i)} 행운을 버리고 주사위를 다시 굴립니다.`, { t: 'ability', player: i, copyId })
+  return true
 }
 
 /** 배열에서 k개를 고르는 모든 조합 */
@@ -317,10 +341,17 @@ function combos(arr, k) {
 }
 
 /** 결과 판단 없이 주사위만 굴리고 기록한다. result = 화면에 띄울 결과 문구 */
-export function rollDice(ctx, i, n, label, describe) {
-  const dice = Array.from({ length: n }, () => rollDie(ctx.s))
-  const result = describe ? describe(dice) : ''
-  log(ctx, `${nameOf(ctx, i)} ${label}: 🎲 ${dice.join(' · ')}${result ? ` → ${result}` : ''}`, { t: 'check', player: i, label, dice, result })
+export function rollDice(ctx, i, n, label, describe, good) {
+  gainLuck(ctx, i)
+  const roll = () => {
+    const dice = Array.from({ length: n }, () => rollDie(ctx.s))
+    const result = describe ? describe(dice) : ''
+    log(ctx, `${nameOf(ctx, i)} ${label}: 🎲 ${dice.join(' · ')}${result ? ` → ${result}` : ''}`, { t: 'check', player: i, label, dice, result })
+    return dice
+  }
+  let dice = roll()
+  // good = 굴린 플레이어에게 좋은 결과인지. 아스나는 아니면 행운을 버리고 다시 굴린다
+  while (good && !good(dice) && spendLuck(ctx, i)) dice = roll()
   return dice
 }
 

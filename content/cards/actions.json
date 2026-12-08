@@ -1,6 +1,6 @@
 [
   { "id": "act-shot", "code": "P01", "type": "action", "name": "뱅!", "ref": "BANG!",
-    "text": "사정거리 안의 1명을 공격한다.",
+    "text": "사정거리 안의 1명에게 **뱅!**",
     "icons": [["inRange", "bang"]],
     "note": "차례마다 1장만 쓸 수 있음",
     "details": [
@@ -10,6 +10,7 @@
     "effects": [{ "kind": "attack", "target": "player_in_range", "countsAsShot": true }] },
   { "id": "act-dodge", "code": "P02", "type": "action", "name": "빗나감!", "ref": "Missed!", "reaction": true,
     "text": "**빗나감!**",
+    "keywords": ["빗나감!"],
     "icons": [["evade"]],
     "details": [
       "내 차례에는 쓸 수 없고, 다른 플레이어의 차례에 뱅!의 대상이 되었을 때만 쓸 수 있습니다.",
@@ -25,29 +26,29 @@
     ],
     "effects": [{ "kind": "heal", "target": "self", "amount": 1, "noEffectAtPlayers": 2, "lifesaver": true }] },
   { "id": "act-steal", "code": "P04", "type": "action", "name": "강탈!", "ref": "Panic!",
-    "text": "거리 1 안의 플레이어 카드 1장을\n빼앗아 손패로 가져온다.",
+    "text": "거리 1 안의 플레이어 카드 1장을 빼앗아 손패로 가져온다.",
     "details": [
       "손패에서 무작위로 1장을 가져오거나, 앞에 놓인 카드 중 1장을 골라 가져옵니다.",
       "거리는 무기를 뺀 장비(조준경·라이딩)를 적용해서 셉니다."
     ],
     "effects": [{ "kind": "steal", "target": "player_at_distance", "maxDistance": 1 }] },
   { "id": "act-disarm", "code": "P05", "type": "action", "name": "캣 벌로우", "ref": "Cat Balou",
-    "text": "플레이어 1명의 카드 1장을\n버리게 한다.",
+    "text": "플레이어 1명의 카드 1장을 버리게 한다.",
     "details": [
       "거리에 상관없이 대상을 고를 수 있습니다.",
       "손패에서 무작위로 1장을 버리게 하거나, 앞에 놓인 카드 중 1장을 골라 버리게 합니다."
     ],
     "effects": [{ "kind": "force_discard", "target": "any_player" }] },
   { "id": "act-supply", "code": "P06", "type": "action", "name": "수송 차량", "tags": ["역마차"], "ref": "Stagecoach",
-    "text": "카드 더미 맨 위에서\n카드 2장을 가져온다.",
+    "text": "카드 더미 맨 위에서 카드 2장을 가져온다.",
     "details": [],
     "effects": [{ "kind": "draw", "amount": 2 }] },
   { "id": "act-airdrop", "code": "P07", "type": "action", "name": "하이랜더 철도 폭주", "tags": ["웰스 파고 은행"], "ref": "Wells Fargo",
-    "text": "카드 더미 맨 위에서\n카드 3장을 가져온다.",
+    "text": "카드 더미 맨 위에서 카드 3장을 가져온다.",
     "details": [],
     "effects": [{ "kind": "draw", "amount": 3 }] },
   { "id": "act-volley", "code": "P08", "type": "action", "name": "기관총", "tags": ["기관총"], "ref": "Gatling",
-    "text": "나를 제외한 모든 플레이어를 공격한다.",
+    "text": "나를 제외한 모든 플레이어에게 **뱅!**",
     "icons": [["others", "bang"]],
     "details": [
       "거리에 상관없이 적용됩니다.",
@@ -56,7 +57,7 @@
     ],
     "effects": [{ "kind": "attack_all", "respondWith": "dodge" }] },
   { "id": "act-duel", "code": "P09", "type": "action", "name": "결투", "ref": "Duel",
-    "text": "플레이어 1명과 번갈아 **뱅!**을 내고,\n먼저 내지 못한 쪽이 생명력 1을 잃는다.",
+    "text": "플레이어 1명과 번갈아 **뱅!** 카드를 내고, 먼저 내지 못한 쪽이 생명력 1을 잃는다.",
     "icons": [["duel"]],
     "note": "지목한 플레이어가 먼저 냄",
     "details": [
@@ -67,14 +68,14 @@
     ],
     "effects": [{ "kind": "duel", "target": "any_player" }] },
   { "id": "act-barrage", "code": "P10", "type": "action", "name": "무장 습격", "tags": ["인디언!"], "ref": "Indians!",
-    "text": "나를 제외한 모든 플레이어는 **뱅!**을 버리지\n않으면 생명력 1을 잃는다.",
+    "text": "나를 제외한 모든 플레이어는 **뱅!** 카드를 버리지 않으면 생명력 1을 잃는다.",
     "details": [
       "거리에 상관없이 적용됩니다.",
       "빗나감!이나 엄폐물로는 막을 수 없습니다."
     ],
     "effects": [{ "kind": "attack_all", "respondWith": "attack" }] },
   { "id": "act-store", "code": "P11", "type": "action", "name": "잡화점", "ref": "General Store",
-    "text": "인원 수만큼 카드를 펼친 다음,\n나부터 시계 방향으로 원하는 카드를 1장씩 가져간다.",
+    "text": "인원 수만큼 카드를 펼친 다음, 나부터 시계 방향으로 원하는 카드를 1장씩 가져간다.",
     "details": [
       "살아 있는 플레이어 수만큼 덱 위에서 카드를 펼칩니다.",
       "나부터 시계 방향으로 1장씩 골라 가져갑니다."

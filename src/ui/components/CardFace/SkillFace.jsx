@@ -1,13 +1,24 @@
 import { PHASE_LABEL } from '../../labels.js'
 import { portraitOf, cardsById, iconOf } from '../../../content/index.js'
-import { KeywordText } from './CardEffect.jsx'
+import { IconRows, KeywordText } from './CardEffect.jsx'
 import './SkillFace.css'
 
 /** "반응 조건: …", "효과: …", "패시브: …" 앞의 이름표 */
 const LABEL_RE = /^(반응 조건|효과|패시브): /
 
-/** 효과 문장 한 줄: 이름표가 있으면 굵게 */
+/** "@others+bang 글자" — 줄 앞의 아이콘 줄 (카드 앞면 아이콘과 같은 모양). 쉼표로 여러 줄, + 로 한 줄 안의 아이콘 */
+const ICON_RE = /^@([a-z+,]+) /
+
+/** 효과 문장 한 줄: 이름표가 있으면 굵게, 아이콘 줄이 있으면 위에 */
 export function SkillLine({ text }) {
+  const ic = text.match(ICON_RE)
+  if (ic)
+    return (
+      <div className="sk-iconline">
+        <IconRows rows={ic[1].split(',').map((r) => r.split('+'))} />
+        <SkillLine text={text.slice(ic[0].length)} />
+      </div>
+    )
   const m = text.match(LABEL_RE)
   if (!m)
     return (

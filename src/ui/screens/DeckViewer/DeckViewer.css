@@ -816,6 +816,8 @@
 .detail-effect .ce-row { gap: 0.6rem; }
 .detail-effect .ce-icons { gap: 0.3rem; }
 .detail-effect .ce-text { font-size: inherit; color: inherit; }
+.detail-effect .ce-keys { font-size: 0.85rem; margin-top: 0.4rem; padding-top: 0.35rem; border-top-width: 1px; }
+.detail-effect .ce-key + .ce-key { margin-top: 0.15rem; }
 .detail-effect .ce-note { font-size: 0.9rem; color: #f59e0b; }
 .detail-effect .layout-side { gap: 1rem; }
 .detail-effect .ce-row img { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }

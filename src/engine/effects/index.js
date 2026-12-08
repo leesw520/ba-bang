@@ -7,14 +7,12 @@
  *   target     : 대상 플레이어 번호
  *   targetCard : 대상의 앞에 놓인 카드 사본 id, 또는 'hand' (손패에서 무작위)
  */
-import { randomInt } from '../rng.js'
+import { randomInt, shuffleInPlace } from '../rng.js'
 import {
   declareAttack,
   newAttack,
   offerWeaponBoost,
-  payKayokoCost,
   pushInOrder,
-  requireKayokoCost,
   requireNoFear,
 } from '../attack.js'
 import { heal } from '../damage.js'
@@ -76,6 +74,7 @@ function checkTargetCard(ctx, t, targetCard) {
     return
   }
   if (!tp.inPlay.includes(targetCard)) fail('대상 앞에 없는 카드입니다.')
+  if (cardOf(ctx.db, targetCard)?.type === 'bond') fail('결속 카드는 빼앗거나 버리게 할 수 없습니다.')
 }
 
 /** 대상 카드를 떼어 낸다 (손패면 무작위 1장) */
@@ -92,20 +91,21 @@ function takeTargetCard(ctx, t, targetCard) {
 /** 디스트로이어를 장착한 히나의 뱅! 카드: 사정거리 안의 다른 플레이어 모두 */
 const destroyerTargets = (ctx, i) => othersInOrder(ctx.s, i).filter((t) => inRange(ctx, i, t))
 
-/** 네루의 분노 패시브: 뱅! 카드를 쓴 뒤 덱 위 분노 수만큼 보고 뱅! 1장을 가져온다 */
+/** 네루의 분노 패시브: 뱅! 카드를 쓴 뒤 덱 위 분노 수만큼 보고 뱅! 1장을 가져온다. 나머지는 섞어 덱 위에 되돌린다 */
 function neruFury(ctx, i) {
   const p = ctx.s.players[i]
   const n = Math.min(p.fury ?? 0, ctx.s.deck.length)
   if (!n) return
-  const top = ctx.s.deck.slice(-n)
+  const top = ctx.s.deck.splice(-n)
   const pick = [...top].reverse().find((c) => isShotCard(cardOf(ctx.db, c)))
+  const rest = top.filter((c) => c !== pick)
+  ctx.s.deck.push(...shuffleInPlace(ctx.s, rest))
   if (!pick) {
-    log(ctx, `${nameOf(ctx, i)} 분노: 덱 위 ${n}장에 뱅!이 없습니다.`, { t: 'ability', player: i })
+    log(ctx, `${nameOf(ctx, i)} 분노: 덱 위 ${n}장에 뱅!이 없어 섞어 되돌립니다.`, { t: 'ability', player: i })
     return
   }
-  ctx.s.deck.splice(ctx.s.deck.lastIndexOf(pick), 1)
   p.hand.push(pick)
-  log(ctx, `${nameOf(ctx, i)} 분노: 덱 위 ${n}장에서 뱅! 1장을 가져옵니다.`, { t: 'draw', player: i, count: 1 })
+  log(ctx, `${nameOf(ctx, i)} 분노: 덱 위 ${n}장에서 뱅! 1장을 가져오고 나머지를 섞어 되돌립니다.`, { t: 'draw', player: i, count: 1 })
 }
 
 const EFFECTS = {
@@ -116,13 +116,11 @@ const EFFECTS = {
       if (w === 'bond-destroyer' && isShotCard(card)) {
         const ts = destroyerTargets(ctx, i)
         if (!ts.length) fail('사정거리 안에 다른 플레이어가 없습니다.')
-        if (ts.some((t) => isChar(ctx, t, 'kayoko'))) requireKayokoCost(ctx, i, ts.find((t) => isChar(ctx, t, 'kayoko')), 1)
       } else {
-        const t = requireInRange(ctx, i, action)
-        if (w !== 'bond-supernova') requireKayokoCost(ctx, i, t, 1)
+        requireInRange(ctx, i, action)
       }
       // 와카모 약탈의 시간: 이번 차례 뱅! 1장 더
-      const shotLimit = ctx.s.turn.used?.wakamoRush && ctx.s.turn.player === i ? 2 : 1
+      const shotLimit = 1
       if (e.countsAsShot && ctx.s.turn.shotsUsed >= shotLimit && !hasUnlimitedShots(ctx, i)) fail(`뱅!은 차례마다 ${shotLimit}장만 쓸 수 있습니다.`)
     },
     resolve(ctx, i, e, action, card) {
@@ -130,7 +128,6 @@ const EFFECTS = {
       const w = activeWeaponId(ctx, i)
       const targets = w === 'bond-destroyer' && isShotCard(card) ? destroyerTargets(ctx, i) : [action.target]
       const beam = w === 'bond-supernova' && isShotCard(card)
-      if (!beam) for (const t of targets) payKayokoCost(ctx, i, t)
       if (declareAttack(ctx, i)) {
         const attacks = targets.map((t) =>
           newAttack(ctx, i, t, beam ? { beam: true, label: '빔!' } : { bang: true, label: card.name, cardCopy: isShotCard(card) ? action.copyId : null }),
@@ -172,10 +169,6 @@ const EFFECTS = {
     resolve(ctx, i, e) {
       const targets = e.target === 'all' ? alivePlayers(ctx.s).map((p) => p.index) : [i]
       for (const t of targets) heal(ctx, t, e.amount)
-      if (isChar(ctx, i, 'kazusa')) {
-        gainAp(ctx, i, 1)
-        log(ctx, `${nameOf(ctx, i)} 슈거・하이: AP +1 (AP ${ctx.s.players[i].ap}/${apMax(ctx)})`, { t: 'ability', player: i })
-      }
     },
   },
 
@@ -308,13 +301,11 @@ function useDrone(ctx, i, copyId, action) {
   const s = ctx.s
   const p = s.players[i]
   if ((s.placed ?? {})[copyId] === s.turn.number) fail('공격 드론은 놓은 차례에는 쓸 수 없습니다.')
-  requireNoFear(ctx, i)
+  if ((p.flipped ?? []).some((x) => x.copyId === copyId)) fail('소진된 카드는 쓸 수 없습니다.')
   const t = requireInRange(ctx, i, action)
-  requireKayokoCost(ctx, i, t)
   removeFromPlay(p, copyId)
   log(ctx, `${nameOf(ctx, i)} 공격 드론 사용 → ${nameOf(ctx, t)}`, { t: 'play', player: i, copyId, target: t })
   discardCard(ctx, copyId)
-  payKayokoCost(ctx, i, t)
   if (declareAttack(ctx, i)) s.pending.push(newAttack(ctx, i, t, { bang: true, label: '공격 드론' }))
 }
 
@@ -335,12 +326,27 @@ export function needsTarget(ctx, i, card) {
 }
 
 /** 손패의 카드 1장(또는 앞에 놓인 공격 드론)을 사용한다 */
+/** 앞에 놓고 버려서 쓰는 결속 카드 (녹색, effects 가 있는 것: 리틀 머신건 V·알바비) */
+export const isPlayableBond = (card) => card?.type === 'bond' && card.use === 'temporary' && Array.isArray(card.effects)
+
+function useBond(ctx, i, copyId, card, action) {
+  const p = ctx.s.players[i]
+  if ((p.flipped ?? []).some((x) => x.copyId === copyId)) fail('소진된 카드는 쓸 수 없습니다.')
+  if (action.target != null && !needsTarget(ctx, i, card)) fail(`${card.name}은(는) 대상을 고르지 않는 카드입니다.`)
+  for (const e of card.effects) EFFECTS[e.kind].validate(ctx, i, e, action, card)
+  removeFromPlay(p, copyId)
+  discardCard(ctx, copyId)
+  log(ctx, `${nameOf(ctx, i)} ${card.name} 사용`, { t: 'play', player: i, copyId })
+  for (const e of card.effects) EFFECTS[e.kind].resolve(ctx, i, e, action, card)
+}
+
 export function playCard(ctx, i, action) {
   const s = ctx.s
   const p = s.players[i]
   const { copyId } = action
   const card = cardOf(ctx.db, copyId)
   if (p.inPlay.includes(copyId) && card?.id === 'bond-drone-attack') return useDrone(ctx, i, copyId, action)
+  if (p.inPlay.includes(copyId) && isPlayableBond(card)) return useBond(ctx, i, copyId, card, action)
   if (!p.hand.includes(copyId)) fail('손패에 없는 카드입니다.')
   if (action.target != null && !needsTarget(ctx, i, card)) fail(`${card.name}은(는) 대상을 고르지 않는 카드입니다.`)
   if (card.type === 'equipment') return playEquipment(ctx, i, copyId, card, action)

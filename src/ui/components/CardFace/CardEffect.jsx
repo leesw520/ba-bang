@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react'
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { GLOSSARY, GLOSSARY_RE, CARD_LINKS } from '../../glossary.js'
 import { iconOf } from '../../../content/index.js'
+import { KEYWORD_RULES } from '../../../content/keywords.js'
 
 /**
  * 카드 메인 효과 그리기: 큰 아이콘 줄(card.icons) + 글자(card.text) + ※ 보충 문구(card.note).
@@ -60,9 +61,29 @@ function KeywordIcon({ word }) {
  * 글자 속 키워드: 아이콘이 있는 키워드는 앞에 아이콘을 붙이고, 용어집에 있는 낱말은 data-tip 으로 설명을 단다
  * (마우스를 올리면 TooltipLayer 가 띄움. 카드 앞면처럼 pointer-events 가 꺼진 곳에서는 뜨지 않음).
  */
+/** 키워드 바로 뒤에 붙은 조사(「뱅!의」)가 다음 줄로 떨어지지 않게 키워드와 한 덩어리로 묶는다 */
+function glue(nodes) {
+  const out = []
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i]
+    const next = nodes[i + 1]
+    const m = typeof n !== 'string' && n && typeof next === 'string' ? next.match(/^[^\s]+/) : null
+    if (m) {
+      out.push(
+        <span key={`g${i}`} className="ce-glue">
+          {n}
+          {m[0]}
+        </span>,
+      )
+      nodes[i + 1] = next.slice(m[0].length)
+    } else out.push(n)
+  }
+  return out
+}
+
 export function KeywordText({ text }) {
   if (!text) return null
-  return text.split(GLOSSARY_RE).map((part, i) => {
+  return glue(text.split(GLOSSARY_RE).map((part, i) => {
     const linked = CARD_LINKS[part]
     if (linked)
       return (
@@ -79,7 +100,7 @@ export function KeywordText({ text }) {
         {part}
       </span>
     )
-  })
+  }))
 }
 
 /** 표시를 뺀 그냥 글자 (툴팁 등) */
@@ -89,7 +110,7 @@ export function plainText(text = '') {
 
 export function RichText({ text }) {
   if (!text) return null
-  return text.split(TOKEN_RE).map((part, i) => {
+  return glue(text.split(TOKEN_RE).map((part, i) => {
     const icon = part.match(/^\{([a-zA-Z]+)\}$/)
     if (icon) {
       const url = iconOf(icon[1])
@@ -102,8 +123,8 @@ export function RichText({ text }) {
           <KeywordText text={strong[1]} />
         </strong>
       )
-    return <KeywordText key={i} text={part} />
-  })
+    return part
+  })).map((p, i) => (typeof p === 'string' ? <KeywordText key={`t${i}`} text={p} /> : p))
 }
 
 export function IconRows({ rows }) {
@@ -122,18 +143,110 @@ export function IconRows({ rows }) {
   )
 }
 
+/**
+ * 카드 글: 줄바꿈(\n)마다 문단 하나, "- " 로 시작하는 줄은 글머리 기호 목록.
+ * 문단 안은 자동 줄바꿈 + 줄 길이 고르게(text-wrap: balance) — 손으로 끊지 않는다.
+ */
+function EffectText({ text }) {
+  const blocks = []
+  for (const line of text.split('\n')) {
+    if (line.startsWith('- ')) {
+      const last = blocks[blocks.length - 1]
+      if (last?.list) last.items.push(line.slice(2))
+      else blocks.push({ list: true, items: [line.slice(2)] })
+    } else blocks.push({ text: line })
+  }
+  return (
+    <div className="ce-text">
+      {blocks.map((b, i) =>
+        b.list ? (
+          <ul key={i} className="ce-list">
+            {b.items.map((it, k) => (
+              <li key={k}>
+                <RichText text={it} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i} className="ce-para">
+            <RichText text={b.text} />
+          </p>
+        ),
+      )}
+    </div>
+  )
+}
+
 /** 아이콘 + 글자 + ※ 문구 묶음. layout: 'below'(글자를 아이콘 아래) | 'side'(옆) */
-export default function CardEffect({ card, layout = 'below', className = '' }) {
+/**
+ * 글이 여러 줄로 꺾이면 상자는 넓은 채로 남아 오른쪽에 빈자리가 생긴다.
+ * 줄 수가 늘지 않는 가장 좁은 폭을 찾아 상자를 그만큼 줄인다 → 아이콘+글 묶음이 판 가운데에 온다.
+ * 레이아웃 크기(offsetWidth/Height)만 써서 3D 기울기·열림 애니메이션의 영향을 받지 않는다.
+ * em 단위로 적어 두므로 카드 크기가 바뀌어도 맞는다.
+ */
+function useFitLines(ref, on, key) {
+  useLayoutEffect(() => {
+    const body = ref.current
+    if (!body) return
+    body.style.width = ''
+    if (!on) return
+    let alive = true
+    const fit = () => {
+      if (!alive) return
+      body.style.width = ''
+      const full = body.offsetWidth
+      const height = body.offsetHeight
+      if (!full || !height) return
+      const fits = (w) => {
+        body.style.width = `${w}px`
+        return body.offsetHeight <= height && body.scrollWidth <= body.clientWidth + 1
+      }
+      let lo = full * 0.25
+      let hi = full
+      while (hi - lo > 0.5) {
+        const mid = (lo + hi) / 2
+        if (fits(mid)) hi = mid
+        else lo = mid
+      }
+      const em = parseFloat(getComputedStyle(body).fontSize)
+      body.style.width = em ? `${(hi + 0.5) / em}em` : `${hi + 0.5}px`
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(body.parentElement)
+    document.fonts?.ready.then(fit) // 글꼴이 늦게 들어오면 글 폭이 바뀜
+    return () => {
+      alive = false
+      ro.disconnect()
+    }
+  }, [ref, on, key])
+}
+
+export default function CardEffect({ card, layout = 'side', className = '' }) {
   const hasIcons = card.icons?.length > 0
-  if (!hasIcons && !card.text && !card.note) return null
+  const bodyRef = useRef(null)
+  useFitLines(bodyRef, hasIcons && layout === 'side', card.id + card.text)
+  if (!hasIcons && !card.text && !card.note && !card.keywords?.length) return null
+  // 본문이 키워드 하나뿐이면(엄폐·빗나감!·공포 등) 설명을 본문에 이어 적고 키워드 칸은 따로 두지 않는다
+  const solo = card.keywords?.length === 1 && card.text.trim() === `**${card.keywords[0]}**` ? card.keywords[0] : null
+  const text = solo ? `**${solo}**: ${KEYWORD_RULES[solo]}` : card.text
+  const keys = solo ? [] : (card.keywords ?? [])
   return (
     <div className={`card-effect ${hasIcons ? `layout-${layout}` : 'no-icons'} ${className}`}>
       <IconRows rows={card.icons} />
-      <div className="ce-body">
-        {card.text && (
-          <p className="ce-text">
-            <RichText text={card.text} />
-          </p>
+      <div className="ce-body" ref={bodyRef}>
+        {text && <EffectText text={text} />}
+        {keys.length > 0 && (
+          <dl className="ce-keys">
+            {keys.map((k) => (
+              <div key={k} className="ce-key">
+                <dt>{k}</dt>
+                <dd>
+                  <RichText text={KEYWORD_RULES[k]} />
+                </dd>
+              </div>
+            ))}
+          </dl>
         )}
         {card.note && (
           <p className="ce-note">
@@ -150,9 +263,9 @@ const LAYOUT_KEY = 'card-effect-layout'
 const listeners = new Set()
 function readLayout() {
   try {
-    return localStorage.getItem(LAYOUT_KEY) === 'side' ? 'side' : 'below'
+    return localStorage.getItem(LAYOUT_KEY) === 'below' ? 'below' : 'side'
   } catch {
-    return 'below'
+    return 'side'
   }
 }
 export function setEffectLayout(v) {
@@ -170,6 +283,6 @@ export function useEffectLayout() {
       return () => listeners.delete(f)
     },
     readLayout,
-    () => 'below',
+    () => 'side',
   )
 }

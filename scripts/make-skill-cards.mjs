@@ -38,7 +38,6 @@ const ICONS = {
   'C01-E1': 'summon', // 드론 소환
   'C16-E1': 'summon', // 도와주세요, 페로로 님! (페로로 인형 소환)
   'C07-E1′': 'reload', // 재장전
-  'C17-A1': 'reload', // 야전 정비
   'C12-A1': 'luck', // 행운
 }
 const withIcon = (block, key) => (ICONS[key] ? { icon: ICONS[key], ...block } : block)

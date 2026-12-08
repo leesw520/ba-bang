@@ -1,6 +1,6 @@
 import GameCard from '../../components/GameCard/GameCard.jsx'
 import { plainText } from '../../components/CardFace/CardEffect.jsx'
-import { cardOfCopy, inactiveInPlay, playerBadges } from './gameView.js'
+import { cardOfCopy, exhaustedInPlay, inactiveInPlay, playerBadges } from './gameView.js'
 import { iconOf, portraitOf } from '../../../content/index.js'
 import { GLOSSARY } from '../../glossary.js'
 
@@ -129,8 +129,10 @@ export default function Seat({ p, state, db, back, apMax, self = false, isTurn, 
           {p.inPlay.map((copyId) => {
             const card = cardOfCopy(db, copyId)
             const off = inactiveInPlay(state, db, p.index, copyId)
+            const spent = exhaustedInPlay(state, p.index, copyId)
             return (
-              <li key={copyId} className={`inplay-chip slot-${card.equip?.slot ?? card.type} ${off ? 'is-off' : ''}`} title={`${card.name}${off ? ' (효과 없음)' : ''}\n${plainText(card.text)}`}>
+              <li key={copyId} className={`inplay-chip slot-${card.equip?.slot ?? card.type} ${off ? 'is-off' : ''} ${spent ? 'is-spent' : ''}`} title={`${card.name}${spent ? ' (소진)' : off ? ' (효과 없음)' : ''}\n${plainText(card.text)}`}>
+                {spent && <i className="spent-tag">소진</i>}
                 {card.name}
                 {card.equip?.range != null && <b>{card.equip.range}</b>}
               </li>

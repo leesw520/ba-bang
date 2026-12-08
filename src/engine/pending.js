@@ -23,6 +23,8 @@ import {
   log,
   nameOf,
   nextAlive,
+  nextId,
+  placeStatus,
   removeFromHand,
   removeFromPlay,
 } from './helpers.js'
@@ -48,6 +50,7 @@ const HANDLERS = {
       const card = cardOf(ctx.db, copyId)
       const fromPlay = p.inPlay.includes(copyId) && isPeroro(ctx, copyId)
       if (fromPlay) {
+        if ((p.flipped ?? []).some((x) => x.copyId === copyId)) fail('소진된 카드는 쓸 수 없습니다.')
         if (item.need !== 'dodge') fail('페로로 인형은 빗나감!으로만 쓸 수 있습니다.')
         removeFromPlay(p, copyId)
       } else {
@@ -115,19 +118,6 @@ export function respond(ctx, i, action) {
 const findAttack = (ctx, id) => ctx.s.pending.find((x) => x.id === id && x.type === 'attack')
 
 const CHOICES = {
-  /** 세리카 능력: 거리 1 안의 다른 플레이어 대신 뱅!의 대상이 된다 */
-  serika_cover(ctx, item, option) {
-    const atk = findAttack(ctx, item.attackId)
-    if (option !== 'yes' || !atk) return
-    const before = atk.target
-    atk.target = item.player
-    ctx.s.players[item.player].serikaTurn = ctx.s.turn.number
-    log(ctx, `${nameOf(ctx, item.player)} 그런 거 아니거든!: ${nameOf(ctx, before)} 대신 ${atk.label}의 대상이 됩니다.`, {
-      t: 'ability',
-      player: item.player,
-      target: before,
-    })
-  },
   snipe(ctx, item, option) {
     applyWeaponBoost(ctx, item, option)
   },
@@ -149,18 +139,6 @@ const CHOICES = {
       target: before,
       copyId: doll,
     })
-  },
-  /** 세리카 EX 맞불: 나에게 뱅!을 쓴 플레이어에게 뱅! */
-  serika_counter(ctx, item, option) {
-    if (option !== 'yes') return
-    const s = ctx.s
-    const p = s.players[item.player]
-    if (!p.exReady || p.ap < 2 || !s.players[item.target].alive) return
-    p.ap -= 2
-    p.exReady = false
-    log(ctx, `${nameOf(ctx, item.player)} EX 스킬 「맞불」 → ${nameOf(ctx, item.target)}`, { t: 'ex', player: item.player, target: item.target })
-    if (declareAttack(ctx, item.player))
-      s.pending.push(newAttack(ctx, item.player, item.target, { bang: true, label: '맞불' }))
   },
   /** 유우카 능력: 덱 위 3장 중 되돌릴 1장 */
   yuuka_draw(ctx, item, option) {
@@ -197,18 +175,47 @@ const CHOICES = {
     })
     discardFromPlay(ctx, item.target, option)
   },
+  hoshino_second(ctx, item, option) {
+    if (option === 'no') return
+    const t = Number(option)
+    if (!ctx.s.players[t]?.alive || !inRange(ctx, item.player, t)) return
+    hoshinoStrike(ctx, item.player, t)
+  },
   maki_flip(ctx, item, option) {
     if (option === 'no') return
     const tp = ctx.s.players[item.target]
     if (!tp.inPlay.includes(option)) return
+    if ((tp.flipped ?? []).some((x) => x.copyId === option)) return
     tp.flipped = [...(tp.flipped ?? []), { copyId: option, turn: ctx.s.turn.number }]
-    log(ctx, `${nameOf(ctx, item.player)} 받아라, 페인트볼!: ${nameOf(ctx, item.target)}의 ${cardLabel(ctx, option)}을(를) 뒤집습니다.`, {
+    log(ctx, `${nameOf(ctx, item.player)} 받아라, 페인트볼!: ${nameOf(ctx, item.target)}의 ${cardLabel(ctx, option)}이(가) 소진됩니다.`, {
       t: 'flip',
       player: item.player,
       target: item.target,
       copyId: option,
     })
   },
+}
+
+/** 호시노 EX 전술 진압: 피해 1 + 혼란 상태 카드 */
+export function hoshinoStrike(ctx, i, t) {
+  damage(ctx, t, 1, i)
+  if (ctx.s.players[t].alive && !ctx.s.winner) placeStatus(ctx, t, 'status-confusion')
+}
+
+/** 호시노 EX: 두 번째 대상을 고르게 한다 (사정거리 안, 첫 대상 제외, 고르지 않아도 됨) */
+export function askHoshinoSecond(ctx, i, first) {
+  const s = ctx.s
+  if (s.winner || !s.players[i].alive) return
+  const opts = s.players.filter((q) => q.alive && q.index !== i && q.index !== first && inRange(ctx, i, q.index))
+  if (!opts.length) return
+  s.pending.push({
+    type: 'choice',
+    id: nextId(ctx),
+    player: i,
+    kind: 'hoshino_second',
+    prompt: '전술 진압: 두 번째 대상을 고르세요.',
+    options: [...opts.map((q) => ({ id: String(q.index), label: nameOf(ctx, q.index) })), { id: 'no', label: '고르지 않음' }],
+  })
 }
 
 /** 이오리 EX 대상 후보: 사정거리 안에서 아직 고르지 않은 플레이어 (모자라면 이미 고른 플레이어도) */

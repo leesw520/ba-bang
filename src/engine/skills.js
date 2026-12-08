@@ -7,8 +7,8 @@
  *   timing: turn = 내 메인 페이즈, free = 내 메인 페이즈 또는 내가 대응할 때, reaction = 정해진 때에만 (세리카·아스나)
  * 능력 = { type: 'ABILITY', player, cards?, targetCard? } — 노노미·아즈사·나츠처럼 직접 쓰는 능력
  */
-import { aruSplash, declareAttack, newAttack, payKayokoCost, pushInOrder, requireKayokoCost, requireNoFear } from './attack.js'
-import { damage, heal } from './damage.js'
+import { aruSplash, declareAttack, newAttack, pushInOrder } from './attack.js'
+import { damage, heal, placeHongwha } from './damage.js'
 import { equipWeapon, requireAp, requireInRange, requireTarget } from './effects/index.js'
 import {
   cardLabel,
@@ -21,6 +21,8 @@ import {
   drawTo,
   fail,
   hasCardInPlay,
+  inRange,
+  isChar,
   isEven,
   isShotCard,
   log,
@@ -28,12 +30,13 @@ import {
   nextId,
   othersInOrder,
   placeStatus,
+  readyInPlay,
   removeFromHand,
   rollDice,
   skillCardOf,
   takeFromPile,
 } from './helpers.js'
-import { ioriOptions } from './pending.js'
+import { askHoshinoSecond, hoshinoStrike, ioriOptions } from './pending.js'
 
 const short = (ctx, i) => charIdOf(ctx, i)?.replace(/^char-/, '')
 
@@ -46,12 +49,9 @@ function bangEx(label, onHit = []) {
     timing: 'turn',
     target: 'inRange',
     validate(ctx, i, action) {
-      requireNoFear(ctx, i)
-      const t = requireInRange(ctx, i, action)
-      requireKayokoCost(ctx, i, t)
+      requireInRange(ctx, i, action)
     },
     resolve(ctx, i, action) {
-      payKayokoCost(ctx, i, action.target)
       if (declareAttack(ctx, i)) ctx.s.pending.push(newAttack(ctx, i, action.target, { bang: true, label, onHit }))
     },
   }
@@ -74,40 +74,45 @@ export const EX = {
     },
   },
 
+  // 벌을 줄 시간이에요~♣: 기관총 효과 + 리틀 머신건 V(녹색 결속 카드, 기관총 효과)를 앞에 놓는다
   nonomi: {
     timing: 'turn',
     target: 'none',
     validate() {},
     resolve(ctx, i) {
+      const copyId = takeFromPile(ctx, 'bond-nonomi-mg')
+      if (copyId) {
+        ctx.s.players[i].inPlay.push(copyId)
+        log(ctx, `${nameOf(ctx, i)} 앞에 리틀 머신건 V를 놓습니다.`, { t: 'place', player: i, copyId })
+      }
       if (!declareAttack(ctx, i)) return
       pushInOrder(ctx, othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { label: '벌을 줄 시간이에요~♣' })))
     },
   },
 
+  // 전술 진압: 사정거리 안의 최대 2명에게 피해 1 + 혼란. 첫 대상은 action.target, 두 번째는 고르기로
   hoshino: {
     timing: 'turn',
     target: 'inRange',
     validate(ctx, i, action) {
-      const t = requireInRange(ctx, i, action)
-      if (hasCardInPlay(ctx, t, 'status-confusion')) fail('그 플레이어는 이미 혼란 상태입니다.')
-      if (!inPile(ctx, 'status-confusion')) fail('남은 혼란 상태 카드가 없습니다.')
+      requireInRange(ctx, i, action)
     },
     resolve(ctx, i, action) {
-      placeStatus(ctx, action.target, 'status-confusion')
+      hoshinoStrike(ctx, i, action.target)
+      askHoshinoSecond(ctx, i, action.target)
     },
   },
 
   aru: {
     ...bangEx('하드보일드 샷'),
     resolve(ctx, i, action) {
-      payKayokoCost(ctx, i, action.target)
       if (!declareAttack(ctx, i)) return
       ctx.s.pending.push(newAttack(ctx, i, action.target, { bang: true, label: '하드보일드 샷' }))
       aruSplash(ctx, i, action.target)
     },
   },
 
-  kayoko: bangEx('패닉 샷', ['fear']),
+  kayoko: bangEx('패닉 브링어', ['fear']),
 
   hina: {
     timing: 'turn',
@@ -115,6 +120,7 @@ export const EX = {
     variant: (ctx, i) => (hasCardInPlay(ctx, i, 'bond-destroyer') ? 1 : 0),
     validate(ctx, i) {
       if (this.variant(ctx, i) === 0 && !inPile(ctx, 'bond-destroyer')) fail('결속 더미에 종막: 디스트로이어가 없습니다.')
+      if (this.variant(ctx, i) === 1 && !readyInPlay(ctx, i, 'bond-destroyer').length) fail('종막: 디스트로이어가 소진되어 있습니다.')
     },
     resolve(ctx, i) {
       const s = ctx.s
@@ -123,6 +129,10 @@ export const EX = {
         const copyId = takeFromPile(ctx, 'bond-destroyer')
         const old = equipWeapon(ctx, i, copyId)
         log(ctx, `${nameOf(ctx, i)} 종막: 디스트로이어를 장착합니다${old ? ` (${cardOf(ctx.db, old).name} 버림)` : ''}.`, { t: 'equip', player: i, copyId })
+        // 장착하고 바로 뱅! 1번 (디스트로이어: 사정거리 안 모두에게 동시에)
+        const targets = othersInOrder(s, i).filter((t) => inRange(ctx, i, t))
+        if (!targets.length) return
+        if (declareAttack(ctx, i)) pushInOrder(ctx, targets.map((t) => newAttack(ctx, i, t, { bang: true, label: '종막: 디스트로이어' })))
         return
       }
       const hand = p.hand
@@ -138,7 +148,6 @@ export const EX = {
     timing: 'turn',
     target: 'none',
     validate(ctx, i) {
-      requireNoFear(ctx, i)
       if (!ioriOptions(ctx, i, []).length) fail('사정거리 안에 다른 플레이어가 없습니다.')
     },
     resolve(ctx, i) {
@@ -187,23 +196,23 @@ export const EX = {
     target: 'inRange',
     cost: (ctx, i, base) => Math.max(0, base - (ctx.s.players[i].fury ?? 0)),
     validate(ctx, i, action) {
-      requireNoFear(ctx, i)
-      const t = requireInRange(ctx, i, action)
-      requireKayokoCost(ctx, i, t)
+      if (!ctx.s.players[i].fury) fail('분노가 없습니다.')
+      requireInRange(ctx, i, action)
     },
     resolve(ctx, i, action) {
       const s = ctx.s
       const p = s.players[i]
-      if (p.fury) log(ctx, `${nameOf(ctx, i)} 분노 ${p.fury}를 모두 없앱니다.`, { t: 'token', player: i })
+      const fury = p.fury ?? 0
+      log(ctx, `${nameOf(ctx, i)} 분노 ${fury}를 모두 없앱니다.`, { t: 'token', player: i })
       p.fury = 0
-      payKayokoCost(ctx, i, action.target)
       if (!declareAttack(ctx, i)) return
-      let count = 1
-      while (count < 3) {
-        const [v] = rollDice(ctx, i, 1, '뭐야? 죽고 싶냐?', (d) => (isEven(d[0]) ? '한 번 더!' : '끝'))
-        if (!isEven(v)) break
-        count++
+      // 분노 수만큼 주사위를 1개씩 굴려 짝수마다 뱅!
+      let count = 0
+      for (let k = 0; k < fury; k++) {
+        const [v] = rollDice(ctx, i, 1, '뭐야? 죽고 싶냐?', (d) => (isEven(d[0]) ? '뱅!' : '빗나감'))
+        if (isEven(v)) count++
       }
+      if (!count) return
       const capKey = `neru-${s.turn.number}-${action.target}`
       pushInOrder(
         ctx,
@@ -213,22 +222,44 @@ export const EX = {
   },
 
   asuna: { timing: 'reaction' },
-  serika: { timing: 'reaction' },
+  // 아르바이트!: 알바비(녹색 결속 카드, 버려서 2장 뽑기)를 앞에 놓는다
+  serika: {
+    timing: 'turn',
+    target: 'none',
+    validate(ctx) {
+      if (!inPile(ctx, 'bond-serika-pay')) fail('결속 더미에 알바비가 없습니다.')
+    },
+    resolve(ctx, i) {
+      const copyId = takeFromPile(ctx, 'bond-serika-pay')
+      ctx.s.players[i].inPlay.push(copyId)
+      log(ctx, `${nameOf(ctx, i)} 앞에 알바비를 놓습니다.`, { t: 'place', player: i, copyId })
+    },
+  },
 
-  maki: bangEx('페인트볼 마킹', ['mark']),
+  // 페인트볼 마킹: 기관총 효과 + 명중한 플레이어마다 마키의 능력(카드 1장 소진)
+  maki: {
+    timing: 'turn',
+    target: 'none',
+    validate() {},
+    resolve(ctx, i) {
+      if (!declareAttack(ctx, i)) return
+      pushInOrder(ctx, othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { label: '페인트볼 마킹', onHit: ['maki'] })))
+    },
+  },
 
   arisu: {
     timing: 'turn',
     variant: (ctx, i) => (hasCardInPlay(ctx, i, 'bond-supernova') ? 1 : 0),
     targetOf(ctx, i) {
-      return this.variant(ctx, i) === 1 ? 'inRange' : 'none'
+      return this.variant(ctx, i) === 1 ? 'any' : 'none'
     },
     validate(ctx, i, action) {
       if (this.variant(ctx, i) === 0) {
         if (!inPile(ctx, 'bond-supernova')) fail('결속 더미에 빛의 검: 슈퍼노바가 없습니다.')
         return
       }
-      requireInRange(ctx, i, action)
+      if (!readyInPlay(ctx, i, 'bond-supernova').length) fail('빛의 검: 슈퍼노바가 소진되어 있습니다.')
+      requireTarget(ctx, i, action)
     },
     resolve(ctx, i, action) {
       const s = ctx.s
@@ -238,17 +269,12 @@ export const EX = {
         log(ctx, `${nameOf(ctx, i)} 빛의 검: 슈퍼노바를 장착합니다${old ? ` (${cardOf(ctx.db, old).name} 버림)` : ''}.`, { t: 'equip', player: i, copyId })
         return
       }
-      if (!declareAttack(ctx, i)) return
-      const dice = rollDice(ctx, i, 3, '빛이여!', (d) => `빔! ${d.filter(isEven).length}번`)
-      const k = dice.filter(isEven).length
-      const capKey = `arisu-${s.turn.number}-${action.target}`
-      pushInOrder(
-        ctx,
-        Array.from({ length: k }, () => newAttack(ctx, i, action.target, { beam: true, label: '빔!', capKey })),
-      )
+      // 빛이여!: 거리에 상관없이 1명에게 빔! 1번
+      if (declareAttack(ctx, i)) s.pending.push(newAttack(ctx, i, action.target, { beam: true, label: '빔!' }))
     },
   },
 
+  // 키리에 엘레이손: 자신은 다음 차례가 시작할 때까지 무적. 거리 무관 1명에게, 그 플레이어의 지금 생명력만큼 주사위를 굴려 6이 하나라도 나오면 피해 2, 아니면 피해 1의 뱅! (빗나감! 가능)
   mika: {
     timing: 'turn',
     target: 'any',
@@ -257,9 +283,12 @@ export const EX = {
     },
     resolve(ctx, i, action) {
       const t = action.target
+      // 자신은 다음 차례가 시작할 때까지 무적
+      ctx.s.players[i].exInvincible = true
+      log(ctx, `${nameOf(ctx, i)} 키리에 엘레이손: 다음 차례가 시작할 때까지 무적입니다.`, { t: 'ability', player: i })
       const n = Math.max(1, ctx.s.players[t].hp)
-      const dice = rollDice(ctx, t, Math.min(n, 6), '키리에 엘레이손', (d) => (d.includes(6) ? '생명력 2를 잃음' : '생명력 1을 잃음'))
-      damage(ctx, t, dice.includes(6) ? 2 : 1, i)
+      const dice = rollDice(ctx, t, Math.min(n, 6), '키리에 엘레이손', (d) => (d.includes(6) ? '피해 2의 뱅!' : '피해 1의 뱅!'), (d) => !d.includes(6))
+      if (declareAttack(ctx, i)) ctx.s.pending.push(newAttack(ctx, i, t, { bang: true, label: '키리에 엘레이손', amount: dice.includes(6) ? 2 : 1 }))
     },
   },
 
@@ -281,25 +310,23 @@ export const EX = {
     },
   },
 
+  // 죽음을 선사하마: 사정거리 안 1명에게 피해량 2의 뱅!
   azusa: {
+    ...bangEx('죽음을 선사하마'),
+    resolve(ctx, i, action) {
+      if (declareAttack(ctx, i)) ctx.s.pending.push(newAttack(ctx, i, action.target, { bang: true, label: '죽음을 선사하마', amount: 2 }))
+    },
+  },
+
+  // 스위트・파이어: 생명력 1 회복 + 기관총 효과
+  kazusa: {
     timing: 'turn',
     target: 'none',
     validate() {},
     resolve(ctx, i) {
-      ctx.s.nullify = { by: i, turn: ctx.s.turn.number }
-      log(ctx, `${nameOf(ctx, i)} 모든 것은 헛되도다: 다음 차례가 시작할 때까지 모든 장착 카드를 없는 것처럼 처리합니다.`, { t: 'ability', player: i })
-    },
-  },
-
-  kazusa: {
-    ...bangEx('스위트・파이어'),
-    resolve(ctx, i, action) {
-      payKayokoCost(ctx, i, action.target)
-      if (declareAttack(ctx, i)) ctx.s.pending.push(newAttack(ctx, i, action.target, { bang: true, label: '스위트・파이어' }))
-      if (ctx.s.turn.healed) {
-        const n = drawTo(ctx, i, 1)
-        if (n) log(ctx, `${nameOf(ctx, i)} 이번 차례에 회복해서 카드 1장을 뽑습니다.`, { t: 'draw', player: i, count: n })
-      }
+      heal(ctx, i, 1)
+      if (!declareAttack(ctx, i)) return
+      pushInOrder(ctx, othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { label: '스위트・파이어' })))
     },
   },
 
@@ -325,46 +352,20 @@ export const EX = {
     },
   },
 
-  // 약탈의 시간: 손패를 원하는 만큼 버리고 그만큼 뽑는다 (action.cards, 0장도 됨).
-  // 그 뒤 이번 차례 뱅! 1장 더, 손패가 없어지면 바로 1장 (rushCheck)
+  // 홍화점복: 거리에 상관없이 1명에게 피해 1 + 홍화점복 상태 카드.
+  // 그 플레이어가 생명력을 잃으면 카드가 뒤집히고, 와카모의 다음 차례가 시작할 때 피해 1 (damage.js)
   wakamo: {
     timing: 'turn',
-    target: 'none',
-    pickHand: true,
+    target: 'any',
     validate(ctx, i, action) {
-      if (ctx.s.turn.used?.wakamoRush) fail('이번 차례에 이미 썼습니다.')
-      const cards = action.cards ?? []
-      const p = ctx.s.players[i]
-      if (!Array.isArray(cards) || new Set(cards).size !== cards.length) fail('같은 카드를 두 번 고를 수 없습니다.')
-      if (!cards.every((c) => p.hand.includes(c))) fail('손패에 없는 카드입니다.')
+      requireTarget(ctx, i, action)
     },
     resolve(ctx, i, action) {
-      const cards = action.cards ?? []
-      if (cards.length) {
-        const p = ctx.s.players[i]
-        for (const c of cards) {
-          removeFromHand(p, c)
-          discardCard(ctx, c)
-        }
-        const n = drawTo(ctx, i, cards.length)
-        log(ctx, `${nameOf(ctx, i)} 약탈의 시간: 손패 ${cards.length}장을 버리고 (${cardsLabel(ctx, cards)}) 카드 ${n}장을 뽑습니다.`, { t: 'discard', player: i, copyIds: cards })
-      }
-      ctx.s.turn.used = { ...(ctx.s.turn.used ?? {}), wakamoRush: true }
-      log(ctx, `${nameOf(ctx, i)} 약탈의 시간: 이번 차례 동안 뱅!을 1장 더 쓸 수 있습니다.`, { t: 'ability', player: i })
-      rushCheck(ctx)
+      const t = action.target
+      damage(ctx, t, 1, i)
+      if (!ctx.s.winner) placeHongwha(ctx, i, t)
     },
   },
-}
-
-/** 약탈의 시간 중 와카모의 손패가 없으면 1장 뽑는다 (행동마다 확인) */
-export function rushCheck(ctx) {
-  const s = ctx.s
-  const i = s.turn?.player
-  if (i == null || !s.turn.used?.wakamoRush || s.winner) return
-  const p = s.players[i]
-  if (!p.alive || p.hand.length) return
-  log(ctx, `${nameOf(ctx, i)} 약탈의 시간: 손패가 없어 카드 1장을 뽑습니다.`, { t: 'ability', player: i })
-  drawTo(ctx, i, 1)
 }
 
 /** 정화로 없앨 수 있는 카드: 상태 카드(혼란·공포)와 감옥·다이너마이트 */
@@ -384,7 +385,7 @@ export function exInfoOf(ctx, i) {
   const block = skill.ex[Math.min(idx, skill.ex.length - 1)]
   const target = def.targetOf ? def.targetOf(ctx, i) : def.target
   const cost = def.cost ? def.cost(ctx, i, block.ap) : block.ap
-  return { def, block, target, cost, timing: def.timing, pickHand: !!def.pickHand }
+  return { def, block, target, cost, timing: def.timing, pickHand: !!def.pickHand, freeAction: !!def.freeAction }
 }
 
 export function useEx(ctx, i, action) {
@@ -412,41 +413,6 @@ function takeCards(ctx, i, cards, n) {
 
 
 export const ABILITIES = {
-  nonomi: {
-    timing: 'turn',
-    name: '리틀 머신건',
-    cost: () => 0,
-    validate(ctx, i, action) {
-      if (ctx.s.turn.used?.nonomi) fail('리틀 머신건은 차례마다 1번만 쓸 수 있습니다.')
-      takeCards(ctx, i, action.cards, 2)
-    },
-    resolve(ctx, i, action) {
-      const p = ctx.s.players[i]
-      ctx.s.turn.used = { ...(ctx.s.turn.used ?? {}), nonomi: true }
-      for (const c of action.cards) {
-        removeFromHand(p, c)
-        discardCard(ctx, c)
-      }
-      log(ctx, `${nameOf(ctx, i)} 리틀 머신건: 카드 2장(${cardsLabel(ctx, action.cards)})을 버리고 모두에게 뱅!`, { t: 'ability', player: i, copyIds: action.cards })
-      if (!declareAttack(ctx, i)) return
-      pushInOrder(ctx, othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { label: '리틀 머신건' })))
-    },
-  },
-  azusa: {
-    timing: 'turn',
-    name: '야전 정비',
-    cost: () => 0,
-    validate(ctx, i, action) {
-      if (ctx.s.turn.used?.azusa) fail('야전 정비는 차례마다 1번만 쓸 수 있습니다.')
-      if (!ctx.s.players[i].inPlay.includes(action.targetCard)) fail('내 앞에 놓인 카드 1장을 고르세요.')
-    },
-    resolve(ctx, i, action) {
-      ctx.s.turn.used = { ...(ctx.s.turn.used ?? {}), azusa: true }
-      log(ctx, `${nameOf(ctx, i)} 야전 정비: ${cardLabel(ctx, action.targetCard)}을(를) 버리고 카드 2장을 뽑습니다.`, { t: 'ability', player: i })
-      discardFromPlay(ctx, i, action.targetCard)
-      drawTo(ctx, i, 2)
-    },
-  },
   natsu: {
     timing: 'free',
     name: '디저트 타임',

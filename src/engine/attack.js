@@ -16,20 +16,20 @@ import {
   isShotCard,
   cardLabel,
   cardOf,
-  discardCard,
-  distance,
+  discardCard,
   drawTo,
   equipActive,
-  fail,
-  findChar,
+  fail,
   hasCardInPlay,
   isChar,
+  isExhausted,
   log,
   nameOf,
   nextAlive,
   nextId,
   placeStatus,
   randomHandCard,
+  readyInPlay,
   removeFromPlay,
   rollDice,
   runCheck,
@@ -83,26 +83,6 @@ export function requireNoFear(ctx, i) {
   if (hasCardInPlay(ctx, i, 'status-fear')) fail('공포 상태라 뱅!을 쓸 수 없습니다.')
 }
 
-/**
- * 카요코의 무서운 얼굴: 카요코에게 뱅!을 쓰려면 손패 1장을 추가로 버려야 한다.
- * reserved = 이번에 쓰는 카드처럼 손패에 있지만 버릴 수 없는 카드 수
- */
-export function requireKayokoCost(ctx, i, t, reserved = 0) {
-  if (!isChar(ctx, t, 'kayoko')) return
-  if (ctx.s.players[i].hand.length - reserved < 1) fail('카요코에게 뱅!을 쓰려면 손패 1장을 추가로 버려야 합니다.')
-}
-
-export function payKayokoCost(ctx, i, t) {
-  if (!isChar(ctx, t, 'kayoko')) return
-  const copyId = randomHandCard(ctx, i)
-  if (!copyId) return
-  discardCard(ctx, copyId)
-  log(ctx, `${nameOf(ctx, i)} 무서운 얼굴: 카요코에게 뱅!을 쓰려고 ${cardLabel(ctx, copyId)}을(를) 추가로 버립니다.`, {
-    t: 'discard',
-    player: i,
-    copyIds: [copyId],
-  })
-}
 
 /**
  * 공격 선언(U1). 혼란 상태면 주사위 1개를 굴려 홀수면 공격이 실패한다 (낸 카드와 AP는 돌려받지 않음).
@@ -110,7 +90,7 @@ export function payKayokoCost(ctx, i, t) {
  */
 export function declareAttack(ctx, i) {
   if (!hasCardInPlay(ctx, i, 'status-confusion')) return true
-  const ok = runCheck(ctx, i, CONFUSION_CHECK, '혼란', { luck: i })
+  const ok = runCheck(ctx, i, CONFUSION_CHECK, '혼란')
   if (!ok) log(ctx, `${nameOf(ctx, i)} 혼란: 공격이 실패합니다.`, { t: 'fizzle', player: i })
   return ok
 }
@@ -135,30 +115,14 @@ function coverOf(ctx, t) {
 }
 
 /**
- * B1 대상 지정 단계 처리. 세리카(대신 맞기)·페로로 인형(도발)에 물어야 하면 물어보는 항목을 올리고 'wait',
+ * B1 대상 지정 단계 처리. 페로로 인형(도발)에 물어야 하면 물어보는 항목을 올리고 'wait',
  * 엄폐 판정으로 막았으면 'done', 대응 단계로 넘어가면 'respond'.
  */
 export function processTargeting(ctx, item) {
   const s = ctx.s
-  if (item.bang && !item.asked.includes('serika')) {
-    item.asked.push('serika')
-    const k = findChar(ctx, 'serika')
-    if (
-      k >= 0 &&
-      k !== item.target &&
-      k !== item.source &&
-      distance(ctx, k, item.target) <= 1 &&
-      s.players[k].serikaTurn !== s.turn.number
-    ) {
-      ask(ctx, k, 'serika_cover', `그런 거 아니거든!: ${nameOf(ctx, item.target)} 대신 ${item.label}의 대상이 될까요?`, YES_NO('대신 맞기'), {
-        attackId: item.id,
-      })
-      return 'wait'
-    }
-  }
   if (item.bang && item.need === 'dodge' && !item.asked.includes('taunt')) {
     item.asked.push('taunt')
-    const h = s.players.find((p) => p.alive && p.index !== item.target && p.index !== item.source && hasCardInPlay(ctx, p.index, 'bond-peroro'))
+    const h = s.players.find((p) => p.alive && p.index !== item.target && p.index !== item.source && readyInPlay(ctx, p.index, 'bond-peroro').length)
     if (h) {
       ask(ctx, h.index, 'taunt', `도발: ${nameOf(ctx, item.target)}에게 쓴 ${item.label}의 대상을 나로 바꿀까요?`, YES_NO('대상을 나로'), {
         attackId: item.id,
@@ -168,6 +132,12 @@ export function processTargeting(ctx, item) {
   }
 
   const t = item.target
+  // 카요코의 무서운 얼굴: 카요코에게 뱅!을 쓴 플레이어는 공포
+  if (item.bang && !item.kayokoFear && isChar(ctx, t, 'kayoko') && item.source != null && item.source !== t && s.players[item.source].alive) {
+    item.kayokoFear = true
+    log(ctx, `${nameOf(ctx, t)} 무서운 얼굴: ${nameOf(ctx, item.source)}이(가) 공포에 빠집니다.`, { t: 'ability', player: t })
+    placeStatus(ctx, item.source, 'status-fear')
+  }
   if (isChar(ctx, t, 'neru')) {
     const p = s.players[t]
     p.fury = Math.min(6, (p.fury ?? 0) + 1)
@@ -179,7 +149,7 @@ export function processTargeting(ctx, item) {
   // B2 엄폐 판정 (뱅! 취급이 아닌 빔!·무장 습격은 제외)
   if (item.need === 'dodge') {
     const cover = coverOf(ctx, t)
-    if (cover && runCheck(ctx, t, cover.check, cover.name, { luck: t })) {
+    if (cover && runCheck(ctx, t, cover.check, cover.name)) {
       // 조준된 뱅!: 엄폐 효과는 빗나감! 1개로 친다
       if (item.aimed && item.remaining > 1) {
         item.remaining -= 1
@@ -210,8 +180,8 @@ export function hitAttack(ctx, item) {
   let amount = item.amount
 
   if (item.bang && isChar(ctx, source, 'aru') && s.players[source].alive) {
-    const [v] = rollDice(ctx, source, 1, '아웃로 스타일', (d) => (d[0] === 6 ? '피해 +1' : d[0] === 1 ? '빗나감' : '변화 없음'))
-    if (v === 6) amount += 1
+    const [v] = rollDice(ctx, source, 1, '아웃로 스타일', (d) => (d[0] === 6 ? '피해 2' : d[0] === 1 ? '빗나감' : '변화 없음'))
+    if (v === 6) amount = 2
     if (v === 1) {
       const lost = randomHandCard(ctx, source)
       if (lost) discardCard(ctx, lost)
@@ -233,9 +203,8 @@ export function hitAttack(ctx, item) {
   if (!s.players[target].alive || s.winner) return
 
   for (const tag of item.onHit) ON_HIT[tag]?.(ctx, item)
-  if (item.bang && source != null && s.players[source].alive) {
-    if (isChar(ctx, source, 'maki')) makiFlip(ctx, source, target)
-  }
+  // 마키의 능력: 뱅! 카드로 쓴 뱅!만 (EX 스킬·기관총·드론 등으로 쓴 뱅!은 아님)
+  if (item.bang && item.cardCopy != null && source != null && s.players[source].alive && isChar(ctx, source, 'maki')) makiFlip(ctx, source, target)
 }
 
 /** 명중 시 덧붙는 효과 */
@@ -252,15 +221,20 @@ const ON_HIT = {
   },
   haruna(ctx, item) {
     const tp = ctx.s.players[item.target]
-    if (!tp.inPlay.length) return
+    const cards = tp.inPlay.filter((c) => cardOf(ctx.db, c)?.type !== 'bond')
+    if (!cards.length) return
     ask(
       ctx,
       item.source,
       'haruna_discard',
       `관통하는 우아함: ${nameOf(ctx, item.target)} 앞에 놓인 카드 1장을 버릴 수 있습니다.`,
-      [...tp.inPlay.map((copyId) => ({ id: copyId, label: cardLabel(ctx, copyId), copyId })), { id: 'no', label: '버리지 않음' }],
+      [...cards.map((copyId) => ({ id: copyId, label: cardLabel(ctx, copyId), copyId })), { id: 'no', label: '버리지 않음' }],
       { target: item.target },
     )
+  },
+  /** 마키 EX: 명중한 플레이어마다 마키의 능력 적용 */
+  maki(ctx, item) {
+    if (item.source != null && ctx.s.players[item.source].alive) makiFlip(ctx, item.source, item.target)
   },
   mark(ctx, item) {
     const s = ctx.s
@@ -276,20 +250,24 @@ const ON_HIT = {
   },
 }
 
-/** 마키의 능력: 명중한 플레이어의 장착 카드 1장을 뒤집는다 (고를 수 있으면 묻는다) */
-function makiFlip(ctx, i, t) {
-  const tp = ctx.s.players[t]
-  const flippable = tp.inPlay.filter((c) => {
+/** 소진시킬 수 있는 카드: 앞에 놓인 카드 중 상태 카드(감옥·다이너마이트·혼란·공포)를 뺀 것 (결속 카드 포함), 이미 소진된 것 제외 */
+export function exhaustableOf(ctx, t) {
+  return ctx.s.players[t].inPlay.filter((c) => {
     const card = cardOf(ctx.db, c)
-    return card?.equip && card.equip.slot !== 'status' && !(tp.flipped ?? []).some((x) => x.copyId === c)
+    return card && card.type !== 'status' && card.equip?.slot !== 'status' && !isExhausted(ctx, t, c)
   })
-  if (!flippable.length) return
+}
+
+/** 마키의 능력: 명중한 플레이어 앞의 카드 1장을 골라 소진시킨다 */
+function makiFlip(ctx, i, t) {
+  const options = exhaustableOf(ctx, t)
+  if (!options.length) return
   ask(
     ctx,
     i,
     'maki_flip',
-    `받아라, 페인트볼!: ${nameOf(ctx, t)}의 장착 카드 1장을 뒤집을 수 있습니다.`,
-    [...flippable.map((copyId) => ({ id: copyId, label: cardLabel(ctx, copyId), copyId })), { id: 'no', label: '뒤집지 않음' }],
+    `받아라, 페인트볼!: ${nameOf(ctx, t)} 앞의 카드 1장을 소진시킬 수 있습니다.`,
+    [...options.map((copyId) => ({ id: copyId, label: cardLabel(ctx, copyId), copyId })), { id: 'no', label: '소진시키지 않음' }],
     { target: t },
   )
 }
@@ -300,7 +278,7 @@ export function aruSplash(ctx, i, t) {
   const s = ctx.s
   const sides = [...new Set([nextAlive(s, t), prevAliveOf(s, t)])].filter((j) => j !== t && j !== i)
   for (const j of sides) {
-    const [v] = rollDice(ctx, j, 1, '하드보일드 샷', (d) => (d[0] === 6 ? '생명력 −1' : '무사'))
+    const [v] = rollDice(ctx, j, 1, '하드보일드 샷', (d) => (d[0] === 6 ? '생명력 −1' : '무사'), (d) => d[0] !== 6)
     if (v === 6) damage(ctx, j, 1, i)
   }
 }
@@ -375,7 +353,10 @@ export function applyWeaponBoost(ctx, item, option) {
   })
 }
 
-/** 뱅! 카드가 빗나갔을 때: 마이 네세시티면 그 카드를 손패로 되돌린다 */
+/**
+ * 공격이 빗나갔을 때.
+ *   마이 네세시티: 빗나간 뱅! 카드를 손패로 되돌린다
+ */
 export function bangMissed(ctx, item) {
   const s = ctx.s
   const i = item.source

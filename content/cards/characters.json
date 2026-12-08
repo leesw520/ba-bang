@@ -31,7 +31,7 @@
     "text": "" },
   { "id": "char-hifumi", "code": "C16", "type": "character", "name": "히후미", "student": "히후미", "hp": 3,
     "text": "" },
-  { "id": "char-azusa", "code": "C17", "type": "character", "name": "아즈사", "student": "아즈사", "hp": 4,
+  { "id": "char-azusa", "code": "C17", "type": "character", "name": "아즈사", "student": "아즈사", "hp": 3,
     "text": "" },
   { "id": "char-kazusa", "code": "C18", "type": "character", "name": "카즈사", "student": "카즈사", "hp": 4,
     "text": "" },

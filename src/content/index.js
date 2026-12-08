@@ -93,7 +93,7 @@ const sampleSerials = collectSerials('samples')
  * 카드 종류의 시리얼(일러스트) 목록. 실제 이미지가 하나라도 있으면 그것만, 없으면 샘플.
  *   [{ serial, group, label, url, source, credit, name, line, flavor, tags, allTags, faction, student, club }]
  *   group / label / labelName: 묶음 (P01-hoshino) / 묶음 이름 (hoshino) / 화면용 한글 이름 (호시노)
- *   line: 묶음의 대사 (없으면 null), name: line ?? 카드 이름 — 카드 앞면에 카드 이름 대신 보이는 글
+ *   line: 묶음의 대사 (없으면 null) — 카드 앞면 설명 아래 대사 칸에 보임, name: 카드 이름
  *   flavor: 플레이버 텍스트 (카드에 대한 코멘트, 상세 보기에만). 묶음의 flavor > 카드 정의의 flavor
  *   tags: 묶음 태그, allTags: 카드 이름 + 카드 태그(옛 이름 등) + 묶음 태그
  *   faction / student / club: 세력 id, 태그에서 찾은 학생 이름, 동아리 (세력은 없으면 샬레)
@@ -116,7 +116,7 @@ export function serialsOf(card) {
       url,
       source,
       credit: info?.credits?.[serial] ?? null,
-      name: info?.line ?? card.name,
+      name: card.name,
       line: info?.line ?? null,
       flavor: info?.flavor ?? card.flavor ?? null,
       tags,
@@ -155,6 +155,11 @@ export function backImageOf(card) {
 
 /** 캐릭터 카드 id → 그 캐릭터의 스킬 카드 (능력 + EX) */
 export const skillCardOf = (charId) => cards.find((c) => c.type === 'skill' && c.character === charId) ?? null
+/** 결속·상태 카드 id → 기본 덱 결속 더미에 든 장수 (없으면 null) */
+const pileDeck = decks.find((d) => d.id === 'base-deck') ?? decks[0]
+const pileCounts = new Map((pileDeck?.extras ?? []).map((e) => [e.card, e.count ?? 1]))
+export const pileCountOf = (cardId) => pileCounts.get(cardId) ?? null
+
 /** 캐릭터 카드 id → 그 캐릭터의 결속 카드 목록 */
 export const bondCardsOf = (charId) => cards.filter((c) => c.type === 'bond' && c.owner === charId)
 

@@ -162,3 +162,17 @@
 .skill-face.compact .sk-title { font-size: 10cqw; }
 .skill-face.compact .sk-portrait { width: 22cqw; height: 22cqw; }
 .skill-face.compact .sk-foot { font-size: 4cqw; }
+
+/* 줄 앞의 아이콘 줄 (기관총 등 카드와 같은 효과): 아이콘을 왼쪽에, 글자를 오른쪽에. 카드 앞면과 상세 설명 모두에서 쓴다 */
+.sk-iconline {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 0.3em;
+}
+.sk-iconline .ce-icons { flex: none; gap: 0.15em; }
+.sk-iconline .ce-icons .ce-row { display: flex; gap: 0.15em; }
+.sk-iconline .ce-icons .ce-row img { height: 1.7em; width: auto; filter: none; }
+.skill-face .sk-iconline { gap: 1.6cqw; margin-top: 0.6cqw; }
+.skill-face .sk-iconline .ce-icons .ce-row img { height: 7cqw; }
+.sk-iconline .sk-line { margin: 0; }

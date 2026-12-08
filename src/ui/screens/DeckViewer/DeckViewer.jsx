@@ -153,8 +153,8 @@ export default function DeckViewer({ deck, onAssignSerial }) {
         </nav>
         <div className="view-toggle" role="group" aria-label="효과 설명 위치" title="카드 효과 설명을 아이콘 아래 또는 옆에">
           {[
-            ['below', '설명 아래'],
             ['side', '설명 옆'],
+            ['below', '설명 아래'],
           ].map(([k, label]) => (
             <button key={k} className={effectLayout === k ? 'active' : ''} aria-pressed={effectLayout === k} onClick={() => setEffectLayout(k)}>
               {label}
@@ -208,14 +208,14 @@ export default function DeckViewer({ deck, onAssignSerial }) {
       <ul className="card-grid">
         {entries.map((e, i) => (
           <li key={e.key}>
-            <button className="card-tile" onClick={() => setOpenIndex(i)} aria-label={`${e.serial?.name ?? e.group.card.name} 상세 보기`}>
+            <button className="card-tile" onClick={() => setOpenIndex(i)} aria-label={`${e.group.card.name} 상세 보기`}>
               <Card3D
                 preview
                 previewScale={1}
                 previewMaxEdge={190}
                 frontImage={e.serial?.url}
                 backImage={backImageOf(e.group.card)}
-                overlay={<CardFace card={e.group.card} name={view === 'serial' ? e.serial?.name : undefined} faction={e.serial?.faction} compact />}
+                overlay={<CardFace card={e.group.card} line={view === 'serial' ? e.serial?.line : undefined} faction={e.serial?.faction} compact />}
               />
               {view === 'card' && e.group.copies.length > 1 && <span className="count-badge">×{e.group.copies.length}</span>}
               {e.serial && (

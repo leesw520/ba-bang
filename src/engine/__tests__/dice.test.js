@@ -35,9 +35,9 @@ describe('카드별 판정 확률 (README 표와 같아야 함)', () => {
     expect(describeDiceMatch(checkOf('eq-shield'))).toBe('주사위 2개 모두 짝수')
   })
 
-  it('감옥 탈출: 주사위 2개 모두 4·5·6 = 9/36 = 25% (원작 ♥와 같음)', () => {
-    expect(successChance(checkOf('eq-detention'))).toBe(0.25)
-    expect(describeDiceMatch(checkOf('eq-detention'))).toBe('주사위 2개 모두 4·5·6')
+  it('감옥 탈출: 주사위 2개 합 9 이상 = 10/36 ≈ 28% (원작 ♥ 25%에 가장 가까운 합)', () => {
+    expect(successChance(checkOf('eq-detention'))).toBeCloseTo(10 / 36)
+    expect(describeDiceMatch(checkOf('eq-detention'))).toBe('주사위 2개 합 9 이상')
   })
 
   it('다이너마이트 폭발: 주사위 3개 모두 홀수 = 27/216 = 12.5% (원작 ♠2~9와 같음)', () => {

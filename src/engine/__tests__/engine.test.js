@@ -3,6 +3,7 @@ import { RuleError } from '../index.js'
 import { nextRandom } from '../rng.js'
 import { beginTurn } from '../turn.js'
 import { damage } from '../damage.js'
+import { distance, runCheck } from '../helpers.js'
 import {
   engine,
   deck,
@@ -161,7 +162,7 @@ describe('뱅!과 빗나감!', () => {
     expect(s.players[1].hp).toBe(hp - 1)
   })
 
-  it('EX 쓸 수 있는 상태: 차례와 상관없이 판단하고, 반응 EX(세리카 맞불)는 준비·AP만 본다', () => {
+  it('EX 쓸 수 있는 상태: 차례와 상관없이 준비·AP·조건으로 판단', () => {
     const s = scene(newGame(4, 1), { chars: { 1: 'serika', 2: 'wakamo' } })
     expect(engine.exUsableAsMain(s, 1)).toBe(true) // 반응 EX, AP 6
     expect(engine.exUsableAsMain(s, 2)).toBe(true) // 남의 차례여도 판단
@@ -353,13 +354,17 @@ describe('대상 고르기', () => {
   })
 
   it('대상이 없는 EX에는 대상 후보가 없다', () => {
-    for (const c of ['wakamo', 'hifumi', 'nonomi', 'azusa']) {
+    for (const c of ['hifumi', 'nonomi']) {
       const s = scene(newGame(4, 1), { chars: { 0: c } })
       const exs = engine.listActions(s).filter((a) => a.type === 'EX')
       expect(exs, c).toEqual([{ type: 'EX', player: 0 }])
       expectRule(() => apply(s, { type: 'EX', player: 0, target: 1 }), '대상을 고르지 않습니다')
     }
     // 대상이 있는 EX는 대상마다
+    for (const c of ['mika', 'wakamo', 'azusa']) {
+      const k = scene(newGame(4, 1), { chars: { 0: c } })
+      expect(engine.listActions(k).filter((a) => a.type === 'EX').every((a) => a.target != null), c).toBe(true)
+    }
     const k = scene(newGame(4, 1), { chars: { 0: 'mika' } })
     expect(engine.listActions(k).filter((a) => a.type === 'EX').every((a) => a.target != null)).toBe(true)
   })
@@ -434,14 +439,14 @@ describe('감옥', () => {
     return apply(s, { type: 'END_TURN', player: 0, discard: [] })
   }
 
-  it('주사위 2개 모두 4·5·6이면 풀려나 정상 진행', () => {
-    const s = jailed([4, 6])
+  it('주사위 2개 합이 9 이상이면 풀려나 정상 진행', () => {
+    const s = jailed([3, 6])
     expect(s.turn).toMatchObject({ player: 1, phase: 'start' })
     expect(inPlayIds(s, 1)).toEqual([])
   })
 
-  it('하나라도 1·2·3이면 턴을 건너뛴다', () => {
-    const s = jailed([6, 3])
+  it('합이 8 이하면 턴을 건너뛴다', () => {
+    const s = jailed([4, 4])
     expect(s.turn).toMatchObject({ player: 2, phase: 'start' })
     expect(inPlayIds(s, 1)).toEqual([])
   })
@@ -491,36 +496,353 @@ describe('빔!', () => {
   })
 })
 
-describe('와카모', () => {
-  it('약탈의 시간: 이번 차례 카드 비용 −1, 손패가 없어지면 바로 1장', () => {
-    let s = scene(newGame(4, 1), { chars: { 0: 'wakamo' }, hands: { 0: ['eq-scope', 'eq-bike'] }, ap: { 0: 3 } })
+describe('마키와 소진', () => {
+  const base = () =>
+    scene(newGame(4, 1), {
+      chars: { 0: 'maki', 1: 'shiroko', 2: 'iori', 3: 'yuuka' },
+      hands: { 0: ['act-shot'], 1: [], 2: [], 3: [] },
+      inPlay: { 1: ['eq-scope', 'bond-destroyer'], 3: ['eq-bike'] },
+      ap: { 0: 3 },
+    })
+  const inPlayCopy = (s, i, cardId) => s.players[i].inPlay[inPlayIds(s, i).indexOf(cardId)]
+
+  it('뱅! 카드가 명중하면 앞의 카드 1장(결속 카드 포함)을 골라 소진시킨다', () => {
+    let s = play(base(), 0, 'act-shot', { target: 1 })
+    const ask = s.pending.find((x) => x.kind === 'maki_flip')
+    const peroro = inPlayCopy(s, 1, 'bond-destroyer')
+    expect(ask.options.map((o) => o.id)).toContain(peroro)
+    s = apply(s, { type: 'CHOOSE', player: 0, option: peroro })
+    expect(s.players[1].flipped.map((x) => x.copyId)).toEqual([peroro])
+  })
+
+  it('EX 페인트볼 마킹: 기관총 효과, 명중한 플레이어마다 소진 선택. 소진된 라이딩은 거리 효과가 없다', () => {
+    let s = apply(base(), { type: 'EX', player: 0 })
+    expect(s.pending.at(-1)).toMatchObject({ kind: 'maki_flip', target: 1 })
+    s = apply(s, { type: 'CHOOSE', player: 0, option: 'no' })
+    expect(s.pending.at(-1)).toMatchObject({ kind: 'maki_flip', target: 3 })
+    const ctx = { s, db }
+    const far = distance(ctx, 0, 3)
+    s = apply(s, { type: 'CHOOSE', player: 0, option: inPlayCopy(s, 3, 'eq-bike') })
+    for (const i of [1, 2, 3]) expect(s.players[i].hp).toBe(s.players[i].maxHp - 1)
+    expect(distance({ s, db }, 0, 3)).toBe(far - 1)
+  })
+})
+
+describe('카즈사', () => {
+  it('스위트・파이어: 생명력 1 회복 + 기관총 효과', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'kazusa', 1: 'shiroko', 2: 'iori', 3: 'yuuka' }, hands: { 1: [], 2: [], 3: [] }, hp: { 0: 2 }, ap: { 0: 3 } })
     s = apply(s, { type: 'EX', player: 0 })
-    expect(s.players[0].ap).toBe(1)
-    s = play(s, 0, 'eq-scope')
-    expect(s.players[0].ap).toBe(1) // 1 → 0
-    s = play(s, 0, 'eq-bike')
-    expect(s.players[0].ap).toBe(1)
-    expect(s.players[0].hand).toHaveLength(1) // 손패가 비어 1장
+    expect(s.players[0].hp).toBe(3)
+    expect(s.players[0].ap).toBe(1) // AP 3 − 3 + 슈거・하이 1
+    for (const i of [1, 2, 3]) expect(s.players[i].hp).toBe(s.players[i].maxHp - 1)
+  })
+})
+
+describe('대책위원회 전용 카드', () => {
+  const ip = (s, i, cardId) => s.players[i].inPlay[inPlayIds(s, i).indexOf(cardId)]
+  const quiet = { 1: 'shiroko', 2: 'iori', 3: 'yuuka' }
+
+  it('노노미 EX: 기관총 효과 + 리틀 머신건 V를 앞에 놓고, 다음 차례에 버려서 기관총', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'nonomi', ...quiet }, hands: { 0: [], 1: [], 2: [], 3: [] }, ap: { 0: 4 } })
+    s = apply(s, { type: 'EX', player: 0 })
+    expect(inPlayIds(s, 0)).toContain('bond-nonomi-mg')
+    for (const i of [1, 2, 3]) expect(s.players[i].hp).toBe(s.players[i].maxHp - 1)
+    let t = scene(newGame(4, 1), { chars: { 0: 'nonomi', ...quiet }, hands: { 0: [], 1: [], 2: [], 3: [] }, inPlay: { 0: ['bond-nonomi-mg'] } })
+    t = apply(t, { type: 'PLAY', player: 0, copyId: ip(t, 0, 'bond-nonomi-mg') })
+    expect(inPlayIds(t, 0)).not.toContain('bond-nonomi-mg')
+    for (const i of [1, 2, 3]) expect(t.players[i].hp).toBe(t.players[i].maxHp - 1)
   })
 
-  it('약탈의 시간: 고른 손패를 버리고 그만큼 뽑은 뒤 뱅! 1장 더', () => {
-    let s = scene(newGame(4, 1), { chars: { 0: 'wakamo' }, hands: { 0: ['eq-scope', 'eq-bike', 'eq-bomb'] }, ap: { 0: 3 } })
-    const [scope, bike, bomb] = s.players[0].hand
-    const discardBefore = s.discard.length
-    s = apply(s, { type: 'EX', player: 0, cards: [scope, bomb] })
+  it('노노미 골드 카드: 카드 뽑기 단계에 3장', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'nonomi', ...quiet }, hands: { 0: [] } })
+    s.turn.phase = 'draw'
+    s.turn.drawn = false
+    s = apply(s, { type: 'DRAW', player: 0 })
     expect(s.players[0].hand).toHaveLength(3)
-    expect(s.players[0].hand).toContain(bike)
-    expect(s.players[0].hand).not.toContain(scope)
-    expect(s.discard.length).toBe(discardBefore + 2)
-    expect(s.turn.used.wakamoRush).toBe(true)
-    expect(() => apply(scene(newGame(4, 1), { chars: { 0: 'wakamo' }, hands: { 0: ['eq-scope'] }, ap: { 0: 3 } }), { type: 'EX', player: 0, cards: [9999] })).toThrow()
   })
 
-  it('칠수인의 탈옥: 감옥 판정에 주사위 1개를 더 굴리고 1개 빼고 판정', () => {
-    let s = scene(newGame(4, 1), { chars: { 1: 'wakamo' }, inPlay: { 1: ['eq-detention'] }, hands: { 0: [] }, dice: [1, 4, 5] })
+  it('세리카 대책위원회의 회계: 뽑기 단계가 끝나면 1장 더, 차례 끝에 1장 버림 (손패 정리 뒤)', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'serika', ...quiet }, hands: { 0: [] } })
+    s.turn.phase = 'draw'
+    s.turn.drawn = false
+    s = apply(s, { type: 'DRAW', player: 0 })
+    expect(s.players[0].hand).toHaveLength(2)
+    s = apply(s, { type: 'ADVANCE', player: 0 })
+    expect(s.players[0].hand).toHaveLength(3)
+    expectRule(() => apply(s, { type: 'END_TURN', player: 0, discard: [] }), '대책위원회의 회계')
+    s = apply(s, { type: 'END_TURN', player: 0, discard: [s.players[0].hand[0]] })
+    expect(s.players[0].hand).toHaveLength(2)
+    // 손패가 생명력보다 많으면: 넘친 만큼 + 1장
+    let t = scene(newGame(4, 1), { chars: { 0: 'serika', ...quiet }, hands: { 0: ['act-shot', 'act-shot', 'act-shot'] }, hp: { 0: 2 } })
+    expect(engine.endDiscards(t, 0)).toBe(2)
+    // 손패가 없으면 버리지 않음
+    t = scene(newGame(4, 1), { chars: { 0: 'serika', ...quiet }, hands: { 0: [] } })
+    expect(engine.endDiscards(t, 0)).toBe(0)
+  })
+
+  it('세리카 EX 아르바이트!: 알바비를 놓고, 버려서 2장', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'serika', ...quiet }, hands: { 0: [] }, ap: { 0: 2 } })
+    s = apply(s, { type: 'EX', player: 0 })
+    expect(inPlayIds(s, 0)).toContain('bond-serika-pay')
+    let t = scene(newGame(4, 1), { chars: { 0: 'serika', ...quiet }, hands: { 0: [] }, inPlay: { 0: ['bond-serika-pay'] } })
+    t = apply(t, { type: 'PLAY', player: 0, copyId: ip(t, 0, 'bond-serika-pay') })
+    expect(t.players[0].hand).toHaveLength(2)
+  })
+
+  it('호시노는 방탄 방패를 장착하고 시작한다', () => {
+    let found = false
+    for (let seed = 1; seed < 80 && !found; seed++) {
+      const s = newGame(4, seed)
+      for (const p of s.players)
+        if (db.cardsById.get(db.copiesById.get(p.character).card).id === 'char-hoshino') {
+          expect(inPlayIds(s, p.index)).toContain('bond-hoshino-shield')
+          found = true
+        }
+    }
+    expect(found).toBe(true)
+  })
+
+  it('호시노 EX 전술 진압: 최대 2명에게 피해 1 + 혼란', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'hoshino', ...quiet }, ap: { 0: 4 } })
+    s = apply(s, { type: 'EX', player: 0, target: 1 })
+    expect(s.players[1].hp).toBe(s.players[1].maxHp - 1)
+    expect(inPlayIds(s, 1)).toContain('status-confusion')
+    expect(s.pending.at(-1)).toMatchObject({ kind: 'hoshino_second' })
+    s = apply(s, { type: 'CHOOSE', player: 0, option: '3' })
+    expect(s.players[3].hp).toBe(s.players[3].maxHp - 1)
+    expect(inPlayIds(s, 3)).toContain('status-confusion')
+  })
+
+  it('결속 카드는 빼앗거나 버리게 할 수 없다', () => {
+    const s = scene(newGame(4, 1), { hands: { 0: ['act-disarm'] }, inPlay: { 1: ['bond-hoshino-shield'] } })
+    expectRule(() => play(s, 0, 'act-disarm', { target: 1, targetCard: ip(s, 1, 'bond-hoshino-shield') }), '결속 카드')
+  })
+})
+
+describe('히나', () => {
+  it('전용 무기 장착: 장착하고 사정거리 안 모두에게 뱅! 1번 (동시 공격)', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'hina', 1: 'shiroko', 2: 'iori', 3: 'yuuka' }, hands: { 0: [], 1: [], 2: [], 3: [] }, ap: { 0: 4 } })
+    s = apply(s, { type: 'EX', player: 0 })
+    expect(inPlayIds(s, 0)).toContain('bond-destroyer')
+    for (const i of [1, 2, 3]) expect(s.players[i].hp).toBe(s.players[i].maxHp - 1)
+    expect(s.turn.shotsUsed).toBe(0)
+  })
+})
+
+describe('행동과 EX 중 하나만', () => {
+  const base = () => scene(newGame(4, 1), { chars: { 0: 'yuuka', 1: 'shiroko' }, hands: { 0: ['act-shot', 'act-shot'], 1: [] }, ap: { 0: 3 } })
+
+  it('EX 스킬을 쓴 차례에는 카드를 쓸 수 없다', () => {
+    const s = apply(base(), { type: 'EX', player: 0 })
+    expectRule(() => play(s, 0, 'act-shot', { target: 1 }), 'EX 스킬을 써서')
+  })
+
+  it('카드를 쓴 차례에는 EX 스킬을 쓸 수 없다', () => {
+    const s = play(base(), 0, 'act-shot', { target: 1 })
+    expectRule(() => apply(s, { type: 'EX', player: 0 }), '카드·능력을 써서')
+  })
+})
+
+describe('미카', () => {
+  const chars = { 0: 'mika', 1: 'shiroko', 2: 'iori', 3: 'yuuka' }
+  it('키리에 엘레이손: 대상 생명력만큼 주사위, 6이 있으면 피해 2, 없으면 1의 뱅! (빗나감!으로 피함)', () => {
+    let s = scene(newGame(4, 1), { chars, hands: { 0: [], 2: [] }, hp: { 2: 4 }, dice: [6, 1, 1, 1] })
+    s = apply(s, { type: 'EX', player: 0, target: 2 })
+    expect(s.players[2].hp).toBe(2)
+    let t = scene(newGame(4, 1), { chars, hands: { 0: [], 2: ['act-dodge'] }, hp: { 2: 4 }, dice: [6, 1, 1, 1] })
+    t = apply(t, { type: 'EX', player: 0, target: 2 })
+    t = respond(t, 2, 'act-dodge')
+    expect(t.players[2].hp).toBe(4)
+    let v = scene(newGame(4, 1), { chars, hands: { 0: [], 2: [] }, hp: { 2: 4 }, dice: [6, 6, 1, 1] })
+    v = apply(v, { type: 'EX', player: 0, target: 2 })
+    expect(v.players[2].hp).toBe(2)
+    let u = scene(newGame(4, 1), { chars, hands: { 0: [], 2: [] }, hp: { 2: 4 }, dice: [1, 2, 3, 4] })
+    u = apply(u, { type: 'EX', player: 0, target: 2 })
+    expect(u.players[2].hp).toBe(3)
+  })
+
+  it('키리에 엘레이손: 나는 다음 차례가 시작할 때까지 무적', () => {
+    let s = scene(newGame(4, 1), { chars, hands: { 0: [], 2: [] }, hp: { 2: 4 }, dice: [1, 2, 3, 4] })
+    s = apply(s, { type: 'EX', player: 0, target: 2 })
+    expect(s.players[0].exInvincible).toBe(true)
+    const hp = s.players[0].hp
+    s = scene(s, { turn: 1, hands: { 1: ['act-shot'], 0: [] } })
+    s = play(s, 1, 'act-shot', { target: 0 })
+    expect(s.players[0].hp).toBe(hp)
+    s = scene(s, { turn: 3, hands: { 3: [] } })
+    s = apply(s, { type: 'END_TURN', player: 3, discard: [] })
+    expect(s.turn.player).toBe(0)
+    expect(s.players[0].exInvincible).toBe(false)
+  })
+})
+
+describe('아리스', () => {
+  it('빛이여!: 슈퍼노바를 장착하면 AP 2, 거리에 상관없이 빔! 1번', () => {
+    let s = scene(newGame(5, 1), { chars: { 0: 'arisu', 1: 'shiroko', 2: 'iori', 3: 'yuuka', 4: 'hifumi' }, inPlay: { 0: ['bond-supernova'] }, hands: { 0: [], 2: ['act-dodge', 'act-shot'] }, ap: { 0: 2 } })
+    const hp = s.players[2].hp
+    s = apply(s, { type: 'EX', player: 0, target: 2 })
+    expect(s.players[0].ap).toBe(0)
+    expect(s.players[2].hp).toBe(hp - 1)
+    expect(s.players[2].hand).toHaveLength(1) // 빗나감!을 못 쓰고, 맞으면 1장 무작위로 버림
+  })
+})
+
+describe('아즈사', () => {
+  const chars = { 0: 'azusa', 1: 'shiroko', 2: 'iori', 3: 'yuuka' }
+  it('약점 노리기: 내 차례에는 다른 플레이어의 장착 카드가 없는 것처럼 (라이딩 무시)', () => {
+    const s = scene(newGame(4, 1), { chars, hands: { 0: ['act-shot'], 1: [] }, inPlay: { 1: ['eq-bike'] } })
+    const hp = s.players[1].hp
+    const t = play(s, 0, 'act-shot', { target: 1 })
+    expect(t.players[1].hp).toBe(hp - 1)
+    // 다른 캐릭터면 라이딩 때문에 거리 2
+    const u = scene(newGame(4, 1), { chars: { ...chars, 0: 'shiroko', 1: 'iori', 2: 'yuuka', 3: 'hifumi' }, hands: { 0: ['act-shot'], 1: [] }, inPlay: { 1: ['eq-bike'] } })
+    expectRule(() => play(u, 0, 'act-shot', { target: 1 }), '거리 2')
+  })
+
+  it('죽음을 선사하마: AP 5, 사정거리 안 1명에게 피해 2의 뱅!', () => {
+    let s = scene(newGame(4, 1), { chars, hands: { 0: [], 1: [] }, ap: { 0: 5 } })
+    const hp = s.players[1].hp
+    s = apply(s, { type: 'EX', player: 0, target: 1 })
+    expect(s.players[0].ap).toBe(0)
+    expect(s.players[1].hp).toBe(hp - 2)
+    expect(db.cardsById.get('char-azusa').hp).toBe(3)
+  })
+})
+
+describe('와카모', () => {
+  const chars = { 0: 'wakamo', 1: 'shiroko', 2: 'iori', 3: 'yuuka' }
+  it('홍화점복: 거리 무관 피해 1 + 상태 카드. 생명력을 잃으면 뒤집히고, 와카모 차례가 오면 피해 1', () => {
+    let s = scene(newGame(4, 1), { chars, hands: { 0: [], 1: [], 2: [], 3: [] }, ap: { 0: 3 } })
+    const hp = s.players[2].hp
+    s = apply(s, { type: 'EX', player: 0, target: 2 })
+    expect(s.players[2].hp).toBe(hp - 1)
+    expect(inPlayIds(s, 2)).toContain('status-hongwha')
+    expect(s.players[2].hongwha).toMatchObject({ owner: 0, bloomed: false })
+    s = scene(s, { turn: 1, hands: { 1: ['act-shot'], 2: [] } })
+    s = play(s, 1, 'act-shot', { target: 2 })
+    expect(s.players[2].hp).toBe(hp - 2)
+    expect(s.players[2].hongwha.bloomed).toBe(true)
+    s = scene(s, { turn: 3, hands: { 3: [] } })
+    s = apply(s, { type: 'END_TURN', player: 3, discard: [] })
+    expect(s.turn.player).toBe(0)
+    expect(s.players[2].hp).toBe(hp - 3)
+    expect(inPlayIds(s, 2)).not.toContain('status-hongwha')
+    expect(s.players[2].hongwha).toBeNull()
+  })
+
+  it('홍화점복: 생명력을 잃지 않았으면 와카모 차례에 그냥 버린다', () => {
+    let s = scene(newGame(4, 1), { chars, hands: { 0: [], 1: [], 2: [], 3: [] }, ap: { 0: 3 } })
+    const hp = s.players[2].hp
+    s = apply(s, { type: 'EX', player: 0, target: 2 })
+    s = scene(s, { turn: 3, hands: { 3: [] } })
+    s = apply(s, { type: 'END_TURN', player: 3, discard: [] })
+    expect(s.players[2].hp).toBe(hp - 1)
+    expect(inPlayIds(s, 2)).not.toContain('status-hongwha')
+  })
+
+  it('칠수인의 탈옥: 감옥 판정 없이 언제나 탈출', () => {
+    let s = scene(newGame(4, 1), { chars: { 1: 'wakamo' }, inPlay: { 1: ['eq-detention'] }, hands: { 0: [] }, dice: [1, 1, 1, 1] })
     s = apply(s, { type: 'END_TURN', player: 0, discard: [] })
-    expect(s.turn.player).toBe(1) // 1 을 빼면 4·5 → 탈출
+    expect(s.turn.player).toBe(1)
     expect(inPlayIds(s, 1)).not.toContain('eq-detention')
+  })
+})
+
+describe('히후미', () => {
+  it('페로로 님이 지켜 줘요: 페로로 인형 1장을 놓고 시작한다', () => {
+    let found = false
+    for (let seed = 1; seed < 120 && !found; seed++) {
+      const s = newGame(4, seed)
+      for (const p of s.players)
+        if (db.cardsById.get(db.copiesById.get(p.character).card).id === 'char-hifumi') {
+          expect(inPlayIds(s, p.index).filter((x) => x === 'bond-peroro')).toHaveLength(1)
+          found = true
+        }
+    }
+    expect(found).toBe(true)
+  })
+
+  it('페로로 님이 지켜 줘요: 앞에 인형이 없으면 다른 플레이어가 나를 볼 때 거리 +1', () => {
+    const chars = { 0: 'shiroko', 1: 'hifumi', 2: 'iori', 3: 'yuuka' }
+    const none = scene(newGame(4, 1), { chars, inPlay: { 1: [] } })
+    expect(distance({ s: none, db }, 0, 1)).toBe(2)
+    const doll = scene(newGame(4, 1), { chars, inPlay: { 1: ['bond-peroro'] } })
+    expect(distance({ s: doll, db }, 0, 1)).toBe(1)
+  })
+})
+
+describe('카요코·아루', () => {
+  it('무서운 얼굴: 카요코에게 뱅!을 쓰면 공포. 공포는 뱅! 카드만 막는다', () => {
+    const chars = { 0: 'shiroko', 1: 'kayoko', 2: 'iori', 3: 'yuuka' }
+    let s = scene(newGame(4, 1), { chars, hands: { 0: ['act-shot'], 1: [] } })
+    s = play(s, 0, 'act-shot', { target: 1 })
+    expect(inPlayIds(s, 0)).toContain('status-fear')
+    const t = scene(s, { hands: { 0: ['act-shot'] } })
+    expectRule(() => play(t, 0, 'act-shot', { target: 1 }), '공포')
+    // EX 스킬은 쓸 수 있다
+    const u = scene(newGame(4, 1), { chars: { 0: 'kayoko', 1: 'aru', 2: 'iori', 3: 'yuuka' }, inPlay: { 0: ['status-fear'] }, hands: { 1: [] } })
+    const hp = u.players[1].hp
+    const v = apply(u, { type: 'EX', player: 0, target: 1 })
+    expect(v.players[1].hp).toBe(hp - 1)
+    expect(inPlayIds(v, 1)).toContain('status-fear')
+    expect(v.log.some((e) => e.text?.includes('패닉 브링어') || JSON.stringify(e).includes('패닉 브링어'))).toBe(true)
+  })
+
+  it('아웃로 스타일: 6이면 그 뱅!의 피해는 2', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'aru', 1: 'shiroko', 2: 'iori', 3: 'yuuka' }, hands: { 0: ['act-shot'], 1: [] }, dice: [6] })
+    const hp = s.players[1].hp
+    s = play(s, 0, 'act-shot', { target: 1 })
+    expect(s.players[1].hp).toBe(hp - 2)
+  })
+})
+
+describe('네루', () => {
+  const chars = { 0: 'neru', 1: 'shiroko', 2: 'iori', 3: 'yuuka' }
+  it('분노: 뱅! 카드를 쓴 뒤 덱 위 분노 수만큼 보고 뱅! 1장을 가져온다', () => {
+    const [shot2] = copiesOf('act-shot').slice(-1)
+    const [d1, d2] = copiesOf('act-dodge').slice(-2)
+    let s = scene(newGame(4, 1), { chars, hands: { 0: ['act-shot'], 1: [] }, top: [d1, shot2, d2] })
+    s.players[0].fury = 3
+    s = play(s, 0, 'act-shot', { target: 1 })
+    expect(s.players[0].hand).toContain(shot2)
+    expect(s.deck.slice(-2).sort()).toEqual([d1, d2].sort())
+  })
+
+  it('뭐야? 죽고 싶냐?: 분노 수만큼 주사위, 짝수마다 뱅!. 분노는 0, AP는 5 − 분노', () => {
+    let s = scene(newGame(4, 1), { chars, hands: { 1: [] }, ap: { 0: 2 }, dice: [2, 3, 4] })
+    s.players[0].fury = 3
+    const hp = s.players[1].hp
+    s = apply(s, { type: 'EX', player: 0, target: 1 })
+    expect(s.players[0].ap).toBe(0)
+    expect(s.players[0].fury).toBe(0)
+    expect(s.players[1].hp).toBe(hp - 2)
+    const t = scene(newGame(4, 1), { chars, hands: { 1: [] } })
+    expectRule(() => apply(t, { type: 'EX', player: 0, target: 1 }), '분노')
+  })
+})
+
+describe('아스나', () => {
+  const JAIL = { dice: 2, match: { sumAtLeast: 9 } }
+  it('행운: 주사위를 굴리기 전에 행운 1장, 바라지 않는 결과면 버리고 다시 굴린다 (있는 만큼)', () => {
+    const s = scene(newGame(4, 1), { chars: { 0: 'asuna' }, dice: [5, 5] })
+    expect(runCheck({ s, db }, 0, JAIL, '감옥')).toBe(true)
+    expect(inPlayIds(s, 0).filter((x) => x === 'bond-luck')).toHaveLength(1)
+    // 두 번째 판정(혼란): 행운 2장 → 두 번 실패해도 두 번 다시 굴려 성공
+    const t = scene(s, { dice: [1, 1, 2] })
+    expect(runCheck({ s: t, db }, 0, { dice: 1, match: { allOf: [2, 4, 6] } }, '혼란')).toBe(true)
+    expect(inPlayIds(t, 0).filter((x) => x === 'bond-luck')).toHaveLength(0)
+  })
+
+  it('행운: 폭탄은 터지지 않기를 바란다', () => {
+    const s = scene(newGame(4, 1), { chars: { 0: 'asuna' }, dice: [1, 3, 5, 2, 2, 2] })
+    const ok = runCheck({ s, db }, 0, { dice: 3, match: { allOf: [1, 3, 5] } }, '폭탄', { want: false })
+    expect(ok).toBe(false)
+  })
+
+  it('다른 캐릭터는 행운을 얻지 않는다', () => {
+    const s = scene(newGame(4, 1), { chars: { 0: 'shiroko' }, dice: [1, 1] })
+    expect(runCheck({ s, db }, 0, JAIL, '감옥')).toBe(false)
+    expect(inPlayIds(s, 0)).not.toContain('bond-luck')
   })
 })
 

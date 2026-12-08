@@ -19,10 +19,10 @@
  */
 import { cardOf, fail, isPileCard, RuleError } from './helpers.js'
 import { characterCandidates, createGame } from './setup.js'
-import { advance, drawPhase, endTurn } from './turn.js'
-import { needsTarget, playCard } from './effects/index.js'
+import { advance, drawPhase, endDiscardCount, endTurn } from './turn.js'
+import { isPlayableBond, needsTarget, playCard } from './effects/index.js'
 import { choose, respond, responderOf, settle } from './pending.js'
-import { abilityOf, exInfoOf, rushCheck, statusCardsOf, useAbility, useEx } from './skills.js'
+import { abilityOf, exInfoOf, statusCardsOf, useAbility, useEx } from './skills.js'
 import { viewFor, actorOf } from './view.js'
 
 export { RuleError, viewFor, actorOf }
@@ -49,6 +49,18 @@ function requireFree(s, i) {
   if (top.type === 'attack' && top.stage !== 'respond') fail('지금은 쓸 수 없습니다.')
 }
 
+/**
+ * 내 차례에는 행동(카드·능력 사용)과 EX 스킬 중 하나만 한다.
+ *   EX 스킬을 쓴 차례에는 카드·능력을 쓸 수 없고, 카드·능력을 쓴 차례에는 EX 스킬을 쓸 수 없다.
+ *   반응 EX(아스나 직감)와 freeAction EX는 예외. 대응(RESPOND·CHOOSE)은 행동이 아님.
+ */
+function requireNoExThisTurn(s, i) {
+  if (s.turn.player === i && s.turn.used?.exTurn) fail('이번 차례에 EX 스킬을 써서 카드·능력을 쓸 수 없습니다.')
+}
+function markActed(s, i) {
+  if (s.turn.player === i) s.turn.used = { ...(s.turn.used ?? {}), acted: true }
+}
+
 export function apply(db, state, action) {
   if (state.winner) fail('게임이 이미 끝났습니다.')
   const s = structuredClone(state)
@@ -68,20 +80,27 @@ export function apply(db, state, action) {
       break
     case 'PLAY':
       requireMain(s, i)
+      requireNoExThisTurn(s, i)
       playCard(ctx, i, action)
+      markActed(s, i)
       break
     case 'EX': {
       const info = exInfoOf(ctx, i)
       if (info?.timing === 'free') requireFree(s, i)
       else requireMain(s, i)
+      const own = s.turn.player === i && !info?.freeAction
+      if (own && s.turn.used?.acted) fail('이번 차례에 카드·능력을 써서 EX 스킬을 쓸 수 없습니다.')
       useEx(ctx, i, action)
+      if (own) s.turn.used = { ...(s.turn.used ?? {}), exTurn: true }
       break
     }
     case 'ABILITY': {
       const a = abilityOf(ctx, i)
       if (a?.timing === 'free') requireFree(s, i)
       else requireMain(s, i)
+      requireNoExThisTurn(s, i)
       useAbility(ctx, i, action)
+      markActed(s, i)
       break
     }
     case 'RESPOND':
@@ -98,7 +117,6 @@ export function apply(db, state, action) {
       fail(`알 수 없는 행동: ${action.type}`)
   }
   settle(ctx)
-  rushCheck(ctx)
   return s
 }
 
@@ -141,10 +159,11 @@ function exCandidates(db, s, i) {
 export function exUsableAsMain(db, state, i) {
   const p = state.players[i]
   if (!p?.alive || !p.exReady) return false
-  // 반응으로 쓰는 EX(세리카 맞불 등)는 정해진 때가 오면 물어보므로, 준비되어 있고 AP가 충분하면 쓸 수 있는 상태
+  // 반응으로 쓰는 EX는 정해진 때가 오면 물어보므로, 준비되어 있고 AP가 충분하면 쓸 수 있는 상태
   const info = exInfoOf({ s: state, db }, i)
   if (info?.timing === 'reaction') return p.ap >= info.cost
-  const probe = { ...state, pending: [], turn: { ...state.turn, player: i, phase: 'play', mustEnd: false } }
+  const own = state.turn?.player === i
+  const probe = { ...state, pending: [], turn: { ...state.turn, player: i, phase: 'play', mustEnd: false, used: own ? state.turn.used : {} } }
   return filterLegal(db, probe, exCandidates(db, probe, i)).length > 0
 }
 
@@ -153,7 +172,6 @@ function abilityCandidates(db, s, i) {
   const a = abilityOf({ s, db }, i)
   if (!a) return []
   const p = s.players[i]
-  if (a.name === '야전 정비') return p.inPlay.map((c) => ({ type: 'ABILITY', player: i, targetCard: c }))
   return p.hand.length >= 2 ? [{ type: 'ABILITY', player: i, cards: p.hand.slice(-2) }] : []
 }
 
@@ -190,10 +208,11 @@ export function listActions(db, state) {
 
   const others = s.players.filter((q) => q.alive && q.index !== i)
   const candidates = []
-  const usable = [...p.hand, ...p.inPlay.filter((c) => cardOf(db, c)?.id === 'bond-drone-attack')]
+  const fromPlay = (card) => card?.id === 'bond-drone-attack' || isPlayableBond(card)
+  const usable = [...p.hand, ...p.inPlay.filter((c) => fromPlay(cardOf(db, c)))]
   for (const copyId of usable) {
     const card = cardOf(db, copyId)
-    if (isPileCard(card) && card.id !== 'bond-drone-attack') continue
+    if (isPileCard(card) && !fromPlay(card)) continue
     // 대상을 고르는 카드만 대상마다 나열한다 (회복·수송 차량 등은 대상 없이 한 가지)
     if (!needsTarget({ s, db }, i, card)) {
       candidates.push({ type: 'PLAY', player: i, copyId })
@@ -206,7 +225,7 @@ export function listActions(db, state) {
     }
   }
   candidates.push(...exCandidates(db, s, i), ...abilityCandidates(db, s, i))
-  const excess = Math.max(0, p.hand.length - p.hp)
+  const excess = endDiscardCount({ s, db }, i).total
   candidates.push({ type: 'END_TURN', player: i, discard: p.hand.slice(0, excess) })
   return filterLegal(db, s, candidates)
 }
@@ -222,6 +241,7 @@ export function createEngine(db) {
     exInfo: (state, i) => exInfoOf({ s: state, db }, i),
     exUsableAsMain: (state, i) => exUsableAsMain(db, state, i),
     ability: (state, i) => abilityOf({ s: state, db }, i),
+    endDiscards: (state, i) => endDiscardCount({ s: state, db }, i).total,
     viewFor,
     actorOf,
   }

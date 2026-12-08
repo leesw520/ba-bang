@@ -15,6 +15,7 @@
 import { listActions } from './index.js'
 import { cardOf, distance, rangeOf, isShotCard, isDodgeCard, apGainOf, AP_MAX } from './helpers.js'
 import { exInfoOf, abilityOf } from './skills.js'
+import { endDiscardCount } from './turn.js'
 
 // ── 성향 ──
 //   aggro    : 정체 모를 사람을 공격하는 경향 (+면 공격적)
@@ -472,21 +473,7 @@ function scoreEx(db, s, me, a, rel, lv = LEVELS.intermediate) {
   if (info.target === 'none') {
     if (name === 'Q.E.D') return 6
     if (name === '재장전') return p.hand.length <= 2 ? 15 : -1
-    if (name === '모든 것은 헛되도다') {
-      const enemyGear = s.players.filter((q) => q.alive && enemyOf(rel, q.index) > 0).reduce((n, q) => n + q.inPlay.length, 0)
-      return enemyGear >= 2 ? 15 : -1
-    }
-    if (name === '약탈의 시간') {
-      // 뱅!을 1장 더 쓸 수 있다: 쏠 적이 있고, 이번 차례 쓸 수 있는 뱅!보다 손의 뱅!이 많을 때
-      const bangs = s_bangs(db, p)
-      const enemyInRange = s.players.some((q) => q.alive && q.index !== me && enemyOf(rel, q.index) > 0 && distance(ctx, me, q.index) <= rangeOf(ctx, me))
-      const left = Math.max(0, 1 - (s.turn?.shotsUsed ?? 0))
-      if (!enemyInRange) return -1
-      if (bangs > left) return 14
-      // 버리고 다시 뽑을 카드가 2장 이상이면 뱅!을 찾으러 쓴다 (중급 이상)
-      return lv.tactics >= 1 && mulliganCards(db, s, me).length >= 2 ? 9 : -1
-    }
-    if (name === '벌을 줄 시간이에요~♣' || name === '일망타진') {
+    if (name === '벌을 줄 시간이에요~♣' || name === '일망타진' || name === '페인트볼 마킹' || name === '스위트・파이어') {
       const sum = s.players.filter((q) => q.alive && q.index !== me).reduce((acc, q) => acc + Math.sign(enemyOf(rel, q.index)), 0)
       return sum > 0 ? 14 + sum * 5 : -1
     }
@@ -501,10 +488,6 @@ function scoreAbility(db, s, me, a, rel) {
   const ab = abilityOf(ctx, me)
   if (!ab) return -1
   const p = s.players[me]
-  if (ab.name === '야전 정비') {
-    const card = cardOf(db, a.targetCard)
-    return card?.type === 'status' || card?.equip?.slot === 'status' ? 25 : card?.id === 'eq-bomb' ? 25 : -1
-  }
   if (ab.name === '디저트 타임') return p.hp < p.maxHp && p.hand.length >= 4 ? 12 : -1
   if (ab.name === '리틀 머신건') {
     const sum = s.players.filter((q) => q.alive && q.index !== me).reduce((acc, q) => acc + Math.sign(enemyOf(rel, q.index)), 0)
@@ -517,13 +500,6 @@ function scoreChoice(db, s, me, a, rel, lv = LEVELS.intermediate) {
   const item = s.pending.at(-1)
   const o = a.option
   switch (item.kind) {
-    case 'serika_cover': {
-      const atk = s.pending.find((x) => x.id === item.attackId)
-      const friend = atk && enemyOf(rel, atk.target) < 0
-      if (lv.roleplay <= 0) return o === 'yes' ? -1 : 0
-      const forLeader = lv.roleplay >= 2 && s.players[atk?.target]?.role === 'leader'
-      return o === 'yes' ? (friend && s.players[me].hp >= 2 ? (forLeader ? 8 : 5) : -1) : 0
-    }
     case 'taunt': {
       const atk = s.pending.find((x) => x.id === item.attackId)
       if (lv.roleplay <= 0) return o === 'yes' ? -1 : 0
@@ -537,11 +513,11 @@ function scoreChoice(db, s, me, a, rel, lv = LEVELS.intermediate) {
       if (!atk || enemyOf(rel, atk.target) <= 0) return -1
       return (item.kind === 'snipe' ? 7 : 6) - cardValue(db, s, me, o)
     }
-    case 'serika_counter':
-      return o === 'yes' ? (enemyOf(rel, item.target) > 0 ? 6 : -1) : 0
     case 'yuuka_draw':
       return -cardValue(db, s, me, o)
     case 'iori_target':
+    case 'hoshino_second':
+      if (o === 'no') return 0
       return enemyOf(rel, Number(o))
     case 'haruna_discard':
     case 'maki_flip':
@@ -555,7 +531,7 @@ function scoreChoice(db, s, me, a, rel, lv = LEVELS.intermediate) {
 /** 차례 끝: 가치가 낮은 카드부터 버린다 */
 function bestDiscard(db, s, me) {
   const p = s.players[me]
-  const excess = Math.max(0, p.hand.length - p.hp)
+  const excess = endDiscardCount({ s, db }, me).total
   return [...p.hand].sort((x, y) => cardValue(db, s, me, x) - cardValue(db, s, me, y)).slice(0, excess)
 }
 
@@ -598,6 +574,7 @@ export function chooseAction(db, state, player, actions = listActions(db, state)
   const apSpare = Math.max(0, p.ap + apGainOf((state.round ?? 1) + 1) - AP_MAX)
   let best = null
   let bestScore = -Infinity
+  const scored = []
   for (const a of mine) {
     let sc = scoreAction(db, state, player, a, rel, level)
     if (myMain && (a.type === 'PLAY' || a.type === 'EX' || a.type === 'ABILITY')) {
@@ -620,9 +597,25 @@ export function chooseAction(db, state, player, actions = listActions(db, state)
       // 변덕: 성향만큼 점수를 흔든다 (시드·상황으로 정해지는 값)
       sc += ((hash(state.seed ?? 1, player, state.turn.number, state.log.length, strHash(JSON.stringify(a))) % 2001) / 1000 - 1) * profile.noise * level.noise
     }
+    scored.push([a, sc])
     if (sc > bestScore) {
       best = a
       bestScore = sc
+    }
+  }
+  // 내 차례에는 행동(카드·능력)과 EX 스킬 중 하나만: EX보다 이번 차례에 쓸 카드들의 값이 크면 카드를 쓴다
+  if (myMain && best?.type === 'EX' && !exInfoOf({ s: state, db }, player)?.freeAction) {
+    const perCard = new Map()
+    let ability = 0
+    for (const [a, sc] of scored) {
+      if (sc <= 0) continue
+      if (a.type === 'PLAY') perCard.set(a.copyId, Math.max(perCard.get(a.copyId) ?? 0, sc))
+      if (a.type === 'ABILITY') ability = Math.max(ability, sc)
+    }
+    const playValue = [...perCard.values()].reduce((x, y) => x + y, 0) + ability
+    if (playValue > bestScore) {
+      const alt = scored.filter(([a]) => a.type === 'PLAY' || a.type === 'ABILITY').sort((x, y) => y[1] - x[1])[0]
+      if (alt) [best, bestScore] = alt
     }
   }
   const end = mine.find((a) => a.type === 'END_TURN')

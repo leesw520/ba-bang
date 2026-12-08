@@ -3,7 +3,7 @@ import GameCard from '../../components/GameCard/GameCard.jsx'
 import { skillCardOf, iconOf } from '../../../content/index.js'
 import { GLOSSARY } from '../../glossary.js'
 import { ApPips } from './Seat.jsx'
-import { cardOfCopy, inactiveInPlay, playerBadges, playerName } from './gameView.js'
+import { cardOfCopy, exhaustedInPlay, inactiveInPlay, playerBadges, playerName } from './gameView.js'
 import { uiScale } from './uiScale.js'
 
 const ROLE_ICON = { leader: '★', guard: '☆', outlaw: '☠', renegade: '◆' }
@@ -84,8 +84,9 @@ export function PlayArea({ state, db, player, onCard, usable, collapsible = fals
               const off = inactiveInPlay(state, db, player, copyId)
               const can = usable?.(copyId)
               const timed = (p.timed ?? []).some((x) => x.copyId === copyId)
+              const spent = exhaustedInPlay(state, player, copyId)
               return (
-                <li key={copyId} className={`play-area-card ${off ? 'is-off' : ''} ${can ? 'is-usable' : ''}`}>
+                <li key={copyId} className={`play-area-card ${off ? 'is-off' : ''} ${spent ? 'is-spent' : ''} ${can ? 'is-usable' : ''}`}>
                   <button
                     onClick={(e) => {
                       if (!expanded) return
@@ -97,6 +98,7 @@ export function PlayArea({ state, db, player, onCard, usable, collapsible = fals
                     aria-label={card.name}
                   >
                     <GameCard copy={db.copiesById.get(copyId)} card={card} compact={!expanded} />
+                    {spent && <span className="spent-stamp">소진</span>}
                   </button>
                   {expanded && (off || timed || can) && (
                     <div className="play-area-tags">
@@ -354,7 +356,7 @@ export function PlayStrip({ state, db, player, onCard, usable, open, onToggle })
               const off = inactiveInPlay(state, db, player, copyId)
               const can = usable?.(copyId)
               return (
-                <li key={copyId} className={`ps-card ${off ? 'is-off' : ''} ${can ? 'is-usable' : ''}`}>
+                <li key={copyId} className={`ps-card ${off ? 'is-off' : ''} ${exhaustedInPlay(state, player, copyId) ? 'is-spent' : ''} ${can ? 'is-usable' : ''}`}>
                   <button
                     onClick={() => !drag.current?.moved && onCard?.(copyId)}
                     onMouseEnter={(e) => showPeek(copyId, e.currentTarget)}
@@ -363,6 +365,7 @@ export function PlayStrip({ state, db, player, onCard, usable, open, onToggle })
                     draggable={false}
                   >
                     <GameCard copy={db.copiesById.get(copyId)} card={card} compact />
+                    {exhaustedInPlay(state, player, copyId) && <span className="spent-stamp">소진</span>}
                   </button>
                 </li>
               )

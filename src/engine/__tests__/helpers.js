@@ -57,7 +57,7 @@ function detach(s, copyId) {
  *   ap:      { 0: 1 }                       남은 AP (기본 6)
  */
 /** 시험용 기본 캐릭터: 일반 규칙 시험에 끼어들지 않는 능력 위주 */
-const NEUTRAL = ['shiroko', 'azusa', 'kazusa', 'hifumi', 'nonomi', 'haruna', 'yuuka']
+const NEUTRAL = ['shiroko', 'arisu', 'kazusa', 'hifumi', 'nonomi', 'haruna', 'yuuka']
 const charCopy = (short) => copies.find((p) => p.card === `char-${short}`).copyId
 
 export function scene(state, { hands = {}, inPlay = {}, top = [], hp = {}, turn = 0, roles = {}, alive = {}, dice, chars = {}, ap = {} } = {}) {

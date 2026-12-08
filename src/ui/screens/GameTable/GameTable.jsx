@@ -248,7 +248,7 @@ export default function GameTable({ g, onExit }) {
   const choosing = canAct && top?.type === 'choice'
   const drawing = canAct && !top && phase === 'draw' && !live.turn.drawn
   const playing = canAct && !top && phase === 'play'
-  const excess = Math.max(0, (myView.hand?.length ?? 0) - myView.hp)
+  const excess = myView.hand ? engine.endDiscards(live, me) : 0
   const exInfo = engine.exInfo(live, me)
   // EX 불꽃 테두리: 누구든(나 포함) 자기 차례였다면 쓸 수 있는 상태(준비·AP·대상·조건)면 켠다. 반응 EX는 준비·AP만 본다.
   // 실제로 지금 누를 수 있는지는 내 EX 버튼이 따로 보여 준다

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#7f1d1d"/>
+      <stop offset="1" stop-color="#1a0606"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="332" cy="489" r="208" fill="#fca5a5" fill-opacity="0.15"/>
+  <circle cx="282" cy="26" r="195" fill="#fca5a5" fill-opacity="0.24"/>
+  <circle cx="358" cy="192" r="125" fill="#fca5a5" fill-opacity="0.20"/>
+  <circle cx="217" cy="220" r="220" fill="#fca5a5" fill-opacity="0.12"/>
+  <circle cx="510" cy="264" r="258" fill="#fca5a5" fill-opacity="0.23"/>
+  <circle cx="182" cy="207" r="252" fill="#fca5a5" fill-opacity="0.20"/>
+  <circle cx="412" cy="590" r="190" fill="#fca5a5" fill-opacity="0.24"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="52" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">status-hongwha</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE T03-sample-02</text>
+</svg>

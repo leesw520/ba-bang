@@ -1,6 +1,6 @@
 /** 새 게임 만들기: 역할·캐릭터 배정, 생명력만큼 카드 분배, 결속 더미 준비, 보안관부터 시작 */
 import { shuffleInPlace } from './rng.js'
-import { cardOf, drawTo, fail, log, nameOf } from './helpers.js'
+import { cardOf, drawTo, fail, log, nameOf, takeFromPile } from './helpers.js'
 import { beginTurn } from './turn.js'
 
 /**
@@ -22,7 +22,6 @@ export function createGame(db, { deck, playerCount, seed = Date.now(), picks }) 
     bondPile: [...(deck.bonds ?? [])],
     round: 0,
     seq: 0,
-    nullify: null,
     placed: {},
     pending: [],
     turn: null,
@@ -70,6 +69,14 @@ export function createGame(db, { deck, playerCount, seed = Date.now(), picks }) 
 
   s.deck = shuffleInPlace(s, [...deck.playCards])
   for (const p of s.players) drawTo(ctx, p.index, p.hp)
+  // 호시노 대책위원장의 방패: 방탄 방패를 장착하고 시작 / 히후미 페로로 님이 지켜 줘요: 페로로 인형 1장을 놓고 시작
+  const START_BOND = { 'char-hoshino': 'bond-hoshino-shield', 'char-hifumi': 'bond-peroro' }
+  for (const p of s.players) {
+    const bond = START_BOND[cardOf(db, p.character)?.id]
+    if (!bond) continue
+    const copyId = takeFromPile(ctx, bond)
+    if (copyId) p.inPlay.push(copyId)
+  }
 
   const leader = s.players.find((p) => p.role === 'leader').index
   log(ctx, `게임 시작 — ${n}명, 시드 ${s.seed}. 보안관은 ${nameOf(ctx, leader)}입니다.`, { t: 'setup' })

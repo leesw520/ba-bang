@@ -2,92 +2,462 @@
   "id": "base-deck",
   "name": "기본 덱",
   "description": "보드게임 뱅! 기본판 구성 (플레이 카드 80장, 역할 7장) + 블루아카이브 학생 캐릭터 20명.",
-  "playerCount": { "min": 4, "max": 7 },
+  "playerCount": {
+    "min": 4,
+    "max": 7
+  },
   "roleSetup": {
-    "4": ["leader", "renegade", "outlaw", "outlaw"],
-    "5": ["leader", "renegade", "outlaw", "outlaw", "guard"],
-    "6": ["leader", "renegade", "outlaw", "outlaw", "outlaw", "guard"],
-    "7": ["leader", "renegade", "outlaw", "outlaw", "outlaw", "guard", "guard"]
+    "4": [
+      "leader",
+      "renegade",
+      "outlaw",
+      "outlaw"
+    ],
+    "5": [
+      "leader",
+      "renegade",
+      "outlaw",
+      "outlaw",
+      "guard"
+    ],
+    "6": [
+      "leader",
+      "renegade",
+      "outlaw",
+      "outlaw",
+      "outlaw",
+      "guard"
+    ],
+    "7": [
+      "leader",
+      "renegade",
+      "outlaw",
+      "outlaw",
+      "outlaw",
+      "guard",
+      "guard"
+    ]
   },
   "playCards": [
-    { "card": "act-shot", "count": 25, "serials": ["P01-natsu-01", "P01-neru-02", "P01-nonomi-03", "P01-maki-03", "P01-mika-01", "P01-serika-01", "P01-shiroko-01", "P01-aru-03", "P01-arisu-02", "P01-asuna-01", "P01-azusa-01", "P01-wakamo-02", "P01-yuuka-01", "P01-iori-01", "P01-kayoko-04", "P01-kazusa-01", "P01-haruna-04", "P01-hoshino-02", "P01-hina-02", "P01-hifumi-01"] },
-    { "card": "act-dodge", "count": 12, "serials": ["P02-hoshino-04", "P02-mika-02", "P02-aru-01", "P02-kayoko-02", "P02-neru-02", "P02-asuna-02", "P02-maki-03", "P02-azusa-03", "P02-nonomi-05", "P02-kazusa-02", "P02-yuuka-04", "P02-natsu-01"] },
-    { "card": "act-heal", "count": 6, "serials": ["P03-fuuka-04", "P03-serina-04", "P03-hanae-02", "P03-ayane-02", "P03-hanako-01", "P03-chinatsu-01"] },
-    { "card": "act-steal", "count": 4, "serials": ["P04-shiroko-02", "P04-hoshino-01", "P04-nonomi-01", "P04-serika-01"] },
-    { "card": "act-disarm", "count": 4, "serials": ["P05-mutsuki-01", "P05-hibiki-01", "P05-junko-01", "P05-rio-02"] },
-    { "card": "act-supply", "count": 2, "serials": ["P06-base-01", "P06-base-02"] },
-    { "card": "act-airdrop", "count": 1 },
-    { "card": "act-volley", "count": 1, "serials": ["P08-nonomi-05"] },
-    { "card": "act-duel", "count": 3, "serials": ["P09-base-06", "P09-base-02", "P09-base-03"] },
-    { "card": "act-barrage", "count": 2, "serials": ["P10-sukeban-02", "P10-helmet-02"] },
-    { "card": "act-store", "count": 2, "serials": ["P11-sora-01", "P11-base-01"] },
-    { "card": "act-break", "count": 1, "serials": ["P12-shigure-03"] },
-    { "card": "eq-shield", "count": 2, "serials": ["P13-base-02", "P13-base-02"] },
-    { "card": "eq-scope", "count": 1 },
-    { "card": "eq-bike", "count": 2, "serials": ["P15-shiroko-01", "P15-himari-03"] },
-    { "card": "eq-detention", "count": 3, "serials": ["P16-kanna-02", "P16-kanna-03", "P16-kanna-04"] },
-    { "card": "eq-bomb", "count": 1, "serials": ["P17-mutsuki-03"] },
-    { "card": "wpn-smg", "count": 2, "note": "무늬·숫자 출처 미확인 (공식 목록에 표기 없음)" },
-    { "card": "wpn-hg", "count": 3 },
-    { "card": "wpn-sg", "count": 1 },
-    { "card": "wpn-ar", "count": 1 },
-    { "card": "wpn-sr", "count": 1 }
+    {
+      "card": "act-shot",
+      "count": 25,
+      "serials": [
+        "P01-natsu-01",
+        "P01-neru-02",
+        "P01-nonomi-03",
+        "P01-maki-03",
+        "P01-mika-01",
+        "P01-serika-01",
+        "P01-shiroko-01",
+        "P01-aru-03",
+        "P01-arisu-02",
+        "P01-asuna-01",
+        "P01-azusa-01",
+        "P01-wakamo-02",
+        "P01-yuuka-01",
+        "P01-iori-01",
+        "P01-kayoko-04",
+        "P01-kazusa-01",
+        "P01-haruna-04",
+        "P01-hoshino-02",
+        "P01-hina-02",
+        "P01-hifumi-01"
+      ]
+    },
+    {
+      "card": "act-dodge",
+      "count": 12,
+      "serials": [
+        "P02-hoshino-04",
+        "P02-mika-02",
+        "P02-aru-01",
+        "P02-kayoko-02",
+        "P02-neru-02",
+        "P02-asuna-02",
+        "P02-maki-03",
+        "P02-azusa-03",
+        "P02-nonomi-05",
+        "P02-kazusa-02",
+        "P02-yuuka-01",
+        "P02-natsu-01"
+      ]
+    },
+    {
+      "card": "act-heal",
+      "count": 6,
+      "serials": [
+        "P03-fuuka-04",
+        "P03-serina-04",
+        "P03-kisaki-04",
+        "P03-ayane-02",
+        "P03-hanako-03",
+        "P03-chinatsu-01"
+      ]
+    },
+    {
+      "card": "act-steal",
+      "count": 4,
+      "serials": [
+        "P04-shiroko-02",
+        "P04-hoshino-01",
+        "P04-nonomi-01",
+        "P04-serika-01"
+      ]
+    },
+    {
+      "card": "act-disarm",
+      "count": 4,
+      "serials": [
+        "P05-mutsuki-01",
+        "P05-hibiki-01",
+        "P05-junko-01",
+        "P05-rio-02"
+      ]
+    },
+    {
+      "card": "act-supply",
+      "count": 2,
+      "serials": [
+        "P06-base-02",
+        "P06-base-02"
+      ]
+    },
+    {
+      "card": "act-airdrop",
+      "count": 1
+    },
+    {
+      "card": "act-volley",
+      "count": 1,
+      "serials": [
+        "P08-nonomi-05"
+      ]
+    },
+    {
+      "card": "act-duel",
+      "count": 3,
+      "serials": [
+        "P09-base-06",
+        "P09-base-04",
+        "P09-base-05"
+      ]
+    },
+    {
+      "card": "act-barrage",
+      "count": 2,
+      "serials": [
+        "P10-sukeban-02",
+        "P10-helmet-02"
+      ]
+    },
+    {
+      "card": "act-store",
+      "count": 2,
+      "serials": [
+        "P11-sora-01",
+        "P11-base-01"
+      ]
+    },
+    {
+      "card": "act-break",
+      "count": 1,
+      "serials": [
+        "P12-shigure-03"
+      ]
+    },
+    {
+      "card": "eq-shield",
+      "count": 2,
+      "serials": [
+        "P13-base-02",
+        "P13-base-02"
+      ]
+    },
+    {
+      "card": "eq-scope",
+      "count": 1
+    },
+    {
+      "card": "eq-bike",
+      "count": 2,
+      "serials": [
+        "P15-shiroko-01",
+        "P15-himari-03"
+      ]
+    },
+    {
+      "card": "eq-detention",
+      "count": 3,
+      "serials": [
+        "P16-kanna-02",
+        "P16-kanna-03",
+        "P16-kanna-04"
+      ]
+    },
+    {
+      "card": "eq-bomb",
+      "count": 1,
+      "serials": [
+        "P17-mutsuki-01"
+      ]
+    },
+    {
+      "card": "wpn-smg",
+      "count": 2,
+      "note": "무늬·숫자 출처 미확인 (공식 목록에 표기 없음)"
+    },
+    {
+      "card": "wpn-hg",
+      "count": 3
+    },
+    {
+      "card": "wpn-sg",
+      "count": 1
+    },
+    {
+      "card": "wpn-ar",
+      "count": 1
+    },
+    {
+      "card": "wpn-sr",
+      "count": 1
+    }
   ],
   "characters": [
-    { "card": "char-shiroko", "count": 1 },
-    { "card": "char-nonomi", "count": 1 },
-    { "card": "char-serika", "count": 1 },
-    { "card": "char-hoshino", "count": 1 },
-    { "card": "char-aru", "count": 1 },
-    { "card": "char-kayoko", "count": 1 },
-    { "card": "char-hina", "count": 1 },
-    { "card": "char-iori", "count": 1 },
-    { "card": "char-haruna", "count": 1 },
-    { "card": "char-yuuka", "count": 1 },
-    { "card": "char-neru", "count": 1 },
-    { "card": "char-asuna", "count": 1 },
-    { "card": "char-maki", "count": 1 },
-    { "card": "char-arisu", "count": 1 },
-    { "card": "char-mika", "count": 1 },
-    { "card": "char-hifumi", "count": 1 },
-    { "card": "char-azusa", "count": 1 },
-    { "card": "char-kazusa", "count": 1 },
-    { "card": "char-natsu", "count": 1 },
-    { "card": "char-wakamo", "count": 1 }
+    {
+      "card": "char-shiroko",
+      "count": 1
+    },
+    {
+      "card": "char-nonomi",
+      "count": 1
+    },
+    {
+      "card": "char-serika",
+      "count": 1
+    },
+    {
+      "card": "char-hoshino",
+      "count": 1
+    },
+    {
+      "card": "char-aru",
+      "count": 1
+    },
+    {
+      "card": "char-kayoko",
+      "count": 1
+    },
+    {
+      "card": "char-hina",
+      "count": 1
+    },
+    {
+      "card": "char-iori",
+      "count": 1
+    },
+    {
+      "card": "char-haruna",
+      "count": 1
+    },
+    {
+      "card": "char-yuuka",
+      "count": 1
+    },
+    {
+      "card": "char-neru",
+      "count": 1
+    },
+    {
+      "card": "char-asuna",
+      "count": 1
+    },
+    {
+      "card": "char-maki",
+      "count": 1
+    },
+    {
+      "card": "char-arisu",
+      "count": 1
+    },
+    {
+      "card": "char-mika",
+      "count": 1
+    },
+    {
+      "card": "char-hifumi",
+      "count": 1
+    },
+    {
+      "card": "char-azusa",
+      "count": 1
+    },
+    {
+      "card": "char-kazusa",
+      "count": 1
+    },
+    {
+      "card": "char-natsu",
+      "count": 1
+    },
+    {
+      "card": "char-wakamo",
+      "count": 1
+    }
   ],
   "roles": [
-    { "card": "role-leader", "count": 1 },
-    { "card": "role-guard", "count": 2 },
-    { "card": "role-outlaw", "count": 3 },
-    { "card": "role-renegade", "count": 1 }
+    {
+      "card": "role-leader",
+      "count": 1
+    },
+    {
+      "card": "role-guard",
+      "count": 2
+    },
+    {
+      "card": "role-outlaw",
+      "count": 3
+    },
+    {
+      "card": "role-renegade",
+      "count": 1
+    }
   ],
   "extras": [
-    { "card": "skill-shiroko", "count": 1 },
-    { "card": "skill-nonomi", "count": 1 },
-    { "card": "skill-serika", "count": 1 },
-    { "card": "skill-hoshino", "count": 1 },
-    { "card": "skill-aru", "count": 1 },
-    { "card": "skill-kayoko", "count": 1 },
-    { "card": "skill-hina", "count": 1 },
-    { "card": "skill-iori", "count": 1 },
-    { "card": "skill-haruna", "count": 1 },
-    { "card": "skill-yuuka", "count": 1 },
-    { "card": "skill-neru", "count": 1 },
-    { "card": "skill-asuna", "count": 1 },
-    { "card": "skill-maki", "count": 1 },
-    { "card": "skill-arisu", "count": 1 },
-    { "card": "skill-mika", "count": 1 },
-    { "card": "skill-hifumi", "count": 1 },
-    { "card": "skill-azusa", "count": 1 },
-    { "card": "skill-kazusa", "count": 1 },
-    { "card": "skill-natsu", "count": 1 },
-    { "card": "skill-wakamo", "count": 1 },
-    { "card": "bond-drone-attack", "count": 2 },
-    { "card": "bond-destroyer", "count": 1 },
-    { "card": "bond-supernova", "count": 1 },
-    { "card": "bond-mark", "count": 1 },
-    { "card": "bond-peroro", "count": 2, "serials": ["B07-peroro-01", "B07-peroro-02"] },
-    { "card": "status-confusion", "count": 2, "note": "장수는 제안" },
-    { "card": "status-fear", "count": 2, "note": "장수는 제안" }
+    {
+      "card": "skill-shiroko",
+      "count": 1
+    },
+    {
+      "card": "skill-nonomi",
+      "count": 1
+    },
+    {
+      "card": "skill-serika",
+      "count": 1
+    },
+    {
+      "card": "skill-hoshino",
+      "count": 1
+    },
+    {
+      "card": "skill-aru",
+      "count": 1
+    },
+    {
+      "card": "skill-kayoko",
+      "count": 1
+    },
+    {
+      "card": "skill-hina",
+      "count": 1
+    },
+    {
+      "card": "skill-iori",
+      "count": 1
+    },
+    {
+      "card": "skill-haruna",
+      "count": 1
+    },
+    {
+      "card": "skill-yuuka",
+      "count": 1
+    },
+    {
+      "card": "skill-neru",
+      "count": 1
+    },
+    {
+      "card": "skill-asuna",
+      "count": 1
+    },
+    {
+      "card": "skill-maki",
+      "count": 1
+    },
+    {
+      "card": "skill-arisu",
+      "count": 1
+    },
+    {
+      "card": "skill-mika",
+      "count": 1
+    },
+    {
+      "card": "skill-hifumi",
+      "count": 1
+    },
+    {
+      "card": "skill-azusa",
+      "count": 1
+    },
+    {
+      "card": "skill-kazusa",
+      "count": 1
+    },
+    {
+      "card": "skill-natsu",
+      "count": 1
+    },
+    {
+      "card": "skill-wakamo",
+      "count": 1
+    },
+    {
+      "card": "bond-drone-attack",
+      "count": 2
+    },
+    {
+      "card": "bond-destroyer",
+      "count": 1
+    },
+    {
+      "card": "bond-supernova",
+      "count": 1
+    },
+    {
+      "card": "bond-nonomi-mg",
+      "count": 1
+    },
+    {
+      "card": "bond-serika-pay",
+      "count": 1
+    },
+    {
+      "card": "bond-hoshino-shield",
+      "count": 1
+    },
+    {
+      "card": "bond-peroro",
+      "count": 3,
+      "serials": [
+        "B07-peroro-01",
+        "B07-peroro-02"
+      ]
+    },
+    {
+      "card": "bond-mark",
+      "count": 1
+    },
+    {
+      "card": "bond-luck",
+      "count": 3
+    },
+    {
+      "card": "status-confusion",
+      "count": 2,
+      "note": "장수는 제안"
+    },
+    {
+      "card": "status-fear",
+      "count": 3,
+      "note": "장수는 제안"
+    },
+    {
+      "card": "status-hongwha",
+      "count": 1
+    }
   ]
 }
