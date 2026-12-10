@@ -25,6 +25,7 @@ const THEME = {
   skill: { bg: '#334155', bg2: '#0b1020', accent: '#7dd3fc' },
   bond: { bg: '#5b21b6', bg2: '#0f0820', accent: '#c4b5fd' },
   status: { bg: '#7f1d1d', bg2: '#1a0606', accent: '#fca5a5' },
+  temporary: { bg: '#15803d', bg2: '#04140a', accent: '#86efac' }, // 일시적 카드 (뱅!의 녹색 카드)
 }
 
 const BACKS = {
@@ -45,8 +46,16 @@ function rngFrom(str) {
   }
 }
 
+/** 카드 색: 행동 = 갈색, 장착 = 파란색, 일시적 = 녹색 (결속 카드도 쓰는 법에 따라) */
+function themeOf(card) {
+  if (card.equip?.slot === 'temporary' || card.use === 'temporary') return THEME.temporary
+  if (card.type === 'bond') return THEME.equipment
+  if (card.use === 'hand') return THEME.action // 손패에서 쓰는 방해 카드(홍화)는 행동 카드 색
+  return THEME[card.type]
+}
+
 function frontSvg(card, art) {
-  const t = THEME[card.type]
+  const t = themeOf(card)
   const r = rngFrom(art)
   const blobs = Array.from({ length: 7 }, () => {
     const cx = Math.round(r() * W)

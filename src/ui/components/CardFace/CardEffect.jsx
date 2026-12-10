@@ -15,7 +15,7 @@ const ICON_LABEL = {
   heal: '회복',
   duel: '결투',
   cover: '엄폐물',
-  cloud: '빗나감',
+  cloud: '은신',
   dice: '주사위',
   one: '1명',
   others: '나를 제외한 모든 플레이어',
@@ -50,6 +50,7 @@ export const KEYWORD_ICON = {
   표식: 'mark',
   분노: 'fury',
   정화: 'dispel',
+  은신: 'cloud',
 }
 
 function KeywordIcon({ word }) {
@@ -168,7 +169,7 @@ function EffectText({ text }) {
             ))}
           </ul>
         ) : (
-          <p key={i} className="ce-para">
+          <p key={i} className={`ce-para ${/^\*\*[^*]+\*\*(, \*\*[^*]+\*\*)*$/.test(b.text) ? 'ce-keyline' : ''}`}>
             <RichText text={b.text} />
           </p>
         ),

@@ -10,7 +10,7 @@
     "7": ["leader", "renegade", "outlaw", "outlaw", "outlaw", "guard", "guard"]
   },
   "playCards": [
-    { "card": "act-shot", "count": 25, "serials": ["P01-natsu-01", "P01-neru-02", "P01-nonomi-03", "P01-maki-03", "P01-mika-01", "P01-serika-01", "P01-shiroko-01", "P01-aru-03", "P01-arisu-02", "P01-asuna-01", "P01-azusa-01", "P01-wakamo-02", "P01-yuuka-01", "P01-iori-01", "P01-kayoko-04", "P01-kazusa-01", "P01-haruna-04", "P01-hoshino-02", "P01-hina-02", "P01-hifumi-01", "P01-mutsuki-01", "P01-mutsuki-02", "P01-mutsuki-03"] },
+    { "card": "act-shot", "count": 25, "serials": ["P01-natsu-01", "P01-neru-02", "P01-nonomi-03", "P01-maki-03", "P01-mika-01", "P01-serika-01", "P01-shiroko-01", "P01-aru-03", "P01-arisu-02", "P01-asuna-01", "P01-azusa-01", "P01-wakamo-02", "P01-yuuka-01", "P01-iori-01", "P01-kayoko-04", "P01-kazusa-01", "P01-haruna-04", "P01-hoshino-02", "P01-hina-02", "P01-hifumi-01", "P01-mutsuki-01", "P01-mutsuki-02", "P01-mutsuki-03", "P01-hina-01", "P01-hoshino-01"] },
     { "card": "act-dodge", "count": 12, "serials": ["P02-hoshino-04", "P02-mika-02", "P02-aru-01", "P02-kayoko-02", "P02-neru-02", "P02-asuna-02", "P02-maki-03", "P02-azusa-03", "P02-mutsuki-01", "P02-kazusa-02", "P02-yuuka-01", "P02-natsu-01"] },
     { "card": "act-heal", "count": 6, "serials": ["P03-fuuka-04", "P03-serina-04", "P03-kisaki-04", "P03-ayane-02", "P03-hanako-03", "P03-chinatsu-01"] },
     { "card": "act-steal", "count": 4, "serials": ["P04-shiroko-02", "P04-hoshino-01", "P04-nonomi-01", "P04-serika-01"] },

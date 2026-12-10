@@ -1,5 +1,5 @@
-import { TYPE_LABEL, typeLabelOf } from '../../labels.js'
-import { factionsById, factionEmblemOf, pileCountOf } from '../../../content/index.js'
+import { typeLabelOf } from '../../labels.js'
+import { factionsById, factionEmblemOf } from '../../../content/index.js'
 import CardEffect, { useEffectLayout } from './CardEffect.jsx'
 import SkillFace from './SkillFace.jsx'
 import './CardFace.css'
@@ -58,8 +58,8 @@ export default function CardFace({ card, serial, line, faction, club, compact = 
             <CardEffect card={card} layout={layout} className="cf-effect" />
             {/* 맨 아래 줄: 카드 종류 · 대사 · 시리얼 — 대사를 아래로 내려 그림을 더 보이게 */}
             <div className="cf-foot">
-              {/* 카드 종류 (태그는 따로 적지 않음 — 결속 카드만 쓰는 법을 덧붙임) */}
-              <span className="cf-type">{card.type === 'bond' && pileCountOf(card.id) ? `${TYPE_LABEL.bond} (${pileCountOf(card.id)})` : typeLabelOf(card)}</span>
+              {/* 카드 종류 태그 + 서브 태그 (행동 / 장착, 방해 / 일시적, 결속 …) */}
+              <span className="cf-type">{typeLabelOf(card)}</span>
               {line ? <span className="cf-line">“{line}”</span> : <span />}
               <span className="cf-serial">{serial ?? ''}</span>
             </div>

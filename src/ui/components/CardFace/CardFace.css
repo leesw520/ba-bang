@@ -184,6 +184,8 @@
 .ce-strong { color: #fbbf24; font-weight: 800; }
 /* 문단: 자동 줄바꿈, 줄 길이를 고르게 */
 .ce-para { margin: 0; text-wrap: balance; }
+/* 키워드만 늘어놓은 줄(일시적, 빗나감!)은 한 줄로 */
+.ce-para.ce-keyline { white-space: nowrap; }
 .ce-list { margin: 0.4cqw 0 0; padding: 0 0 0 1.2em; text-align: left; }
 .ce-list li { margin: 0; text-wrap: balance; }
 /* 키워드 칸: 메인 효과와 구별되게 — 옅은 구분선 아래, 작은 글씨, 키워드 이름은 노란 굵은 글씨 */
@@ -191,7 +193,7 @@
   margin: 1cqw 0 0;
   padding-top: 0.9cqw;
   border-top: 0.2cqw solid rgba(255, 255, 255, 0.22);
-  text-align: left;
+  text-align: center;
   font-size: 1.85cqw;
   line-height: 1.45;
   color: #cbd5e1;
@@ -211,6 +213,7 @@
 .ce-inline.ce-keyword { height: 1.25em; vertical-align: -0.28em; margin: 0 0.12em 0 0; }
 .ce-note {
   margin: 0.8cqw 0 0;
+  text-align: center;
   font-size: 2cqw;
   line-height: 1.45;
   font-style: italic;

@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0" stop-color="#1e40af"/>
-      <stop offset="1" stop-color="#060b1c"/>
+      <stop offset="0" stop-color="#15803d"/>
+      <stop offset="1" stop-color="#04140a"/>
     </linearGradient>
   </defs>
   <rect width="630" height="880" fill="url(#g)"/>
-  <circle cx="196" cy="108" r="222" fill="#93c5fd" fill-opacity="0.16"/>
-  <circle cx="305" cy="31" r="204" fill="#93c5fd" fill-opacity="0.10"/>
-  <circle cx="451" cy="249" r="93" fill="#93c5fd" fill-opacity="0.22"/>
-  <circle cx="365" cy="437" r="201" fill="#93c5fd" fill-opacity="0.16"/>
-  <circle cx="541" cy="38" r="86" fill="#93c5fd" fill-opacity="0.25"/>
-  <circle cx="292" cy="401" r="118" fill="#93c5fd" fill-opacity="0.20"/>
-  <circle cx="469" cy="498" r="164" fill="#93c5fd" fill-opacity="0.14"/>
+  <circle cx="196" cy="108" r="222" fill="#86efac" fill-opacity="0.16"/>
+  <circle cx="305" cy="31" r="204" fill="#86efac" fill-opacity="0.10"/>
+  <circle cx="451" cy="249" r="93" fill="#86efac" fill-opacity="0.22"/>
+  <circle cx="365" cy="437" r="201" fill="#86efac" fill-opacity="0.16"/>
+  <circle cx="541" cy="38" r="86" fill="#86efac" fill-opacity="0.25"/>
+  <circle cx="292" cy="401" r="118" fill="#86efac" fill-opacity="0.20"/>
+  <circle cx="469" cy="498" r="164" fill="#86efac" fill-opacity="0.14"/>
   <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
     <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
     <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>

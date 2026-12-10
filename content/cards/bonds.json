@@ -1,7 +1,7 @@
 [
   { "id": "bond-drone-attack", "code": "B01", "type": "bond", "name": "공격 드론", "owner": "char-shiroko", "use": "temporary",
     "icons": [["inRange", "bang"]],
-    "text": "**일시적**, 사정거리 안의 1명에게 **뱅!**",
+    "text": "**일시적**\n사정거리 안의 1명에게 **뱅!**",
     "keywords": ["일시적"],
     "note": "차례당 뱅! 제한에 포함되지 않음",
     "details": [
@@ -21,7 +21,7 @@
     "equip": { "slot": "weapon", "range": 2 } },
   { "id": "bond-nonomi-mg", "code": "B02", "type": "bond", "name": "리틀 머신건 V", "owner": "char-nonomi", "use": "temporary",
     "icons": [["others", "bang"]],
-    "text": "**일시적**, 나를 제외한 모든 플레이어에게 **뱅!**",
+    "text": "**일시적**\n나를 제외한 모든 플레이어에게 **뱅!**",
     "keywords": ["일시적"],
     "effects": [{ "kind": "attack_all", "respondWith": "dodge" }],
     "details": [
@@ -30,7 +30,7 @@
       "결속 카드라 빼앗거나 버리게 할 수 없다."
     ] },
   { "id": "bond-serika-pay", "code": "B03", "type": "bond", "name": "알바비", "owner": "char-serika", "use": "temporary",
-    "text": "**일시적**, 카드 3장을 뽑는다.",
+    "text": "**일시적**\n카드 3장을 뽑는다.",
     "keywords": ["일시적"],
     "effects": [{ "kind": "draw", "amount": 3 }],
     "details": [
@@ -73,7 +73,7 @@
     ] },
   { "id": "bond-luck", "code": "B09", "type": "bond", "name": "행운", "owner": "char-asuna", "use": "temporary",
     "icons": [["luck"]],
-    "text": "**일시적**, 주사위를 굴린 뒤 그 주사위를 다시 굴린다.",
+    "text": "**일시적**\n주사위를 굴린 뒤 그 주사위를 다시 굴린다.",
     "keywords": ["일시적"],
     "details": [
       "아스나가 주사위를 굴리기 전에 결속 더미에서 1장을 가져와 앞에 놓는다.",

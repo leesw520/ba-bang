@@ -116,7 +116,7 @@
     "equip": { "slot": "gear", "distanceFromOthers": 1 } },
   { "id": "tmp-bible", "code": "P32", "type": "equipment", "name": "성서", "ref": "Bible",
     "reaction": true,
-    "text": "**일시적**\n**빗나감!**\n카드 1장을 뽑는다.",
+    "text": "**일시적**, **빗나감!**\n카드 1장을 뽑는다.",
     "keywords": ["일시적", "빗나감!"],
     "note": "놓은 차례에는 쓸 수 없음",
     "details": [
@@ -128,7 +128,7 @@
     "effects": [{ "kind": "dodge", "draw": 1 }] },
   { "id": "tmp-iron-plate", "code": "P33", "type": "equipment", "name": "철판", "ref": "Iron Plate",
     "reaction": true,
-    "text": "**일시적**\n**빗나감!**",
+    "text": "**일시적**, **빗나감!**",
     "keywords": ["일시적", "빗나감!"],
     "note": "놓은 차례에는 쓸 수 없음",
     "details": [
@@ -140,7 +140,7 @@
     "effects": [{ "kind": "dodge" }] },
   { "id": "tmp-sombrero", "code": "P34", "type": "equipment", "name": "솜브레로", "ref": "Sombrero",
     "reaction": true,
-    "text": "**일시적**\n**빗나감!**",
+    "text": "**일시적**, **빗나감!**",
     "keywords": ["일시적", "빗나감!"],
     "note": "놓은 차례에는 쓸 수 없음",
     "details": [
@@ -152,7 +152,7 @@
     "effects": [{ "kind": "dodge" }] },
   { "id": "tmp-ten-gallon", "code": "P35", "type": "equipment", "name": "카우보이 모자", "ref": "Ten Gallon Hat",
     "reaction": true,
-    "text": "**일시적**\n**빗나감!**",
+    "text": "**일시적**, **빗나감!**",
     "keywords": ["일시적", "빗나감!"],
     "note": "놓은 차례에는 쓸 수 없음",
     "details": [

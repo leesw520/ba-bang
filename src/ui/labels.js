@@ -10,21 +10,32 @@ export const TYPE_LABEL = {
   bond: '결속',
   status: '상태',
 }
-/** 카드 종류 라벨 (손패에 넣는 방해 카드 홍화는 '방해') */
-export const typeLabelOf = (card) => (card?.use === 'hand' ? '방해' : TYPE_LABEL[card?.type])
+/** 카드 종류 라벨: 플레이 카드는 태그 ("장착, 방해"), 그 밖(캐릭터·역할·스킬)은 종류 이름 */
+export const typeLabelOf = (card) => tagsOf(card)?.join(', ') ?? TYPE_LABEL[card?.type]
 
 /** 결속 카드 색 */
 /**
  * 카드 태그: 카드 색(뱅의 갈색·파란색·녹색) 대신 카드에 글자로 적는 쓰는 법.
- * 행동 = 쓰고 버림, 장착 = 앞에 놓고 유지, 일시적 = 앞에 놓았다가 버리며 사용, 상태 = 효과로 놓이는 상태 카드
+ * 종류 = 행동(쓰고 버림) · 장착(앞에 놓고 유지) · 일시적(앞에 놓았다가 버리며 사용) · 상태(효과로 놓이는 상태 카드)
+ * 서브 태그 = 방해(정화로 없앨 수 있는 카드, 홍화) · 결속(캐릭터 전용 카드)
+ * [종류, ...서브 태그]. 플레이 카드가 아니면 null
  */
-export function cardTagOf(card) {
-  if (card.type === 'action') return '행동'
-  if (card.type === 'equipment') return card.equip?.slot === 'temporary' ? '일시적' : '장착'
-  if (card.type === 'bond') return card.use === 'temporary' ? '일시적' : '장착'
-  if (card.type === 'status') return card.use === 'hand' ? '방해' : '상태'
-  return null
+export function tagsOf(card) {
+  if (!card) return null
+  let main = null
+  if (card.type === 'action') main = '행동'
+  else if (card.type === 'equipment') main = card.equip?.slot === 'temporary' ? '일시적' : '장착'
+  else if (card.type === 'bond') main = card.use === 'temporary' ? '일시적' : '장착'
+  else if (card.type === 'status') main = card.use === 'hand' ? '행동' : '상태'
+  if (!main) return null
+  const subs = []
+  const hindrance = card.equip?.slot === 'status' || card.use === 'hand' || (card.type === 'status' && card.id !== 'status-stealth')
+  if (hindrance) subs.push('방해')
+  if (card.type === 'bond') subs.push('결속')
+  return [main, ...subs]
 }
+/** 카드 종류 태그 하나 (행동·장착·일시적·상태) */
+export const cardTagOf = (card) => tagsOf(card)?.[0] ?? null
 /** EX 분류 */
 export const EX_KIND_LABEL = { attack: '공격', status: '상태', defense: '방어', utility: '운영' }
 
