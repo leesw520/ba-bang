@@ -46,7 +46,7 @@ export function responderOf(item) {
   return null
 }
 
-/** 대응으로 낼 수 있는 카드인지. 모모이 치트키: 뱅! 카드와 빗나감! 카드를 서로 바꿔 쓸 수 있다 */
+/** 대응으로 낼 수 있는 카드인지. 모모이 크리에이티브 센스: 뱅! 카드와 빗나감! 카드를 서로 바꿔 쓸 수 있다 */
 const matches = (ctx, i, item, card) => {
   const momoi = isChar(ctx, i, 'momoi')
   if (item.need === 'dodge') return isDodgeCard(card) || (momoi && isShotCard(card))

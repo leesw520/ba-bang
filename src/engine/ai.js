@@ -17,7 +17,7 @@ import { cardOf, distance, rangeOf, isShotCard, isDodgeCard, apGainOf, AP_MAX, i
 import { asPlayed } from './effects/index.js'
 import { traitsOf, beliefs } from './ai-mind.js'
 import { stashKinds } from './skills2.js'
-import { exInfoOf, abilityOf } from './skills.js'
+import { exInfoOf, abilityOf, momoiCopyOptions } from './skills.js'
 import { endDiscardCount } from './turn.js'
 
 // ── 성향 ──
@@ -676,11 +676,11 @@ function scoreEx(db, s, me, a, rel, lv = LEVELS.intermediate) {
       }
       case '드로잉 아트':
         return 12
-      case '창작의 고통': {
-        // 왼쪽부터 뱅!을 버린다 — 내가 뱅!이 있고 손패가 적은 적이 있으면 좋다
-        const foesWeak = s.players.filter((q) => q.alive && q.index !== me && enemyOf(rel, q.index) > 0 && q.hand.length <= 1).length
-        if (!sense) return bangs ? 9 : 4
-        return bangs ? 6 + foesWeak * 5 : -1
+      case '모방은 창작의 어머니': {
+        // 비싼(=강한) EX를 베낄 수 있을수록. 공격 EX는 적이 있어야
+        const opts = momoiCopyOptions(ctx, me)
+        const best = Math.max(-1, ...opts.map((o) => o.info.cost * 3 + (o.info.block.kind === 'attack' ? (sideSum(s, me, rel) > 0 ? 3 : -4) : 1)))
+        return best > 0 ? best : -1
       }
       case '뜻 밖의 변수':
         return sense ? (info.cost >= 3 ? 6 + info.cost * 3 : -1) : 4 + info.cost * 2
@@ -851,6 +851,17 @@ function scoreChoice(db, s, me, a, rel, lv = LEVELS.intermediate) {
       const to = item.order[0]
       const v = cardValue(db, s, me, o)
       return enemyOf(rel, to) < 0 ? v : -v
+    }
+    case 'momoi_copy': {
+      const opt = item.options.find((x) => x.id === o)
+      const cost = Number(/AP (\d+)/.exec(opt?.label ?? '')?.[1] ?? 0)
+      return cost * 3 + (opt?.kind === 'attack' ? 2 : 0)
+    }
+    case 'momoi_copy_target': {
+      const t = Number(o.split(':')[0])
+      const friendly = item.copyKind === 'defense' || item.copyKind === 'utility'
+      if (t === me) return friendly ? 4 : -9
+      return friendly ? -enemyOf(rel, t) : enemyOf(rel, t)
     }
     case 'midori_sketch': {
       const sh = shortOf(db, s.players[Number(o)]?.character)

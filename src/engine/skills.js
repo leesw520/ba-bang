@@ -38,7 +38,7 @@ import {
   skillCardOf,
   takeFromPile,
 } from './helpers.js'
-import { askHoshinoSecond, askYuukaQed, hoshinoStrike, ioriOptions } from './pending.js'
+import { askHoshinoSecond, askYuukaQed, hoshinoStrike, ioriOptions, registerChoices } from './pending.js'
 import { ABILITIES2, EX2 } from './skills2.js'
 
 const short = (ctx, i) => charIdOf(ctx, i)?.replace(/^char-/, '')
@@ -387,6 +387,102 @@ export const EX = {
 }
 
 Object.assign(EX, EX2)
+
+// ── 모모이 「모방은 창작의 어머니」: 플레이 중인 다른 캐릭터 1명의 EX 스킬을 복사해 사용한다 (AP = 그 EX의 비용) ──
+/** 모모이가 그 캐릭터의 EX를 쓴다면: 정의·블록·비용·대상 방식 (내 차례에 쓰는 EX만) */
+function copyInfo(ctx, i, sh) {
+  const def = EX[sh]
+  if (!def || sh === 'momoi' || def.timing !== 'turn' || def.pickHand || def.freeAction) return null
+  const skill = skillCardOf(ctx.db, `char-${sh}`)
+  if (!skill?.ex?.length) return null
+  const block = skill.ex[Math.min(def.variant ? def.variant(ctx, i) : 0, skill.ex.length - 1)]
+  const cost = def.cost ? def.cost(ctx, i, block.ap) : block.ap
+  if (typeof cost !== 'number') return null
+  return { def, block, cost, target: def.targetOf ? def.targetOf(ctx, i) : def.target }
+}
+/** 복사한 EX를 쓸 수 있는 대상 조합 */
+function copyActions(ctx, i, info) {
+  const s = ctx.s
+  const base = { type: 'EX', player: i }
+  let list = [base]
+  if (info.target !== 'none') {
+    list = []
+    for (const q of s.players) {
+      if (!q.alive || (q.index === i && info.target !== 'anyOrSelf')) continue
+      const st = info.target === 'anyOrSelf' ? statusCardsOf(ctx, q.index) : []
+      if (!st.length) list.push({ ...base, target: q.index })
+      for (const c of st) list.push({ ...base, target: q.index, targetCard: c })
+    }
+  }
+  return list.filter((a) => {
+    try {
+      info.def.validate(ctx, i, a)
+      return true
+    } catch (e) {
+      if (e?.name !== 'RuleError') throw e
+      return false
+    }
+  })
+}
+/** 지금 복사할 수 있는 캐릭터: [{ seat, sh, info }] */
+export function momoiCopyOptions(ctx, i) {
+  const p = ctx.s.players[i]
+  const out = []
+  for (const q of ctx.s.players) {
+    if (!q.alive || q.index === i) continue
+    const sh = short(ctx, q.index)
+    const info = copyInfo(ctx, i, sh)
+    if (!info || info.cost > (p.ap ?? 0) || !copyActions(ctx, i, info).length) continue
+    out.push({ seat: q.index, sh, info })
+  }
+  return out
+}
+function runCopy(ctx, i, info, action) {
+  const p = ctx.s.players[i]
+  p.ap -= info.cost
+  const target = Number.isInteger(action.target) && info.target !== 'none' ? ` → ${nameOf(ctx, action.target)}` : ''
+  log(ctx, `${nameOf(ctx, i)} 모방은 창작의 어머니: 「${info.block.name}」${target} (AP ${info.cost})`, { t: 'ability', player: i, target: action.target })
+  info.def.resolve(ctx, i, { ...action, apSpent: info.cost })
+}
+EX.momoi = {
+  timing: 'turn',
+  target: 'none',
+  cost: () => 0,
+  validate(ctx, i) {
+    if (!momoiCopyOptions(ctx, i).length) fail('복사해 쓸 수 있는 EX 스킬이 없습니다.')
+  },
+  resolve(ctx, i) {
+    const opts = momoiCopyOptions(ctx, i).map((o) => ({ id: String(o.seat), label: `${nameOf(ctx, o.seat)} — ${o.info.block.name} (AP ${o.info.cost})`, kind: o.info.block.kind }))
+    ctx.s.pending.push({ type: 'choice', id: nextId(ctx), player: i, kind: 'momoi_copy', prompt: '모방은 창작의 어머니: 복사할 EX 스킬을 고르세요.', options: opts })
+  },
+}
+registerChoices({
+  momoi_copy(ctx, item, option) {
+    const i = item.player
+    const o = momoiCopyOptions(ctx, i).find((x) => String(x.seat) === option)
+    if (!o) return
+    const acts = copyActions(ctx, i, o.info)
+    if (acts.length === 1 && acts[0].target == null) return runCopy(ctx, i, o.info, acts[0])
+    ctx.s.pending.push({
+      type: 'choice',
+      id: nextId(ctx),
+      player: i,
+      kind: 'momoi_copy_target',
+      prompt: `모방은 창작의 어머니: 「${o.info.block.name}」의 대상을 고르세요.`,
+      options: acts.map((a) => ({ id: a.targetCard ? `${a.target}:${a.targetCard}` : String(a.target), label: a.targetCard ? `${nameOf(ctx, a.target)} · ${cardLabel(ctx, a.targetCard)}` : nameOf(ctx, a.target) })),
+      copyFrom: o.seat,
+      copyKind: o.info.block.kind,
+    })
+  },
+  momoi_copy_target(ctx, item, option) {
+    const i = item.player
+    const o = momoiCopyOptions(ctx, i).find((x) => x.seat === item.copyFrom)
+    if (!o) return
+    const [t, tc] = option.split(':')
+    const a = copyActions(ctx, i, o.info).find((x) => x.target === Number(t) && (x.targetCard ?? undefined) === (tc ?? undefined))
+    if (a) runCopy(ctx, i, o.info, a)
+  },
+})
 
 /** 정화로 없앨 수 있는 카드: 방해 카드 (은신을 뺀 상태 카드와 감옥·다이너마이트) */
 export const statusCardsOf = hindranceCardsOf

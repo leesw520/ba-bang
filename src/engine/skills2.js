@@ -63,7 +63,7 @@ function searchPiles(ctx, pred, { pileFirst = true } = {}) {
   return null
 }
 
-/** 뱅! 카드로 치는 카드인지 (모모이 치트키: 빗나감! 카드도) */
+/** 뱅! 카드로 치는 카드인지 (모모이 크리에이티브 센스: 빗나감! 카드도) */
 const bangLike = (ctx, i, card) => isShotCard(card) || (isChar(ctx, i, 'momoi') && isDodgeCard(card))
 
 // ── 하루카 펌프 패닝: 손패의 뱅! 카드를 원하는 만큼 (사정거리 지킴) ──
@@ -229,30 +229,6 @@ export const EX2 = {
       }
       log(ctx, `${nameOf(ctx, i)} 드로잉 아트: 덱에서 ${revealed.length}장을 뽑습니다.`, { t: 'ability', player: i })
       askMidori(ctx, i, revealed, othersInOrder(ctx.s, i))
-    },
-  },
-
-  // 창작의 고통: 왼쪽부터 시계 방향으로 각자 뱅! 카드 1장을 버린다. 처음으로 못 버린 플레이어가 피해 1
-  momoi: {
-    timing: 'turn',
-    target: 'none',
-    validate() {},
-    resolve(ctx, i) {
-      const s = ctx.s
-      let j = i
-      for (let guard = 0; guard < 200; guard++) {
-        j = othersInOrder(s, j)[0] ?? j
-        const p = s.players[j]
-        const card = p.hand.find((c) => isShotCard(cardOf(ctx.db, c))) ?? p.hand.find((c) => bangLike(ctx, j, cardOf(ctx.db, c)))
-        if (!card) {
-          log(ctx, `${nameOf(ctx, j)} 창작의 고통: 뱅! 카드를 버리지 못했습니다.`, { t: 'ability', player: j })
-          damage(ctx, j, 1, i)
-          return
-        }
-        removeFromHand(p, card)
-        discardCard(ctx, card)
-        log(ctx, `${nameOf(ctx, j)} 창작의 고통: ${cardLabel(ctx, card)}을(를) 버립니다.`, { t: 'discard', player: j, copyIds: [card] })
-      }
     },
   },
 
@@ -492,6 +468,26 @@ function runReady(ctx, i, copyId, action) {
 }
 
 export const ABILITIES2 = {
+  // 디저트 타임 (내 차례): 카드 2장을 버리고 생명력 1 회복. 쓰러지려 할 때는 damage.js 에서 자동으로
+  natsu: {
+    name: '디저트 타임',
+    timing: 'turn',
+    validate(ctx, i, action) {
+      const p = ctx.s.players[i]
+      const cards = action.cards
+      if (!Array.isArray(cards) || cards.length !== 2 || new Set(cards).size !== 2 || !cards.every((c) => p.hand.includes(c))) fail('손패에서 카드 2장을 고르세요.')
+      if (p.hp >= p.maxHp) fail('생명력이 가득 찼습니다.')
+    },
+    resolve(ctx, i, action) {
+      const p = ctx.s.players[i]
+      for (const c of action.cards) {
+        removeFromHand(p, c)
+        discardCard(ctx, c)
+      }
+      log(ctx, `${nameOf(ctx, i)} 디저트 타임: ${action.cards.map((c) => cardLabel(ctx, c)).join(', ')}을(를) 버리고 생명력 1을 회복합니다.`, { t: 'ability', player: i, copyIds: action.cards })
+      heal(ctx, i, 1)
+    },
+  },
   // 닌닌!: 손패의 행동 카드를 효과 없이 내 앞에 소진 상태로 놓는다 (뒷면 — 다른 플레이어는 볼 수 없음)
   izuna: {
     name: '닌닌!',

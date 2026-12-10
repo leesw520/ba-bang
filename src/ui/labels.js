@@ -20,7 +20,7 @@ export function cardTagOf(card) {
   if (card.type === 'action') return '행동'
   if (card.type === 'equipment') return '장착'
   if (card.type === 'bond') return card.use === 'temporary' ? '일시적' : '장착'
-  if (card.type === 'status') return '상태'
+  if (card.type === 'status') return card.use === 'hand' ? '방해' : '상태'
   return null
 }
 /** EX 분류 */

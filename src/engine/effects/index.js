@@ -394,7 +394,7 @@ export function needsTarget(ctx, i, card, copyId = null) {
   if (isTemporaryEquip(card) && copyId != null && ctx.s.players[i].inPlay.includes(copyId)) return (card.effects ?? []).some((e) => TARGETED.has(e.target))
   if (card.type === 'equipment') return card.equip?.placeOn === 'other_player' || (card.id === 'eq-bomb' && isChar(ctx, i, 'akane'))
   if (card.type !== 'action') return false
-  // 모모이 치트키: 빗나감! 카드를 뱅!으로 쓸 수 있다
+  // 모모이 크리에이티브 센스: 빗나감! 카드를 뱅!으로 쓸 수 있다
   if (isChar(ctx, i, 'momoi') && isDodgeCard(card)) return true
   if (activeWeaponId(ctx, i) === 'bond-destroyer' && isShotCard(card)) return false
   return (card.effects ?? []).some((e) => TARGETED.has(e.target))
@@ -438,7 +438,7 @@ export function playCard(ctx, i, action) {
   if (action.target != null && !needsTarget(ctx, i, card)) fail(`${card.name}은(는) 대상을 고르지 않는 카드입니다.`)
   if (card.type === 'equipment') return playEquipment(ctx, i, copyId, card, action)
   if (card.type !== 'action') fail('사용할 수 없는 카드입니다.')
-  if (card !== physical) log(ctx, `${nameOf(ctx, i)} 치트키: ${physical.name}을(를) 뱅!으로 씁니다.`, { t: 'ability', player: i })
+  if (card !== physical) log(ctx, `${nameOf(ctx, i)} 크리에이티브 센스: ${physical.name}을(를) 뱅!으로 씁니다.`, { t: 'ability', player: i })
   if (card.cost && (action.cost == null || action.cost === copyId || !p.hand.includes(action.cost)))
     fail(`${card.name}은(는) 대가로 손패 1장을 더 버려야 합니다.`)
 
@@ -467,7 +467,7 @@ export function playCard(ctx, i, action) {
   p.lastAction = card.id
 }
 
-/** 모모이 치트키: 손패의 빗나감! 카드를 쓰면 뱅! 카드로 친다 */
+/** 모모이 크리에이티브 센스: 손패의 빗나감! 카드를 쓰면 뱅! 카드로 친다 */
 export function asPlayed(ctx, i, card) {
   if (card?.type === 'action' && isChar(ctx, i, 'momoi') && isDodgeCard(card)) {
     const shot = ctx.db.cardsById.get('act-shot')

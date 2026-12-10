@@ -177,14 +177,67 @@ describe('미도리·모모이', () => {
     expect(t.players[1].hp).toBe(t.players[1].maxHp)
   })
 
-  it('모모이 EX 창작의 고통: 왼쪽부터 뱅!을 버리고, 처음 못 버린 플레이어가 피해 1', () => {
-    let s = base({ chars: { 0: 'momoi' }, hands: { 0: ['act-shot'], 1: ['act-shot'], 2: ['act-shot', 'act-shot'], 3: [] } })
+  it('모모이 EX 모방은 창작의 어머니: 플레이 중인 다른 캐릭터의 EX를 그 비용으로 복사해 쓴다', () => {
+    const chars = { 0: 'momoi', 1: 'wakamo', 2: 'kazusa', 3: 'shiroko' }
+    let s = base({ chars, hands: { 0: [], 1: [], 2: [], 3: [] }, ap: { 0: 5 } })
     s = ex(s, 0)
-    expect(s.players[3].hp).toBe(s.players[3].maxHp - 1)
-    expect(handIds(s, 2)).toEqual(['act-shot'])
-    let t = base({ chars: { 0: 'momoi' }, hands: { 0: [], 1: ['act-shot'], 2: ['act-shot'], 3: ['act-shot'] } })
+    const ask = s.pending.at(-1)
+    expect(ask.kind).toBe('momoi_copy')
+    expect(ask.options.map((o) => o.id)).toContain('1')
+    s = choose(s, 0, '1')
+    expect(s.players[0].ap).toBe(0)
+    for (const j of [1, 2, 3]) expect(s.players[j].hand.some((c) => db.copiesById.get(c).card === 'status-hongwha')).toBe(true)
+    // AP가 모자라면 그 EX는 고를 수 없다
+    let t = base({ chars, ap: { 0: 4 } })
     t = ex(t, 0)
-    expect(t.players[0].hp).toBe(t.players[0].maxHp - 1)
+    expect(t.pending.at(-1).options.map((o) => o.id)).not.toContain('1')
+    // 탈락한 캐릭터의 EX는 고를 수 없다
+    let u = base({ chars, ap: { 0: 6 } })
+    u.players[1].alive = false
+    u = ex(u, 0)
+    expect(u.pending.at(-1).options.map((o) => o.id)).not.toContain('1')
+  })
+
+  it('모모이 EX: 대상이 있는 EX는 대상을 고른다', () => {
+    let s = base({ chars: { 0: 'momoi', 1: 'natsu', 2: 'iori', 3: 'yuuka' }, hp: { 2: 1 }, ap: { 0: 6 } })
+    s = ex(s, 0)
+    s = choose(s, 0, '1')
+    expect(s.pending.at(-1).kind).toBe('momoi_copy_target')
+    s = choose(s, 0, '2')
+    expect(s.players[2].hp).toBe(2)
+    expect(s.players[0].ap).toBe(3)
+  })
+
+  it('미도리 스케치: 이전 차례에 고른 캐릭터는 고를 수 없다', () => {
+    let s = base({ chars: { 0: 'midori', 1: 'wakamo', 2: 'kazusa', 3: 'shiroko' } })
+    s = engine.apply(s, { type: 'END_TURN', player: 0, discard: [] })
+    s.turn.player = 3
+    s.turn.phase = 'play'
+    s.pending = []
+    s.players[3].hand = []
+    s = engine.apply(s, { type: 'END_TURN', player: 3, discard: [] })
+    let ask = s.pending.at(-1)
+    expect(ask.kind).toBe('midori_sketch')
+    expect(ask.options.map((o) => o.id)).toEqual(['1', '2', '3'])
+    s = choose(s, 0, '2')
+    expect(s.players[0].sketch).toBe('kazusa')
+    s.turn.player = 3
+    s.turn.phase = 'play'
+    s.pending = []
+    s.players[3].hand = []
+    s = engine.apply(s, { type: 'END_TURN', player: 3, discard: [] })
+    ask = s.pending.at(-1)
+    expect(ask.options.map((o) => o.id)).toEqual(['1', '3'])
+  })
+
+  it('나츠 디저트 타임: 내 차례에 카드 2장을 버리고 생명력 1 회복', () => {
+    let s = base({ chars: { 0: 'natsu' }, hands: { 0: ['act-shot', 'act-dodge', 'act-supply'] }, hp: { 0: 1 } })
+    const cards = [copyIn(s, 0, 'act-shot'), copyIn(s, 0, 'act-dodge')]
+    s = apply(s, { type: 'ABILITY', player: 0, cards })
+    expect(s.players[0].hp).toBe(2)
+    expect(handIds(s, 0)).toEqual(['act-supply'])
+    let full = base({ chars: { 0: 'natsu' }, hands: { 0: ['act-shot', 'act-dodge'] } })
+    expect(() => apply(full, { type: 'ABILITY', player: 0, cards: full.players[0].hand })).toThrow(RuleError)
   })
 })
 

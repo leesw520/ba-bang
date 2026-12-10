@@ -105,8 +105,10 @@ export function beginTurn(ctx, i) {
     }
     // 미도리 스케치: 다른 캐릭터 1명을 골라 다음 내 차례가 시작할 때까지 그 능력을 쓴다
     if (cardOf(ctx.db, p.character)?.id === 'char-midori') {
+      // 이전 차례에 고른 캐릭터는 고를 수 없다
+      const prev = p.sketch
       p.sketch = null
-      const others = s.players.filter((q) => q.alive && q.index !== i)
+      const others = s.players.filter((q) => q.alive && q.index !== i && cardOf(ctx.db, q.character)?.id !== `char-${prev}`)
       if (others.length) {
         s.pending.push({
           type: 'choice',

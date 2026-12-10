@@ -20,7 +20,7 @@
       "카요코의 능력: 카요코에게 뱅!을 쓴 플레이어 앞에 놓는다.",
       "뱅! 카드만 쓸 수 없다. EX 스킬과 다른 카드의 공격은 쓸 수 있다."
     ] },
-  { "id": "status-hongwha", "code": "T03", "type": "status", "name": "홍화",
+  { "id": "status-hongwha", "code": "T03", "type": "status", "name": "홍화", "use": "hand",
     "icons": [["mark"]],
     "text": "**홍화**",
     "keywords": ["홍화"],
