@@ -6,34 +6,38 @@ import { fixJosa } from './josa.js'
  *     bang, beam, amount, stage:'target'|'respond', asked:[], onHit:[], capKey }
  *
  *   bang   : 뱅! 공격 (세리카·페로로 인형·아루 등 "뱅!"에 붙는 효과가 적용됨)
- *   need   : dodge = 빗나감!(엄폐)으로 막음, attack = 뱅!을 버려 막음(무장 습격), none = 막을 수 없음(빔!)
+ *   need   : dodge = 빗나감!(엄폐)으로 막음, attack = 뱅!을 버려 막음(무장 강도), none = 막을 수 없음(빔!)
  *   stage  : target = 대상 지정(B1, 세리카·도발 반응과 엄폐 판정 전), respond = 대응 기다림(B2)
- *   onHit  : 명중(B3) 때 덧붙는 효과 이름 (fear, haruna, mark)
+ *   onHit  : 명중(B3) 때 덧붙는 효과 이름 (fear, haruna, mark, aru_side)
+ *   noDamage: 명중해도 피해를 주지 않음 (마키 EX)
  */
 import { damage } from './damage.js'
+import { shuffleInPlace } from './rng.js'
 import {
   activeWeaponId,
   isShotCard,
   cardLabel,
   cardOf,
-  discardCard,
+  discardCard,
+  discardFromPlay,
   drawTo,
   equipActive,
-  fail,
+  fail,
   hasCardInPlay,
   isChar,
+  isEven,
   isExhausted,
+  isStealthed,
   log,
   nameOf,
   nextAlive,
   nextId,
   placeStatus,
   randomHandCard,
+  rangeOf,
   readyInPlay,
-  removeFromPlay,
   rollDice,
   runCheck,
-  takeFromPile,
 } from './helpers.js'
 
 const COVER_CHECK = { when: 'attacked', dice: 2, match: { allOf: [2, 4, 6] } }
@@ -56,7 +60,12 @@ export function newAttack(ctx, source, target, opts = {}) {
     onHit: opts.onHit ?? [],
     capKey: opts.capKey ?? null,
     cardCopy: opts.cardCopy ?? null,
+    neruShot: opts.neruShot ?? null,
+    noDamage: !!opts.noDamage,
+    noCover: !!opts.noCover,
   }
+  // 네루 분노: 피해를 주는 효과의 대상이 되면 +1 (빗나가도)
+  if (!item.noDamage) gainFury(ctx, target)
   if (item.beam) {
     item.need = beamNeed(ctx, target)
     item.onHit = [...item.onHit, 'beam_discard']
@@ -76,6 +85,31 @@ function beamNeed() {
 /** 여러 공격을 좌석 순서대로 처리되도록 대기열(스택)에 올린다 */
 export function pushInOrder(ctx, items) {
   for (const item of items.filter(Boolean).reverse()) ctx.s.pending.push(item)
+}
+
+/** 네루 분노: 피해를 주는 효과(뱅!·결투·무장 강도·기관총·공격형 EX 등)의 대상이 되면 분노 +1 (최대 6). 빗나가도 얻는다 */
+export function gainFury(ctx, t) {
+  const p = ctx.s.players[t]
+  if (!isChar(ctx, t, 'neru') || !p.alive) return
+  p.fury = Math.min(6, (p.fury ?? 0) + 1)
+  log(ctx, `${nameOf(ctx, t)} 분노 +1 (분노 ${p.fury})`, { t: 'token', player: t })
+}
+
+/** 네루 분노 패시브: 뱅!을 쓴 뒤 덱 위 분노 수만큼 보고 뱅! 1장을 가져오고, 나머지는 섞어 되돌린다 */
+export function neruFury(ctx, i) {
+  const p = ctx.s.players[i]
+  const n = Math.min(p.fury ?? 0, ctx.s.deck.length)
+  if (!n) return
+  const top = ctx.s.deck.splice(-n)
+  const pick = [...top].reverse().find((c) => isShotCard(cardOf(ctx.db, c)))
+  const rest = top.filter((c) => c !== pick)
+  ctx.s.deck.push(...shuffleInPlace(ctx.s, rest))
+  if (!pick) {
+    log(ctx, `${nameOf(ctx, i)} 분노: 덱 위 ${n}장에 뱅!이 없어 섞어 되돌립니다.`, { t: 'ability', player: i })
+    return
+  }
+  p.hand.push(pick)
+  log(ctx, `${nameOf(ctx, i)} 분노: 덱 위 ${n}장에서 뱅! 1장을 가져오고 나머지를 섞어 되돌립니다.`, { t: 'draw', player: i, count: 1 })
 }
 
 /** 공포 상태면 뱅!을 쓸 수 없다 */
@@ -120,6 +154,32 @@ function coverOf(ctx, t) {
  */
 export function processTargeting(ctx, item) {
   const s = ctx.s
+  // 네루 EX: 매번 주사위 1개, 짝수가 아니면 빗나감 (혼란처럼 공격 자체가 빗나감 — 회피 판정보다 먼저). 쏠 때마다 분노 패시브
+  if (item.neruShot && !item.rolled) {
+    item.rolled = true
+    const [v] = rollDice(ctx, item.source, 1, `${item.label} ${item.neruShot}번째`, (d) => (isEven(d[0]) ? '뱅!' : '빗나감'), (d) => isEven(d[0]))
+    neruFury(ctx, item.source)
+    if (!isEven(v)) {
+      log(ctx, `${nameOf(ctx, item.source)} ${item.label}: 빗나갔습니다.`, { t: 'fizzle', player: item.source })
+      removePending(ctx, item.id)
+      return 'done'
+    }
+  }
+  // 아루 아웃로 스타일: 뱅! 카드만. 무기의 사정거리만큼 주사위 — 6이 1보다 많으면 피해 2, 1이 6보다 많으면 빗나감 (회피 판정보다 먼저)
+  if (item.bang && item.cardCopy != null && !item.aruRolled && isChar(ctx, item.source, 'aru') && s.players[item.source].alive) {
+    item.aruRolled = true
+    const count = (d, v) => d.filter((x) => x === v).length
+    const verdict = (d) => (count(d, 6) > count(d, 1) ? 1 : count(d, 1) > count(d, 6) ? -1 : 0)
+    const dice = rollDice(ctx, item.source, rangeOf(ctx, item.source), '아웃로 스타일', (d) => ['빗나감', '변화 없음', '피해 2'][verdict(d) + 1], (d) => verdict(d) >= 0)
+    const v = verdict(dice)
+    if (v > 0) item.amount = Math.max(item.amount, 2)
+    if (v < 0) {
+      log(ctx, `${nameOf(ctx, item.source)} 아웃로 스타일: ${item.label}이(가) 빗나갔습니다.`, { t: 'fizzle', player: item.source })
+      removePending(ctx, item.id)
+      bangMissed(ctx, item)
+      return 'done'
+    }
+  }
   if (item.bang && item.need === 'dodge' && !item.asked.includes('taunt')) {
     item.asked.push('taunt')
     const h = s.players.find((p) => p.alive && p.index !== item.target && p.index !== item.source && readyInPlay(ctx, p.index, 'bond-peroro').length)
@@ -135,19 +195,18 @@ export function processTargeting(ctx, item) {
   // 카요코의 무서운 얼굴: 카요코에게 뱅!을 쓴 플레이어는 공포
   if (item.bang && !item.kayokoFear && isChar(ctx, t, 'kayoko') && item.source != null && item.source !== t && s.players[item.source].alive) {
     item.kayokoFear = true
-    log(ctx, `${nameOf(ctx, t)} 무서운 얼굴: ${nameOf(ctx, item.source)}이(가) 공포에 빠집니다.`, { t: 'ability', player: t })
-    placeStatus(ctx, item.source, 'status-fear')
+    placeStatus(ctx, item.source, 'status-fear', `${nameOf(ctx, t)} 무서운 얼굴`)
   }
-  if (isChar(ctx, t, 'neru')) {
-    const p = s.players[t]
-    p.fury = Math.min(6, (p.fury ?? 0) + 1)
-    log(ctx, `${nameOf(ctx, t)} 분노 +1 (분노 ${p.fury})`, { t: 'token', player: t })
+  // 표식: 표식이 놓인 플레이어에게 쓴 뱅!은 회피할 수 없고 반드시 명중한다 (보호막·무적으로만 막음)
+  if (item.bang && hasCardInPlay(ctx, t, 'status-mark')) {
+    item.need = 'none'
+    item.marked = true
   }
   // 이오리의 일발필중: 내 뱅!을 막으려는 첫 번째 빗나감!은 무효
   if (item.bang && item.need === 'dodge' && isChar(ctx, item.source, 'iori')) item.remaining = 2
 
-  // B2 엄폐 판정 (뱅! 취급이 아닌 빔!·무장 습격은 제외)
-  if (item.need === 'dodge') {
+  // B2 엄폐 판정 (뱅! 취급이 아닌 빔!·무장 강도는 제외). 하스미 EX는 엄폐 효과를 무시한다
+  if (item.need === 'dodge' && !item.noCover) {
     const cover = coverOf(ctx, t)
     if (cover && runCheck(ctx, t, cover.check, cover.name)) {
       // 조준된 뱅!: 엄폐 효과는 빗나감! 1개로 친다
@@ -163,7 +222,27 @@ export function processTargeting(ctx, item) {
     }
   }
   item.stage = 'respond'
+  // 스즈미 긴급 회피: 빗나감!으로 회피할 수 있는 공격이면 손패 2장을 버려 빗나감!을 쓴 것처럼 회피할 수 있다
+  if (item.need === 'dodge' && isChar(ctx, t, 'suzumi') && s.players[t].hand.length >= 2 && !item.asked.includes('suzumi')) {
+    item.asked.push('suzumi')
+    askSuzumi(ctx, t, item, null)
+  }
   return 'respond'
+}
+
+/** 스즈미 긴급 회피: 버릴 카드를 1장씩 고른다 (first = 이미 고른 첫 장) */
+export function askSuzumi(ctx, t, item, first) {
+  const hand = ctx.s.players[t].hand.filter((c) => c !== first)
+  ask(
+    ctx,
+    t,
+    'suzumi_evade',
+    first == null
+      ? `긴급 회피: 손패 2장을 버려 ${item.label}을(를) 회피할 수 있습니다. 버릴 첫 번째 카드를 고르세요.`
+      : `긴급 회피: 버릴 두 번째 카드를 고르세요 (첫 번째: ${cardLabel(ctx, first)}).`,
+    [...hand.map((copyId) => ({ id: copyId, label: cardLabel(ctx, copyId), copyId })), { id: 'no', label: '쓰지 않음' }],
+    { attackId: item.id, first },
+  )
 }
 
 export function removePending(ctx, id) {
@@ -179,27 +258,32 @@ export function hitAttack(ctx, item) {
   log(ctx, `${nameOf(ctx, target)} ${item.label} 명중!`, { t: 'hit', player: target, source })
   let amount = item.amount
 
-  if (item.bang && isChar(ctx, source, 'aru') && s.players[source].alive) {
-    const [v] = rollDice(ctx, source, 1, '아웃로 스타일', (d) => (d[0] === 6 ? '피해 2' : d[0] === 1 ? '빗나감' : '변화 없음'))
-    if (v === 6) amount = 2
-    if (v === 1) {
-      const lost = randomHandCard(ctx, source)
-      if (lost) discardCard(ctx, lost)
-      log(ctx, `${nameOf(ctx, source)} 아웃로 스타일: ${item.label}이(가) 빗나간 것으로 하고${lost ? ` ${cardLabel(ctx, lost)}을(를) 버립니다` : ''}.`, {
-        t: 'fizzle',
-        player: source,
-      })
-      bangMissed(ctx, item)
-      return
+  // 카요코 패닉 브링어: 이미 공포 상태면 공포를 버리고 피해 +1 (그 뒤 공포를 다시 놓지 않음)
+  if (item.onHit.includes('panic')) {
+    const fear = s.players[target].inPlay.find((c) => cardOf(ctx.db, c)?.id === 'status-fear')
+    if (fear) {
+      discardFromPlay(ctx, target, fear)
+      amount += 1
+      item.panicked = true
+      log(ctx, `${nameOf(ctx, source)} ${item.label}: ${nameOf(ctx, target)}의 공포를 없애고 피해 1을 더 줍니다.`, { t: 'ability', player: source, target })
     }
   }
 
-  if (item.bang && source != null && s.players[source].alive && hasCardInPlay(ctx, target, 'bond-mark')) {
-    const n = drawTo(ctx, source, 1)
-    if (n) log(ctx, `${nameOf(ctx, source)} 표식: 카드 1장을 뽑습니다.`, { t: 'draw', player: source, count: n })
+  // 표식: 뱅!에 명중하면 버린다
+  if (item.bang) {
+    const mark = s.players[target].inPlay.find((c) => cardOf(ctx.db, c)?.id === 'status-mark')
+    if (mark) {
+      discardFromPlay(ctx, target, mark)
+      log(ctx, `${nameOf(ctx, target)} 앞의 표식이 버려집니다.`, { t: 'status_end', player: target, copyId: mark })
+    }
   }
 
-  damage(ctx, target, amount, source, { viaBang: item.bang, capKey: item.capKey })
+  if (!item.noDamage) damage(ctx, target, amount, source, { viaBang: item.bang, capKey: item.capKey })
+  // 네루 EX로 쓰러뜨리면 분노를 모두 없앤다 (남은 뱅!은 대상이 없어 사라짐)
+  if (item.neruShot && !s.players[target].alive && s.players[source]?.alive && s.players[source].fury) {
+    log(ctx, `${nameOf(ctx, source)} 분노 ${s.players[source].fury}을(를) 모두 없앱니다.`, { t: 'token', player: source })
+    s.players[source].fury = 0
+  }
   if (!s.players[target].alive || s.winner) return
 
   for (const tag of item.onHit) ON_HIT[tag]?.(ctx, item)
@@ -216,8 +300,19 @@ const ON_HIT = {
     discardCard(ctx, copyId)
     log(ctx, `${nameOf(ctx, item.target)} 빔!에 맞아 손패의 ${cardLabel(ctx, copyId)}을(를) 버립니다.`, { t: 'discard', player: item.target, copyIds: [copyId] })
   },
+  /** 이즈나 따끔따끔의 술!: 명중하면 손패 1장을 무작위로 버리게 한다 */
+  sting(ctx, item) {
+    const copyId = randomHandCard(ctx, item.target)
+    if (!copyId) return
+    discardCard(ctx, copyId)
+    log(ctx, `${nameOf(ctx, item.target)} 따끔따끔의 술!: 손패의 ${cardLabel(ctx, copyId)}을(를) 버립니다.`, { t: 'discard', player: item.target, copyIds: [copyId] })
+  },
   fear(ctx, item) {
-    placeStatus(ctx, item.target, 'status-fear')
+    placeStatus(ctx, item.target, 'status-fear', item.source != null ? `${nameOf(ctx, item.source)} ${item.label}` : undefined)
+  },
+  /** 카요코 패닉 브링어: 공포를 없애고 피해를 더 준 경우가 아니면 공포를 놓는다 */
+  panic(ctx, item) {
+    if (!item.panicked) ON_HIT.fear(ctx, item)
   },
   haruna(ctx, item) {
     const tp = ctx.s.players[item.target]
@@ -236,17 +331,25 @@ const ON_HIT = {
   maki(ctx, item) {
     if (item.source != null && ctx.s.players[item.source].alive) makiFlip(ctx, item.source, item.target)
   },
+  /** 마키 EX: 표식 상태 카드 */
   mark(ctx, item) {
+    placeStatus(ctx, item.target, 'status-mark', item.source != null ? `${nameOf(ctx, item.source)} ${item.label}` : undefined)
+  },
+  /** 아루 EX: 대상의 양옆 중 1명(아루 제외)에게 막을 수 없는 피해 1. 둘이면 고른다 */
+  aru_side(ctx, item) {
     const s = ctx.s
-    let copyId = takeFromPile(ctx, 'bond-mark')
-    if (!copyId) {
-      const holder = s.players.find((p) => p.inPlay.some((c) => cardOf(ctx.db, c)?.id === 'bond-mark'))
-      if (!holder || holder.index === item.target) return
-      copyId = holder.inPlay.find((c) => cardOf(ctx.db, c)?.id === 'bond-mark')
-      removeFromPlay(holder, copyId)
-    }
-    s.players[item.target].inPlay.push(copyId)
-    log(ctx, `${nameOf(ctx, item.target)} 앞에 표식을 장착합니다.`, { t: 'place', player: item.source, target: item.target, copyId })
+    const i = item.source
+    if (i == null || !s.players[i].alive) return
+    const sides = [...new Set([nextAlive(s, item.target), prevAliveOf(s, item.target)])].filter((j) => j !== item.target && j !== i && !isStealthed(ctx, j))
+    if (!sides.length) return
+    if (sides.length === 1) return aruSide(ctx, i, sides[0])
+    ask(
+      ctx,
+      i,
+      'aru_side',
+      `하드보일드 샷: ${nameOf(ctx, item.target)}의 양옆 중 피해 1을 줄 플레이어를 고르세요.`,
+      sides.map((j) => ({ id: String(j), label: nameOf(ctx, j) })),
+    )
   },
 }
 
@@ -273,14 +376,10 @@ function makiFlip(ctx, i, t) {
 }
 
 
-/** 아루 EX: 대상의 양옆 플레이어가 주사위 1개씩, 6이면 생명력 1을 잃는다 */
-export function aruSplash(ctx, i, t) {
-  const s = ctx.s
-  const sides = [...new Set([nextAlive(s, t), prevAliveOf(s, t)])].filter((j) => j !== t && j !== i)
-  for (const j of sides) {
-    const [v] = rollDice(ctx, j, 1, '하드보일드 샷', (d) => (d[0] === 6 ? '생명력 −1' : '무사'), (d) => d[0] !== 6)
-    if (v === 6) damage(ctx, j, 1, i)
-  }
+/** 아루 EX: 고른 플레이어에게 막을 수 없는 피해 1 */
+export function aruSide(ctx, i, j) {
+  log(ctx, `${nameOf(ctx, i)} 하드보일드 샷: ${nameOf(ctx, j)}에게 피해 1.`, { t: 'ability', player: i, target: j })
+  damage(ctx, j, 1, i)
 }
 
 function prevAliveOf(s, i) {

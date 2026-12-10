@@ -19,13 +19,14 @@ function entryLine(e) {
 }
 
 export function formatDeck(deck) {
-  const known = ['id', 'name', 'description', 'playerCount', 'roleSetup', 'playCards', 'characters', 'roles']
+  const known = ['id', 'kind', 'name', 'description', 'playerCount', 'roleSetup', 'playCards', 'characters', 'roles']
   const lines = ['{']
   const fields = []
   fields.push(`  "id": ${j(deck.id)}`)
+  if (deck.kind != null) fields.push(`  "kind": ${j(deck.kind)}`)
   fields.push(`  "name": ${j(deck.name)}`)
   if (deck.description != null) fields.push(`  "description": ${j(deck.description)}`)
-  fields.push(`  "playerCount": ${inline(deck.playerCount)}`)
+  if (deck.playerCount != null) fields.push(`  "playerCount": ${inline(deck.playerCount)}`)
   if (deck.roleSetup)
     fields.push(
       `  "roleSetup": {\n${Object.entries(deck.roleSetup)

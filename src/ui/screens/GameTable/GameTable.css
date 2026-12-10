@@ -654,17 +654,35 @@
   flex-direction: column;
   gap: 0.3rem;
   margin-bottom: 1rem;
-  min-width: 360px;
+  min-width: min(640px, 90vw);
 }
 .result-list li {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr;
+  grid-template-columns: 1.5fr 0.9fr 1.2fr 0.6fr 0.6fr 0.6fr 0.9fr 0.6fr;
+  align-items: center;
   gap: 0.5rem;
   padding: 0.35rem 0.6rem;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.04);
   font-size: 0.88rem;
 }
+.result-list li.result-head {
+  background: none;
+  font-size: 0.74rem;
+  opacity: 0.65;
+  padding-block: 0;
+}
+.result-list .grade {
+  font-weight: 800;
+  text-align: center;
+  border-radius: 6px;
+  padding: 0.05rem 0;
+}
+.grade-S { background: #f59e0b; color: #1c1917; }
+.grade-A { background: #22c55e; color: #052e16; }
+.grade-B { background: #38bdf8; color: #082f49; }
+.grade-C { background: rgba(255, 255, 255, 0.18); }
+.grade-D { background: rgba(239, 68, 68, 0.35); }
 .result-list li.won {
   background: rgba(251, 191, 36, 0.16);
   color: #fde68a;

@@ -5,6 +5,9 @@
 import {
   alivePlayers,
   apMax,
+  becomeStealthed,
+  isEven,
+  rollDice,
   cardOf,
   cardLabel,
   discardCard,
@@ -33,12 +36,14 @@ export function damage(ctx, i, amount, source, opts = {}) {
   const p = s.players[i]
   if (!p.alive || s.winner || amount <= 0) return 0
 
-  // D2 막기
-  if (p.invincible === s.turn?.number || p.exInvincible) {
+  // D2 막기 (selfCost: 대가로 생명력을 잃는 것은 막지 않음)
+  if (opts.selfCost) {
+    // 막기 단계를 건너뛴다
+  } else if (p.invincible === s.turn?.number || p.exInvincible) {
     log(ctx, `${nameOf(ctx, i)} 무적이라 생명력을 잃지 않습니다.`, { t: 'blocked', player: i })
     return 0
   }
-  if (opts.capKey) {
+  if (opts.capKey && !opts.selfCost) {
     s.turn.caps ??= {}
     const used = s.turn.caps[opts.capKey] ?? 0
     const allowed = Math.max(0, 2 - used)
@@ -49,7 +54,7 @@ export function damage(ctx, i, amount, source, opts = {}) {
     amount = Math.min(amount, allowed)
     s.turn.caps[opts.capKey] = used + amount
   }
-  if (p.shield?.amount > 0) {
+  if (p.shield?.amount > 0 && !opts.selfCost) {
     const absorbed = Math.min(p.shield.amount, amount)
     p.shield.amount -= absorbed
     amount -= absorbed
@@ -66,9 +71,21 @@ export function damage(ctx, i, amount, source, opts = {}) {
   gainAp(ctx, i, amount)
   if (p.ap > apBefore) log(ctx, `${nameOf(ctx, i)} AP +${p.ap - apBefore} (AP ${p.ap}/${apMax(ctx)})`, { t: 'refresh', player: i })
   afterLifeLoss(ctx, i, amount, source, opts)
-  hongwhaBloom(ctx, i)
 
   if (p.hp > 0) return amount
+
+  // D4 나츠 디저트 타임: 카드 2장을 버리고 생명력 1 회복 (회복해도 0 이하면 쓰지 않음 = 쓰러짐)
+  if (isChar(ctx, i, 'natsu') && p.hp + 1 > 0 && p.hand.length >= 2) {
+    const keep = (c) => (isLifesaverCard(cardOf(ctx.db, c)) ? 1 : 0)
+    const cards = [...p.hand].sort((x, y) => keep(x) - keep(y)).slice(0, 2)
+    for (const c of cards) {
+      removeFromHand(p, c)
+      discardCard(ctx, c)
+    }
+    log(ctx, `${nameOf(ctx, i)} 디저트 타임: ${cardsLabel(ctx, cards)}을(를) 버리고 생명력 1을 회복합니다.`, { t: 'ability', player: i, copyIds: cards })
+    heal(ctx, i, 1)
+    return amount
+  }
 
   // D4 회복 타이밍: 손패의 회복으로 버틴다 (AP 0, 살아 있는 인원 3명 이상일 때)
   const need = 1 - p.hp
@@ -83,12 +100,23 @@ export function damage(ctx, i, amount, source, opts = {}) {
     sugarHigh(ctx, i)
     return amount
   }
+  // D5 준코 배고플 땐 말 걸지 마!: 주사위 2개 — 짝수가 하나라도 나오면 전투 불능이 되지 않고 생명력 1로 남는다
+  if (isChar(ctx, i, 'junko')) {
+    const save = (d) => d.some(isEven)
+    const dice = rollDice(ctx, i, 2, '배고플 땐 말 걸지 마!', (d) => (save(d) ? '생명력 1로 남음' : '전투 불능'), save)
+    if (save(dice) && p.alive && !s.winner) {
+      p.hp = 1
+      log(ctx, `${nameOf(ctx, i)} 배고플 땐 말 걸지 마!: 생명력 1로 남습니다.`, { t: 'ability', player: i })
+      return amount
+    }
+    if (s.winner || !p.alive) return amount
+  }
   // D5 전투 불능
   eliminate(ctx, i, source)
   return amount
 }
 
-/** D3 반응: 미카 무적, 나츠 드로우 */
+/** D3 반응: 미카 무적, 나츠 드로우 (생명력을 1 잃을 때마다 1장) */
 function afterLifeLoss(ctx, i, amount, source, opts) {
   const s = ctx.s
   const p = s.players[i]
@@ -96,52 +124,23 @@ function afterLifeLoss(ctx, i, amount, source, opts) {
     p.invincible = s.turn.number
     log(ctx, `${nameOf(ctx, i)} 베네딕티오: 이번 차례가 끝날 때까지 무적입니다.`, { t: 'ability', player: i })
   }
+  // 하루카 으아아아아아-?!: 피해를 받으면 은신 상태가 된다
+  if (isChar(ctx, i, 'haruka') && p.hp > 0) becomeStealthed(ctx, i, `${nameOf(ctx, i)} 으아아아아아-?!`)
   if (isChar(ctx, i, 'natsu')) {
     const n = drawTo(ctx, i, amount)
     if (n) log(ctx, `${nameOf(ctx, i)} 디저트 타임: 카드 ${n}장을 뽑습니다.`, { t: 'draw', player: i, count: n })
   }
 }
 
-/**
- * 와카모 EX 홍화점복. 상태 카드는 와카모의 다음 차례가 시작할 때 버린다.
- * 그 사이에 그 플레이어가 생명력을 잃으면 카드를 뒤집고(피어남), 와카모의 차례가 오면 피해 1.
- * player.hongwha = { copyId, owner, bloomed }
- */
-export function placeHongwha(ctx, i, t) {
+/** 와카모 EX 홍화점복: 그 플레이어의 손패에 홍화 카드를 넣는다 (장수 제한 없음 — 홍화 더미에서 가져와 다시 씀) */
+export function giveHongwha(ctx, t) {
   const tp = ctx.s.players[t]
-  if (!tp.alive || tp.hongwha) return false
+  if (!tp.alive) return false
   const copyId = takeFromPile(ctx, 'status-hongwha')
   if (!copyId) return false
-  tp.inPlay.push(copyId)
-  tp.hongwha = { copyId, owner: i, bloomed: false }
-  log(ctx, `${nameOf(ctx, t)} 앞에 ${cardLabel(ctx, copyId)} 상태 카드를 놓습니다.`, { t: 'status', player: t, copyId })
+  tp.hand.push(copyId)
+  ctx.s.hongwhaAt = { ...(ctx.s.hongwhaAt ?? {}), [copyId]: t }
   return true
-}
-
-/** 홍화점복이 놓인 플레이어가 생명력을 잃으면 카드를 뒤집는다 */
-function hongwhaBloom(ctx, i) {
-  const p = ctx.s.players[i]
-  const h = p.hongwha
-  if (!h || h.bloomed || !p.inPlay.includes(h.copyId)) return
-  h.bloomed = true
-  log(ctx, `${nameOf(ctx, i)} 앞의 ${cardLabel(ctx, h.copyId)} 카드가 뒤집힙니다.`, { t: 'flip', player: i, copyId: h.copyId })
-}
-
-/** 와카모의 차례가 시작할 때: 뒤집힌 홍화점복은 피해 1 뒤 버리고, 아니면 그냥 버린다 */
-export function hongwhaTurnStart(ctx, owner) {
-  const s = ctx.s
-  for (const p of s.players) {
-    const h = p.hongwha
-    if (!h || h.owner !== owner) continue
-    p.hongwha = null
-    if (!p.alive || !p.inPlay.includes(h.copyId)) continue
-    discardFromPlay(ctx, p.index, h.copyId)
-    if (h.bloomed) {
-      log(ctx, `${nameOf(ctx, owner)} 홍화점복: ${nameOf(ctx, p.index)}에게 피해 1.`, { t: 'ability', player: owner, target: p.index })
-      damage(ctx, p.index, 1, owner)
-      if (s.winner) return
-    } else log(ctx, `${nameOf(ctx, p.index)} 앞의 ${cardLabel(ctx, h.copyId)} 카드가 버려집니다.`, { t: 'status_end', player: p.index, copyId: h.copyId })
-  }
 }
 
 /** 카즈사 슈거・하이: 생명력을 회복하면 AP +1 */
@@ -178,20 +177,14 @@ export function eliminate(ctx, i, killer) {
   p.hp = 0
   p.roleRevealed = true
   const hand = p.hand
-  const inPlay = p.inPlay
+  const inPlay = [...p.inPlay, ...(p.stash ?? []).map((x) => x.copyId)]
   p.hand = []
   p.inPlay = []
+  p.stash = []
   p.timed = []
   p.flipped = []
   p.shield = null
-  p.hongwha = null
   for (const copyId of [...hand, ...inPlay]) discardCard(ctx, copyId)
-  // 와카모가 쓰러지면 그가 놓은 홍화점복도 버린다
-  for (const q of s.players) {
-    if (q.hongwha?.owner !== i) continue
-    if (q.inPlay.includes(q.hongwha.copyId)) discardFromPlay(ctx, q.index, q.hongwha.copyId)
-    q.hongwha = null
-  }
   const lost = [...hand, ...inPlay]
   log(ctx, `${nameOf(ctx, i)} 전투 불능! 정체는 ${ROLE_NAME[p.role]}였습니다.${lost.length ? ` 가진 카드를 모두 버립니다 (${cardsLabel(ctx, lost)}).` : ''}`, { t: 'eliminated', player: i, killer })
 
@@ -202,9 +195,10 @@ export function eliminate(ctx, i, killer) {
     }
     if (p.role === 'guard' && s.players[killer].role === 'leader') {
       const k = s.players[killer]
-      const all = [...k.hand, ...k.inPlay]
+      const all = [...k.hand, ...k.inPlay, ...(k.stash ?? []).map((x) => x.copyId)]
       k.hand = []
       k.inPlay = []
+      k.stash = []
       k.timed = []
       k.flipped = []
       for (const copyId of all) discardCard(ctx, copyId)
@@ -215,6 +209,7 @@ export function eliminate(ctx, i, killer) {
 }
 
 const TEAM = {
+  twins: { roles: [], label: '게임개발부(미도리·모모이)' },
   leader: { roles: ['leader', 'guard'], label: '보안관 팀(보안관·부관)' },
   outlaw: { roles: ['outlaw'], label: '무법자' },
   renegade: { roles: ['renegade'], label: '배신자' },
@@ -224,6 +219,16 @@ export function checkWin(ctx) {
   const s = ctx.s
   if (s.winner) return
   const living = alivePlayers(s)
+  // 미도리·모모이 특수 승리: 남은 플레이어가 둘뿐이면 게임에서 승리한다
+  const twin = (p, short) => ctx.db.cardsById.get(ctx.db.copiesById.get(p.character)?.card)?.id === `char-${short}`
+  if (living.length === 2 && living.some((p) => twin(p, 'midori')) && living.some((p) => twin(p, 'momoi'))) {
+    s.winner = { team: 'twins', players: living.map((p) => p.index) }
+    s.pending = []
+    if (s.turn) s.turn.phase = 'over'
+    for (const p of s.players) p.roleRevealed = true
+    log(ctx, `게임 종료 — ${TEAM.twins.label} 특수 승리!`, { t: 'game_over', team: 'twins' })
+    return
+  }
   let team = null
   if (!living.some((p) => p.role === 'leader')) {
     team = living.length === 1 && living[0].role === 'renegade' ? 'renegade' : 'outlaw'

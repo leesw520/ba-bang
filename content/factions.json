@@ -51,6 +51,18 @@
     { "name": "하나코", "wiki": "Hanako", "faction": "trinity", "club": "보충수업부" },
     { "name": "와카모", "wiki": "Wakamo", "faction": "hyakkiyako" },
     { "name": "시구레", "wiki": "Shigure", "faction": "red-winter" },
-    { "name": "키사키", "wiki": "Kisaki", "faction": "shanhaijing", "club": "현룡문" }
+    { "name": "키사키", "wiki": "Kisaki", "faction": "shanhaijing", "club": "현룡문" },
+    { "name": "아카네", "wiki": "Akane", "faction": "millennium", "club": "C&C" },
+    { "name": "미도리", "wiki": "Midori", "faction": "millennium", "club": "게임개발부" },
+    { "name": "모모이", "wiki": "Momoi", "faction": "millennium", "club": "게임개발부" },
+    { "name": "노아", "wiki": "Noa", "faction": "millennium", "club": "세미나" },
+    { "name": "코유키", "wiki": "Koyuki", "faction": "millennium", "club": "세미나" },
+    { "name": "하스미", "wiki": "Hasumi", "faction": "trinity", "club": "정의실현부" },
+    { "name": "스즈미", "wiki": "Suzumi", "faction": "trinity", "club": "자경단" },
+    { "name": "우이", "wiki": "Ui", "faction": "trinity", "club": "도서위원회" },
+    { "name": "이즈나", "wiki": "Izuna", "faction": "hyakkiyako", "club": "인법연구부" },
+    { "name": "슌", "wiki": "Shun", "faction": "shanhaijing", "club": "매화원" },
+    { "name": "체리노", "wiki": "Cherino", "faction": "red-winter", "club": "붉은겨울 사무국" },
+    { "name": "미유", "wiki": "Miyu", "faction": "srt", "club": "RABBIT 소대" }
   ]
 }

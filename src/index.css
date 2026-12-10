@@ -138,6 +138,12 @@ main {
   border-color: var(--border);
   background: var(--surface);
 }
+/* 탭이 없는 화면(전체 카드 목록)의 이름 */
+.app-screen-name {
+  margin-right: auto;
+  font-weight: 700;
+  color: var(--text-muted);
+}
 
 /* 게임 화면은 창 높이에 맞춰 스크롤 없이 */
 .app.in-game {
@@ -184,4 +190,17 @@ main {
   z-index: 50;
   background: rgba(0, 0, 0, 0.35);
   border-color: rgba(255, 255, 255, 0.3);
+}
+
+.expansion-checks {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+.expansion-checks label {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  cursor: pointer;
 }

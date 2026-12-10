@@ -110,3 +110,33 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+.setup-expansions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.game-setup label.setup-expansion {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--text);
+  cursor: pointer;
+}
+.setup-expansion:has(input:checked) {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+}
+.setup-expansion small {
+  color: var(--text-muted);
+}
+
+.level-sub {
+  display: block;
+  font-size: 0.72em;
+  opacity: 0.8;
+  white-space: nowrap;
+}

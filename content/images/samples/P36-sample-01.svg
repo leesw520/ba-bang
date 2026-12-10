@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 630 880">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#1e40af"/>
+      <stop offset="1" stop-color="#060b1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#g)"/>
+  <circle cx="201" cy="376" r="165" fill="#93c5fd" fill-opacity="0.23"/>
+  <circle cx="416" cy="506" r="114" fill="#93c5fd" fill-opacity="0.14"/>
+  <circle cx="499" cy="243" r="97" fill="#93c5fd" fill-opacity="0.23"/>
+  <circle cx="181" cy="190" r="117" fill="#93c5fd" fill-opacity="0.16"/>
+  <circle cx="189" cy="608" r="94" fill="#93c5fd" fill-opacity="0.18"/>
+  <circle cx="367" cy="26" r="258" fill="#93c5fd" fill-opacity="0.24"/>
+  <circle cx="273" cy="450" r="257" fill="#93c5fd" fill-opacity="0.10"/>
+  <g opacity="0.22" stroke="#fff" stroke-width="2" fill="none">
+    <path d="M0 545.6 Q 189 440 346.5 510.4 T 630 440"/>
+    <path d="M0 598.4000000000001 Q 220.5 510.4 378 572 T 630 528"/>
+  </g>
+  <text x="315" y="316.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="68" font-weight="800" fill="#fff" fill-opacity="0.28" text-anchor="middle">Canteen</text>
+  <text x="315" y="368.8" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="24" letter-spacing="6" fill="#fff" fill-opacity="0.3" text-anchor="middle">SAMPLE P36-sample-01</text>
+</svg>

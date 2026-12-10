@@ -830,3 +830,18 @@
 .detail-skill .sk-line { font-size: inherit; margin: 4px 0 0; line-height: 1.55; }
 .detail-skill .sk-label { font-size: 12px; padding: 0 6px; border-radius: 4px; margin-right: 6px; vertical-align: 1px; }
 .detail-skill .sk-line.is-passive { border-top-width: 1px; padding-top: 6px; }
+
+/* 게임 중 카드 목록: 보이는 곳(버린 더미·앞·내 손패)에 있는 카드, 다 나온 카드군은 흐리게 */
+.card-grid li.is-out .card-tile > :first-child {
+  opacity: 0.35;
+  filter: grayscale(0.7);
+}
+.track-badge {
+  font-variant-numeric: tabular-nums;
+}
+.loc-badge {
+  top: auto;
+  bottom: 2.1rem;
+  background: #475569;
+  color: #fff;
+}

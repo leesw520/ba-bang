@@ -18,7 +18,7 @@ const ICON_LABEL = {
   cloud: '빗나감',
   dice: '주사위',
   one: '1명',
-  others: '자신을 제외한 모든 플레이어',
+  others: '나를 제외한 모든 플레이어',
   everyone: '모든 플레이어',
   beam: '빔!',
   fear: '공포',

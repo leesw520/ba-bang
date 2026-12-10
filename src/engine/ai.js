@@ -13,7 +13,10 @@
  * 난수를 쓰지 않는다 — 성향과 변덕은 시드·자리·상황으로 정해지는 값이라 같은 상태면 늘 같은 행동 (돌려보기·재현에 안전).
  */
 import { listActions } from './index.js'
-import { cardOf, distance, rangeOf, isShotCard, isDodgeCard, apGainOf, AP_MAX } from './helpers.js'
+import { cardOf, distance, rangeOf, isShotCard, isDodgeCard, apGainOf, AP_MAX, inRange, isStealthed, hasCardInPlay } from './helpers.js'
+import { asPlayed } from './effects/index.js'
+import { traitsOf, beliefs } from './ai-mind.js'
+import { stashKinds } from './skills2.js'
 import { exInfoOf, abilityOf } from './skills.js'
 import { endDiscardCount } from './turn.js'
 
@@ -38,12 +41,20 @@ export const PROFILE_KEYS = Object.keys(PROFILES)
 //   tactics: 전술 — 0 눈앞의 좋은 카드부터 / 1 살림(버려질 카드·넘칠 AP)·떠보기 / 2 + 마무리·방어 비축·결투 계산
 //   roleplay: 역할 운영 — 0 단순 공격 / 1 역할별 눈치 / 2 + 부관 엄호·보안관 오사 회피·배신자 위장
 //   noise  : 실수 (성향의 변덕에 곱함)
+//   rolebook : 역할 전문 — 역할마다 따로 짠 운영 (보안관 생존, 부관 엄호, 무법자 집중 공격, 배신자 줄타기)
+//   charSense: 캐릭터 전술 — 내 능력·EX와 상대 캐릭터의 능력·EX까지 따져 표적·타이밍을 고른다
+//   mind     : 새 머리 (ai-mind.js) — 부관·무법자·배신자 3갈래 정체 추론과 성향 값 7개로 판단
+//   hidden   : 화면에 내지 않는 비교용 레벨 (예전 머리)
 export const LEVELS = {
   beginner: { label: '초급', infer: 0, tactics: 0, roleplay: 0, noise: 2.5 },
-  intermediate: { label: '중급', infer: 1, tactics: 1, roleplay: 1, noise: 1 },
-  advanced: { label: '고급', infer: 2, tactics: 2, roleplay: 2, noise: 0.4 },
+  intermediate: { label: '중급', infer: 1, tactics: 1, roleplay: 1, mind: true, noise: 1 },
+  role: { label: '중급 · 역할 전문', infer: 1, tactics: 1, roleplay: 2, rolebook: true, mind: true, noise: 0.8 },
+  advanced: { label: '고급', infer: 2, tactics: 2, roleplay: 2, mind: true, noise: 0.4 },
+  tactician: { label: '고급 · 캐릭터 전술', infer: 2, tactics: 2, roleplay: 2, rolebook: true, charSense: true, mind: true, noise: 0.3 },
+  old_mid: { label: '중급 (예전)', infer: 1, tactics: 1, roleplay: 1, noise: 1, hidden: true },
+  old_adv: { label: '고급 (예전)', infer: 2, tactics: 2, roleplay: 2, noise: 0.4, hidden: true },
 }
-export const LEVEL_KEYS = Object.keys(LEVELS)
+export const LEVEL_KEYS = Object.keys(LEVELS).filter((k) => !LEVELS[k].hidden)
 
 /** 그 자리의 전략 레벨 (지정이 없으면 중급) */
 export function levelOf(i, opts = {}) {
@@ -91,6 +102,21 @@ const AFFINITY = {
   kazusa: { outlaw: 1, guard: 0.5 },
   natsu: { guard: 2, leader: 1 },
   wakamo: { outlaw: 2 },
+  mutsuki: { outlaw: 1.5, renegade: 0.5 },
+  haruka: { leader: 1.5, renegade: 1.5, guard: 0.5 },
+  junko: { outlaw: 1.5 },
+  akane: { outlaw: 1, guard: 1 },
+  midori: { guard: 1.5, outlaw: 0.5 },
+  momoi: { outlaw: 1.5, guard: 0.5 },
+  noa: { guard: 1.5, leader: 1 },
+  koyuki: { renegade: 1.5, leader: 1 },
+  hasumi: { outlaw: 2 },
+  suzumi: { leader: 1.5, guard: 1, renegade: 1 },
+  ui: { leader: 1.5, renegade: 2 },
+  izuna: { renegade: 1.5, leader: 1 },
+  shun: { outlaw: 1.5, guard: 0.5 },
+  cherino: { outlaw: 1, renegade: 1 },
+  miyu: { renegade: 1.5, outlaw: 1 },
 }
 const shortOf = (db, copyId) => cardOf(db, copyId)?.id?.replace(/^char-/, '') ?? ''
 const affinityOf = (db, copyId, role) => AFFINITY[shortOf(db, copyId)]?.[role] ?? 0
@@ -100,7 +126,7 @@ export function aiPickCharacter(db, role, candidates, seed = 1, seat = 0, level 
   let best = candidates[0]
   let bestScore = -Infinity
   // 초급은 역할 궁합을 모른다 (마음에 드는 캐릭터)
-  const fit = level === 'beginner' ? 0 : 1
+  const fit = level === 'beginner' ? 0 : LEVELS[level]?.rolebook ? 1.5 : 1
   for (const c of candidates) {
     const sc = affinityOf(db, c, role) * fit + (hash(seed, seat, strHash(c)) % 100) / 100 // 변덕 0~1
     if (sc > bestScore) {
@@ -280,11 +306,114 @@ export function relations(s, me, db = null, profile = PROFILES.balanced, level =
   return out
 }
 
+// ── 새 머리: 확률로 본 정체 × 내 역할의 이해관계 ──
+//   E[내 역할][그 사람의 역할]: +면 해치고 싶은 정도, −면 지키고 싶은 정도
+const STAKE = {
+  leader: { guard: -1.6, outlaw: 1, renegade: 0.7 },
+  guard: { guard: -1.6, outlaw: 1, renegade: 0.6 },
+  outlaw: { guard: 0.8, outlaw: -1.4, renegade: 0.3 },
+  renegade: { guard: 0.5, outlaw: 0.5, renegade: 0 },
+}
+
+/** 새 머리의 관계: 양수 = 공격할 적, 음수 = 아군. 돌려주는 값에 확률(P)도 붙인다 */
+export function relationsMind(s, me, db, tr, level = LEVELS.intermediate) {
+  const temp = 0.6 + tr.reactivity * 0.8
+  const { P, ev } = beliefs(s, db, me, { temp, infer: level.infer })
+  const myRole = s.players[me].role
+  const alive = s.players.filter((p) => p.alive && p.index !== me)
+  const leader = s.players.find((p) => p.role === 'leader')
+  const round = s.round ?? 1
+  const sd = sides(s)
+  const leaderHit = alive.reduce((n, p) => n + (ev.p[leader?.index]?.hitBy[p.index] ?? 0), 0)
+  // 내 다음 차례 사람
+  const order = s.players.filter((p) => p.alive).map((p) => p.index)
+  const next = order[(order.indexOf(me) + 1) % order.length]
+  const out = {}
+  for (const p of alive) {
+    const j = p.index
+    const pj = P[j] ?? {}
+    const known = p.roleRevealed
+    const hitMe = ev.p[me]?.hitBy[j] ?? 0
+    const ret = hitMe * (0.5 + tr.reactivity * 2)
+    let v
+    if (known && p.role === 'leader') {
+      if (myRole === 'guard') v = -10
+      else if (myRole === 'outlaw') {
+        // 편이 드러났거나(누가 보안관을 쳤다) 보안관이 약해지면 바로 몰아친다. 선제가 낮으면 조금 기다린다
+        const wait = Math.round((1 - tr.initiative) * 2)
+        const go = round > wait || leaderHit > 0 || p.hp <= 2
+        v = go ? (p.hp <= 2 && level.roleplay >= 2 ? 14 : 10) : -0.5
+      } else {
+        // 배신자: 보안관이 쓰러지면 진다 — 다른 사람이 남아 있으면 지키되, 생명력은 줄여 둔다
+        if (alive.length === 1) v = 10
+        else v = p.hp >= 4 ? 1 + ret * 0.3 : p.hp === 3 ? -0.5 : -4
+      }
+    } else if (known) {
+      // 공개된 부관·무법자·배신자 (산 사람이 공개되는 경우는 드묾)
+      const e = STAKE[myRole]?.[p.role] ?? 0
+      v = e > 0 ? 6 : e < 0 ? -10 : 0
+    } else {
+      let e = 0
+      for (const h of ['guard', 'outlaw', 'renegade']) {
+        let w = STAKE[myRole]?.[h] ?? 0
+        if (myRole === 'renegade') {
+          // 불리한 쪽을 돕는다: 보안관 편이 우세하면 부관을, 무법자가 우세하면 무법자를
+          const gap = sd.pro - sd.anti
+          if (h === 'guard') w = gap > 2 ? 0.9 : 0.3
+          if (h === 'outlaw') w = gap < -2 ? 0.9 : 0.4
+          if (sd.outlaws === 0 && h === 'guard') w = 1
+        }
+        e += (pj[h] ?? 0) * w
+      }
+      v = e * 6
+      // 선제: 역할마다 기본 자세가 다르다 (보안관은 먼저 나서지 않고, 부관은 먼저 쏜다)
+      const stance = { leader: -1.2, guard: 0.6, outlaw: 0, renegade: -1.5 }[myRole] ?? 0
+      v += (tr.initiative - 0.5) * 2.4 + stance
+      // 위장: 무법자가 아직 보안관을 치기 전이면 부관인 척 다른 사람을 친다
+      if (myRole === 'outlaw' && leaderHit === 0 && round <= 3) v += tr.bluff * 3 * (pj.outlaw < 0.6 ? 1 : 0)
+      // 배신자: 정보를 주지 않는다 — 생명력 1인 무법자 막타(3장)만 노린다
+      if (myRole === 'renegade' && p.hp <= 1 && pj.outlaw > 0.5) v += 3
+      v += ret
+    }
+    // 고급 부관: 보안관을 친 사람에게 갚는다 / 고급 배신자: 위태로운 보안관을 치는 사람을 막는다
+    const hitL = ev.p[leader?.index]?.hitBy[j] ?? 0
+    if (!known && level.roleplay >= 2 && myRole === 'guard') v += hitL * 1.2
+    if (!known && level.roleplay >= 2 && myRole === 'renegade' && leader?.alive && leader.hp <= 2) v = Math.max(v, hitL * 2)
+    // 자리: 내 다음 차례 사람은 곧 나를 칠 수 있다 / 장착이 많이 깔린 적은 위협
+    if (v > 0) {
+      if (j === next) v += tr.seat * 1.5
+      v += Math.min(4, p.inPlay.filter((c) => cardOf(db, c)?.type === 'equipment').length) * 0.3
+    }
+    out[j] = v
+  }
+  return { rel: out, P }
+}
+
 // ── 카드 가치 (버릴 카드·고를 카드) ──
+/**
+ * 홍화를 쓸지: 안 써도 되면 들고 있는다 (쓰면 피해 1, 들고 있으면 손패 한 칸만 내줌). 다만
+ *   - 생명력이 가득이라 회복 카드가 놀고 있으면 먼저 써 두고 회복한다
+ *   - 손패가 넘쳐 아까운 카드를 버려야 하고 생명력이 넉넉하면 써서 칸을 비운다
+ *   - 홍화가 쌓였고 생명력이 넉넉하면 미리 털어 후환(해킹·손패 제한으로 버려지는 피해)을 없앤다
+ */
+function hongwhaPlayScore(db, s, me) {
+  const p = s.players[me]
+  if (p.hp <= 1) return -10
+  const rest = p.hand.filter((c) => cardOf(db, c)?.id !== 'status-hongwha')
+  const held = p.hand.length - rest.length
+  const canHeal = rest.some((c) => (cardOf(db, c)?.effects ?? []).some((e) => e.kind === 'heal'))
+  if (canHeal && p.hp >= p.maxHp) return 4
+  if (p.hand.length > p.hp && p.hp >= 3 && rest.length && Math.min(...rest.map((c) => cardValue(db, s, me, c))) >= 5) return 1.5
+  if (held >= 2 && p.hp >= 3 && p.hp >= p.maxHp - 1) return 1
+  return -10
+}
+
 export function cardValue(db, s, me, copyId) {
   const card = cardOf(db, copyId)
   if (!card) return 0
   const p = s.players[me]
+  // 홍화: 버리면 피해 1이라 손패 제한으로 버리지 않는다 (생명력 1이면 절대)
+  if (card.id === 'status-hongwha') return p.hp <= 1 ? 50 : 7
   if (isDodgeCard(card)) return 6
   if (isShotCard(card)) return 5
   const kinds = (card.effects ?? []).map((e) => e.kind)
@@ -320,8 +449,11 @@ function hitChance(db, s, me, t) {
   const unseenN = all.length - visible.length
   const unseenD = dodge(all) - dodge(visible)
   const r = unseenN > 0 ? Math.max(0, Math.min(1, unseenD / unseenN)) : 0.2
+  if (q.inPlay.some((c) => cardOf(db, c)?.id === 'status-mark')) return 1
   let ph = (1 - r) ** q.hand.length
-  if (q.shield || q.inPlay.some((c) => cardOf(db, c)?.id === 'eq-shield')) ph *= 0.5
+  const sh = shortOf(db, q.character)
+  if (q.shield || sh === 'hoshino' || q.inPlay.some((c) => cardOf(db, c)?.id === 'eq-shield')) ph *= 0.5
+  if (sh === 'suzumi' && q.hand.length >= 2) ph *= 0.5
   return ph
 }
 
@@ -329,7 +461,7 @@ function hitChance(db, s, me, t) {
 function scoreAction(db, s, me, a, rel, lv = LEVELS.intermediate) {
   const ctx = { s, db }
   const p = s.players[me]
-  const card = a.copyId ? cardOf(db, a.copyId) : null
+  const card = a.copyId ? (a.type === 'PLAY' && p.hand.includes(a.copyId) ? asPlayed(ctx, me, cardOf(db, a.copyId)) : cardOf(db, a.copyId)) : null
   const hpBonus = (t) => (s.players[t].hp <= 1 ? 4 : s.players[t].hp <= 2 ? 2 : 0)
 
   switch (a.type) {
@@ -337,7 +469,6 @@ function scoreAction(db, s, me, a, rel, lv = LEVELS.intermediate) {
       return 1
     case 'DRAW':
       if (a.from != null) return s.players[a.from].hand.length >= 2 && enemyOf(rel, a.from) > 0 ? 3 : 0.5
-      if (a.intuition) return p.ap >= 5 ? 2 : 0.2
       return 1
     case 'END_TURN':
       return 0
@@ -364,8 +495,12 @@ function scoreAction(db, s, me, a, rel, lv = LEVELS.intermediate) {
   }
 
   if (!card) return 0
+  if (card.id === 'status-hongwha') return hongwhaPlayScore(db, s, me)
   if (card.id === 'bond-drone-attack') return a.target != null ? enemyOf(rel, a.target) * 9 + hpBonus(a.target) : -1
-  if (card.type === 'equipment') {
+  // 녹색(일시적) 장비: 놓는 것은 장비처럼, 앞에 놓인 것을 쓰는 것은 효과대로
+  const usingInPlay = card.type === 'equipment' && card.equip?.slot === 'temporary' && p.inPlay.includes(a.copyId)
+  if (card.type === 'equipment' && card.equip?.slot === 'temporary' && !usingInPlay) return 15
+  if (card.type === 'equipment' && !usingInPlay) {
     const eq = card.equip
     if (eq.slot === 'weapon') {
       // 전용 무기(히나 디스트로이어·아리스 슈퍼노바)가 있거나 EX로 꺼낼 수 있으면 다른 무기는 들지 않는다 (어차피 바꿔 끼우면 버려짐)
@@ -374,10 +509,11 @@ function scoreAction(db, s, me, a, rel, lv = LEVELS.intermediate) {
     }
     if (eq.slot === 'weapon') return eq.range > rangeOf(ctx, me) || (eq.unlimitedAttacks && p.hand.filter((c) => isShotCard(cardOf(db, c))).length >= 2) ? 20 + eq.range : -1
     if (eq.slot === 'status' && eq.placeOn === 'other_player') return a.target != null ? enemyOf(rel, a.target) * 8 : -1
-    if (card.id === 'eq-bomb') return -1
+    if (card.id === 'eq-bomb') return a.target == null ? -1 : a.target === me ? 1 : enemyOf(rel, a.target) * 6
     return card.id === 'eq-shield' ? 22 : 17
   }
-  let score = 0
+  // 대가로 버리는 카드만큼 손해
+  let score = a.cost != null ? -cardValue(db, s, me, a.cost) * 1.5 : 0
   for (const e of card.effects ?? []) {
     switch (e.kind) {
       case 'attack': {
@@ -391,6 +527,7 @@ function scoreAction(db, s, me, a, rel, lv = LEVELS.intermediate) {
           const kill = s.players[a.target].hp <= 1
           score += enemyOf(rel, a.target) * 10 * (0.6 + 0.4 * ph) + hpBonus(a.target) * ph + (kill ? 6 * ph : 0)
         } else score += enemyOf(rel, a.target) * 10 + hpBonus(a.target)
+        if (lv.charSense && enemyOf(rel, a.target) > 0) score += targetSense(db, s, me, a.target, { bang: true, card: true })
         break
       }
       case 'attack_all': {
@@ -405,6 +542,11 @@ function scoreAction(db, s, me, a, rel, lv = LEVELS.intermediate) {
         break
       }
       case 'heal':
+        if (e.target === 'chosen_player' && a.target !== me) {
+          const q = s.players[a.target]
+          score += q.hp < q.maxHp && enemyOf(rel, a.target) < 0 ? 18 + (q.hp <= 1 ? 8 : 0) : -5
+          break
+        }
         if (e.target === 'all') {
           const net = s.players.filter((q) => q.alive && q.hp < q.maxHp).reduce((acc, q) => acc + (q.index === me ? 2 : -Math.sign(enemyOf(rel, q.index))), 0)
           score += net > 0 ? 10 + net * 4 : -5
@@ -440,11 +582,50 @@ function scoreAction(db, s, me, a, rel, lv = LEVELS.intermediate) {
       case 'general_store':
         score += 12
         break
+      case 'force_discard_all': {
+        const sum = s.players.filter((q) => q.alive && q.index !== me).reduce((acc, q) => acc + Math.sign(enemyOf(rel, q.index)), 0)
+        score += sum > 0 ? sum * 6 : -5
+        break
+      }
       default:
         break
     }
   }
   return score
+}
+
+/** 적·아군 합계 (사정거리 안만 보려면 reach) */
+function sideSum(s, me, rel, pred = () => true) {
+  return s.players.filter((q) => q.alive && q.index !== me && pred(q.index)).reduce((acc, q) => acc + Math.sign(enemyOf(rel, q.index)), 0)
+}
+
+/**
+ * 캐릭터 전술: 상대 캐릭터의 능력을 따져 그 표적을 공격하는 값을 고친다 (+면 더 좋은 표적)
+ *   bang: 뱅! 공격인지 / card: 뱅! 카드인지
+ */
+function targetSense(db, s, me, t, { bang = true, card = false, amount = 1 } = {}) {
+  const q = s.players[t]
+  const sh = shortOf(db, q.character)
+  const kill = q.hp <= amount
+  let v = 0
+  if (bang && q.inPlay.some((c) => cardOf(db, c)?.id === 'status-mark')) v += 3 // 표식: 반드시 명중
+  if (sh === 'mika' && (q.invincible === s.turn?.number || q.exInvincible)) return -30 // 무적: 헛방
+  if (bang && sh === 'kayoko' && !kill) v -= card ? 4 : 2 // 무서운 얼굴: 공포
+  if (sh === 'neru' && !kill) v -= 1.5 // 분노를 키워 준다
+  if (sh === 'junko' && kill) v -= 3 // 배고플 땐 말 걸지 마!: 75% 버팀
+  if (sh === 'natsu' && kill && q.hand.length >= 2) v -= 3 // 디저트 타임
+  if (sh === 'haruka' && !kill) v += 0.5 // 맞으면 숨는다 — 먼저 치는 편이 낫다
+  if (sh === 'suzumi' && q.hand.length >= 2) v -= 1.5
+  if (sh === 'hoshino' && bang) v -= 1 // 엄폐
+  if (bang && q.hand.length === 0) v += 2 // 막을 카드가 없다
+  if (kill) v += 2
+  return v
+}
+
+/** 미도리 스케치로 따라 그릴 만한 능력 (값이 클수록) */
+const SKETCH_VALUE = {
+  nonomi: 6, yuuka: 5, serika: 4, koyuki: 4, mutsuki: 4, iori: 4, hasumi: 4, kayoko: 4, junko: 4, hina: 3, natsu: 3, mika: 3,
+  hoshino: 3, haruka: 3, momoi: 3, akane: 2, azusa: 2, wakamo: 2, asuna: 2, aru: 2, ui: 2, miyu: 2, shiroko: 2, haruna: 2, kazusa: 1,
 }
 
 function scoreEx(db, s, me, a, rel, lv = LEVELS.intermediate) {
@@ -455,32 +636,115 @@ function scoreEx(db, s, me, a, rel, lv = LEVELS.intermediate) {
   const name = info.block.name
   const t = a.target
   const top = s.pending.at(-1)
+  const sense = !!lv.charSense
+  const bangs = s_bangs(db, p)
   if (top) {
     // 대응 중 자유 타이밍: 유우카 Q.E.D (막을 카드가 없을 때)
     if (name === 'Q.E.D') return p.hand.some((c) => isDodgeCard(cardOf(db, c))) ? -1 : 9
-    if (a.mode === 'heal' && t === me && p.hp <= 1) return 12
+    if (a.targetCard == null && t === me && p.hp <= 1) return 12
     return -1
   }
   if (info.target === 'anyOrSelf') {
     const friendly = t === me || enemyOf(rel, t) < 0
     if (!friendly) return -1
-    if (a.mode === 'dispel') return 18
+    if (a.targetCard != null) return 18
     // 고급 부관·배신자: 다친 보안관부터 살린다
     const leaderT = s.players[t].role === 'leader' && t !== me
     if (lv.roleplay >= 2 && leaderT && s.players[t].hp < s.players[t].maxHp) return 20
     return s.players[t].maxHp - s.players[t].hp >= 1 ? 14 : -1
   }
+  const reach = (j) => inRange(ctx, me, j)
   if (info.target === 'none') {
-    if (name === 'Q.E.D') return 6
-    if (name === '재장전') return p.hand.length <= 2 ? 15 : -1
-    if (name === '벌을 줄 시간이에요~♣' || name === '일망타진' || name === '페인트볼 마킹' || name === '스위트・파이어') {
-      const sum = s.players.filter((q) => q.alive && q.index !== me).reduce((acc, q) => acc + Math.sign(enemyOf(rel, q.index)), 0)
-      return sum > 0 ? 14 + sum * 5 : -1
+    switch (name) {
+      case 'Q.E.D':
+        return info.cost >= 3 ? 6 + info.cost : sense ? -1 : 3
+      case '재장전':
+        return p.hand.length <= 2 ? 15 : -1
+      case '직감':
+        return p.hand.length <= 2 ? 8 : 3
+      case '벌을 줄 시간이에요~♣':
+      case '일망타진':
+      case '페인트볼 마킹':
+      case '스위트・파이어': {
+        const sum = sideSum(s, me, rel)
+        return sum > 0 ? 14 + sum * 5 : -1
+      }
+      case '펌프 패닝': {
+        const foes = s.players.filter((q) => q.alive && q.index !== me && reach(q.index) && !isStealthed(ctx, q.index) && enemyOf(rel, q.index) > 0).length
+        if (!foes || !bangs) return -1
+        return sense ? (bangs >= 2 ? 10 + bangs * 6 : -1) : 8 + bangs * 5
+      }
+      case '드로잉 아트':
+        return 12
+      case '창작의 고통': {
+        // 왼쪽부터 뱅!을 버린다 — 내가 뱅!이 있고 손패가 적은 적이 있으면 좋다
+        const foesWeak = s.players.filter((q) => q.alive && q.index !== me && enemyOf(rel, q.index) > 0 && q.hand.length <= 1).length
+        if (!sense) return bangs ? 9 : 4
+        return bangs ? 6 + foesWeak * 5 : -1
+      }
+      case '뜻 밖의 변수':
+        return sense ? (info.cost >= 3 ? 6 + info.cost * 3 : -1) : 4 + info.cost * 2
+      case '사제 섬광탄': {
+        const sum = sideSum(s, me, rel, (j) => reach(j) && !hasCardInPlay(ctx, j, 'status-confusion'))
+        return sum > 0 ? 10 + sum * 6 : -1
+      }
+      case '고서 전문가':
+        return 13
+      case '홍화점복': {
+        // 모두에게 홍화: 적이 많고 손패가 꽉 찬 상대가 많을수록
+        const others = s.players.filter((q) => q.alive && q.index !== me)
+        const full = others.filter((q) => enemyOf(rel, q.index) > 0 && q.hand.length >= q.hp).length
+        return sideSum(s, me, rel) * 5 + full * 2 + 2
+      }
+      case '이즈나 인법첩!': {
+        const k = stashKinds(ctx, me)
+        if (k === 0) return 10 + (p.hp <= 2 ? 6 : 0)
+        if (k === 1) return p.hp < p.maxHp ? 13 : 7
+        const sum = sideSum(s, me, rel)
+        return k >= 3 ? (sum > 0 ? 14 + sum * 6 : -1) : -1
+      }
+      case '저격 포인트 확보': {
+        const hasWeapon = p.inPlay.some((c) => cardOf(db, c)?.equip?.slot === 'weapon')
+        return (hasWeapon ? 9 : 15) + (p.hp <= 2 ? 4 : 0)
+      }
+      default:
+        return 16 // 드론·페로로 인형·전용 무기 장착
     }
-    return 16 // 드론·페로로 인형·전용 무기 장착
   }
   if (t == null) return -1
-  return enemyOf(rel, t) * 12 + (s.players[t].hp <= 2 ? 3 : 0)
+  const e = enemyOf(rel, t)
+  const q = s.players[t]
+  switch (name) {
+    case '폭탄 선물': {
+      const bombFree = [...s.discard, ...s.deck].some((c) => cardOf(db, c)?.id === 'eq-bomb')
+      return bombFree && e > 0 ? e * 8 + q.hp : -1
+    }
+    case '우아하게, 제거합니다.': {
+      // 적의 좋은 장비를 치우거나, 아군의 감옥·다이너마이트를 치운다
+      const harm = q.inPlay.filter((c) => cardOf(db, c)?.equip?.slot === 'status' || cardOf(db, c)?.type === 'status').length
+      const good = q.inPlay.length - harm
+      if (e > 0) return good ? e * 9 + good : -1
+      return harm ? 12 : -1
+    }
+    case '혁명!': {
+      const gain = q.hand.length + q.inPlay.length - (p.hand.length + p.inPlay.length)
+      if (sense && gain < 2) return -1
+      return gain > 0 ? gain * 4 + (e > 0 ? e * 4 : -4) : -1
+    }
+    case '공복의 분노': {
+      if (p.hp <= 1 && !sense) return -1
+      if (sense && p.hp <= 1 && q.hp > 2) return -1
+      return e * 12 + (q.hp <= 2 ? 6 : 0) + (sense ? targetSense(db, s, me, t, { amount: 2 }) : 0)
+    }
+    case '이즈나 인법첩!':
+      return e * 12 + (q.hp <= 2 ? 3 : 0) + (q.hand.length ? 1 : 0)
+    case '나쁜 아이는 어디 있나요?':
+      return e * 10 + Math.min(q.hand.length, 4) + (sense ? (q.hand.length <= 1 ? -6 : 0) : 0)
+    case '기록의 생명은 속도랍니다':
+      return e * 10 + (q.hand.length ? 2 : 0)
+    default:
+      return e * 12 + (q.hp <= 2 ? 3 : 0) + (sense && e > 0 && info.block.kind === 'attack' ? targetSense(db, s, me, t, { amount: name === '아머 피어싱 샷' ? 2 : 1 }) : 0)
+  }
 }
 
 function scoreAbility(db, s, me, a, rel) {
@@ -492,6 +756,36 @@ function scoreAbility(db, s, me, a, rel) {
   if (ab.name === '리틀 머신건') {
     const sum = s.players.filter((q) => q.alive && q.index !== me).reduce((acc, q) => acc + Math.sign(enemyOf(rel, q.index)), 0)
     return sum > 0 && p.hand.length >= 4 ? sum * 6 - 4 : -1
+  }
+  if (ab.name === '완전기억능력') {
+    const card = p.lastAction ? db.cardsById.get(p.lastAction) : null
+    const kinds = (card?.effects ?? []).map((e) => e.kind)
+    let v = 0
+    if (kinds.includes('draw')) v = 18
+    else if (kinds.includes('heal')) v = p.hp < p.maxHp ? 16 : -2
+    else if (kinds.includes('attack') || kinds.includes('duel')) v = s.players.some((q) => q.alive && q.index !== me && enemyOf(rel, q.index) > 0) ? 12 : -2
+    else if (kinds.includes('attack_all') || kinds.includes('force_discard_all')) v = sideSum(s, me, rel) > 0 ? 12 : -2
+    else if (kinds.length) v = 7
+    const worst = Math.min(...p.hand.map((c) => cardValue(db, s, me, c)))
+    return v - worst - (card?.cost ? 4 : 0)
+  }
+  if (ab.name === '닌닌!') {
+    // 차례 끝에 버려질 카드는 덮어 둔다. EX 재료로 아직 없는 종류면 조금 더
+    const c = cardOf(db, a.targetCard)
+    if (!c) return -1
+    const excess = Math.max(0, p.hand.length - p.hp)
+    const kinds = new Set((p.stash ?? []).map((x) => cardOf(db, x.copyId)?.id))
+    const fresh = !kinds.has(c.id) && kinds.size < 3 ? 2 : 0
+    const v = cardValue(db, s, me, a.targetCard)
+    if (excess > 0) return 9 - v * 0.4 + fresh
+    return fresh && p.hand.length >= p.hp && !isDodgeCard(c) && !isShotCard(c) ? 1 : -1
+  }
+  if (ab.name === '숙청!') {
+    const c = cardOf(db, a.targetCard)
+    if (!c) return -1
+    const weapons = p.inPlay.filter((x) => cardOf(db, x)?.equip?.slot === 'weapon')
+    let keep = c.id === 'eq-shield' ? 10 : c.equip?.slot === 'weapon' ? (weapons.length === 1 ? 4 + c.equip.range : 1) : 6
+    return 12 - keep - Math.max(0, p.hand.length - p.hp) * 2
   }
   return -1
 }
@@ -515,6 +809,23 @@ function scoreChoice(db, s, me, a, rel, lv = LEVELS.intermediate) {
     }
     case 'yuuka_draw':
       return -cardValue(db, s, me, o)
+    case 'yuuka_qed':
+      // 가져오기: 가치가 보호막(약 4)보다 높은 카드만. 순서: 좋은 카드를 위로
+      if (o === 'done') return 0
+      return item.phase === 'take' ? cardValue(db, s, me, o) - 4 : cardValue(db, s, me, o)
+    case 'aru_side':
+      return enemyOf(rel, Number(o))
+    case 'brawl': {
+      // 해로운 카드(감옥·상태 카드)는 아군에게서 치우고, 적에게서는 좋은 장비를 치운다
+      const tc = o === 'hand' ? null : cardOf(db, o)
+      const harmful = tc?.equip?.slot === 'status' || tc?.type === 'status'
+      const e = enemyOf(rel, item.target)
+      if (o === 'hand') return e > 0 ? 3 : 0
+      return harmful ? -e * 6 : e * cardValue(db, s, item.target, o)
+    }
+    case 'hoshino_discard':
+      if (enemyOf(rel, item.target) <= 0) return o === 'hand' ? 0 : -cardValue(db, s, item.target, o)
+      return o === 'hand' ? 3 : cardValue(db, s, item.target, o)
     case 'iori_target':
     case 'hoshino_second':
       if (o === 'no') return 0
@@ -523,9 +834,147 @@ function scoreChoice(db, s, me, a, rel, lv = LEVELS.intermediate) {
     case 'maki_flip':
       if (o === 'no') return 0
       return enemyOf(rel, item.target) > 0 ? cardValue(db, s, item.target, o) : -1
+    case 'haruka_bang':
+      if (o === 'done') return 0
+      return enemyOf(rel, Number(o)) * 10 + (lv.charSense ? targetSense(db, s, me, Number(o), { card: true }) : 0)
+    case 'akane_clean': {
+      const tc = cardOf(db, o)
+      const harmful = tc?.equip?.slot === 'status' || tc?.type === 'status'
+      const e = enemyOf(rel, item.target)
+      return harmful ? -e * 6 : e * cardValue(db, s, item.target, o)
+    }
+    case 'akane_bomb': {
+      const t = Number(o)
+      return t === me ? 1 : enemyOf(rel, t) * 4
+    }
+    case 'midori_give': {
+      const to = item.order[0]
+      const v = cardValue(db, s, me, o)
+      return enemyOf(rel, to) < 0 ? v : -v
+    }
+    case 'midori_sketch': {
+      const sh = shortOf(db, s.players[Number(o)]?.character)
+      return SKETCH_VALUE[sh] ?? 1
+    }
+    case 'noa_discard':
+      return enemyOf(rel, item.target) > 0 ? cardValue(db, s, item.target, o) : -cardValue(db, s, item.target, o)
+    case 'noa_recall_discard':
+    case 'noa_recall_cost':
+      return -cardValue(db, s, me, o)
+    case 'noa_recall_target': {
+      if (o === 'none') return 1
+      const t = Number(o.split(':')[0])
+      const card = s.players[me].lastAction ? db.cardsById.get(s.players[me].lastAction) : null
+      const friendly = card?.effects?.some((e) => e.kind === 'heal')
+      return friendly ? -enemyOf(rel, t) : enemyOf(rel, t)
+    }
+    case 'ui_search': {
+      const copy = [...db.copiesById.values()].find((c) => c.card === o)
+      const p = s.players[me]
+      let v = copy ? cardValue(db, s, me, copy.copyId) : 0
+      if (o === 'act-heal' && p.hp <= 2) v += 4
+      if (db.cardsById.get(o)?.equip?.slot === 'weapon' && !p.inPlay.some((c) => cardOf(db, c)?.equip?.slot === 'weapon')) v += 3
+      return v
+    }
+    case 'miyu_weapon':
+      return db.cardsById.get(o)?.equip?.range ?? 0
+    case 'izuna_ready': {
+      if (o === 'done') return 0
+      // EX 재료(3종)를 모으는 중이면 아껴 두고, 아니면 바로 쓴다
+      const p = s.players[me]
+      const k = stashKinds({ s, db }, me)
+      if (k >= 3 && p.ap >= 2) return -1
+      const c = cardOf(db, o)
+      const kinds = (c?.effects ?? []).map((e) => e.kind)
+      if (kinds.includes('heal')) return p.hp < p.maxHp ? 6 : -1
+      return 3
+    }
+    case 'izuna_ready_target': {
+      if (o === 'none') return 1
+      const t = Number(o.split(':')[0])
+      const c = cardOf(db, item.readyCopy)
+      const friendly = c?.effects?.some((e) => e.kind === 'heal')
+      return friendly ? -enemyOf(rel, t) : enemyOf(rel, t)
+    }
+    case 'izuna_ready_cost':
+      return -cardValue(db, s, me, o)
+    case 'suzumi_evade': {
+      const p = s.players[me]
+      const hasDodge = p.hand.some((c) => isDodgeCard(cardOf(db, c)))
+      if (o === 'no') return hasDodge ? 3 : -3
+      return 5 - cardValue(db, s, me, o)
+    }
     default:
       return 0
   }
+}
+
+/**
+ * 역할 전문: 역할마다 따로 짠 운영을 점수에 더한다 (내 메인 페이즈의 카드·EX·능력)
+ *   보안관: 살아남기 — 회복·방어 장비를 먼저, 초반에 정체 모를 사람을 치지 않는다
+ *   부관  : 보안관 엄호 — 보안관 회복·정화, 정체를 숨기며 보안관을 친 사람에게 갚는다
+ *   무법자: 보안관 집중 — 보안관에게 닿는 무기·조준경, 보안관에게 결투·감옥
+ *   배신자: 줄타기 — 위태로우면 회복, 끝판(3명 이하)에는 보안관 말고 남은 사람부터 정리
+ */
+function roleBook(db, s, me, a, rel) {
+  const ctx = { s, db }
+  const p = s.players[me]
+  const role = p.role
+  const card = a.copyId ? cardOf(db, a.copyId) : null
+  const kinds = (card?.effects ?? []).map((e) => e.kind)
+  const t = Number.isInteger(a.target) ? a.target : null
+  const leader = s.players.find((q) => q.role === 'leader')
+  const L = leader?.alive ? leader.index : null
+  const round = s.round ?? 1
+  const info = a.type === 'EX' ? exInfoOf(ctx, me) : null
+  const attack = kinds.includes('attack') || kinds.includes('duel') || (info && info.block.kind === 'attack' && t != null && t !== me)
+  const selfHeal = card?.effects?.some((e) => e.kind === 'heal' && e.target === 'self')
+  let v = 0
+  if (role === 'leader') {
+    if (selfHeal && p.hp <= p.maxHp - 1) v += 6
+    if (card?.equip && (card.id === 'eq-shield' || (card.equip.distanceFromOthers ?? 0) > 0)) v += 6
+    if (attack && t != null && !s.players[t].roleRevealed && (rel[t] ?? 0) < 2 && round <= 2) v -= 3
+  } else if (role === 'guard') {
+    if (t != null && t === L && card?.effects?.some((e) => e.kind === 'heal')) v += 8
+    if (info?.target === 'anyOrSelf' && t === L) v += 6
+    if (attack && t != null && !s.players[t].roleRevealed && (rel[t] ?? 0) < 1 && round <= 2) v -= 2
+  } else if (role === 'outlaw' && L != null) {
+    const far = distance(ctx, me, L) > rangeOf(ctx, me)
+    if (attack && t === L) v += 4
+    if (kinds.includes('duel') && t === L) v += 3
+    if (card?.equip?.slot === 'weapon' && far && distance(ctx, me, L) <= card.equip.range) v += 10
+    if ((card?.equip?.distanceToOthers ?? 0) < 0 && far) v += 8
+    if (card?.equip?.placeOn === 'other_player' && t === L) v += 4
+    if ((kinds.includes('steal') || kinds.includes('force_discard')) && t === L && a.targetCard !== 'hand') v += 3
+  } else if (role === 'renegade') {
+    if (selfHeal && p.hp <= 2) v += 5
+    if (s.players.filter((q) => q.alive).length <= 3 && attack && t != null && t !== L) v += 3
+  }
+  return v
+}
+
+/**
+ * 새 머리의 성향 보정 (내 메인 페이즈)
+ *   처분: 버려질 뱅!을 적이 아닌 듯한 사람에게라도 쏜다 (높을수록) / 빌드업: 장착 먼저 / 견제: 적의 엄폐물·라이딩 치우기
+ */
+function mindExtra(db, s, me, a, rel, tr, excess, card, kinds) {
+  if (!card) return 0
+  const p = s.players[me]
+  const t = Number.isInteger(a.target) ? a.target : null
+  let v = 0
+  if (a.type === 'PLAY' && isShotCard(card) && t != null && excess > 0 && p.hand.includes(a.copyId)) {
+    const r = rel[t] ?? 0
+    // 확실한 아군(-2 이하)만 피한다. 처분이 높으면 남는 뱅!을 대충 쏜다
+    if (r > -2 && r <= 0.5) v += tr.dump * 9 - 3
+  }
+  if (a.type === 'PLAY' && card.type === 'equipment' && card.equip?.slot !== 'temporary' && card.equip?.placeOn !== 'other_player' && card.id !== 'eq-bomb') {
+    v += (tr.buildup - 0.4) * 10 + (p.role === 'renegade' ? 4 : 0) + (p.role === 'leader' && card.id === 'eq-shield' ? 3 : 0)
+  }
+  if ((kinds.includes('steal') || kinds.includes('force_discard')) && t != null && a.targetCard && a.targetCard !== 'hand' && (rel[t] ?? 0) > 0) {
+    const tc = cardOf(db, a.targetCard)
+    if (tc?.id === 'eq-shield' || (tc?.equip?.distanceFromOthers ?? 0) > 0) v += 4
+  }
+  return v
 }
 
 /** 차례 끝: 가치가 낮은 카드부터 버린다 */
@@ -562,10 +1011,23 @@ function costOf(db, s, me, a) {
 export function chooseAction(db, state, player, actions = listActions(db, state), opts = {}) {
   const mine = actions.filter((a) => a.player === player)
   if (!mine.length) return null
-  const profile = profileOf(state, player, opts)
   const level = levelOf(player, opts)
-  const rel = relations(state, player, db, profile, level)
-  const lean = leanings(state, db, player, level.infer)
+  const tr = level.mind ? traitsOf(state, player, opts) : null
+  // 새 머리는 성향 값으로 예전 성향 묶음을 대신한다
+  const profile = tr
+    ? { ...PROFILES.balanced, noise: 1, exEager: 0.6 + tr.ex, probe: 0.4 + tr.reactivity * 1.2 }
+    : profileOf(state, player, opts)
+  let rel
+  let lean
+  if (tr) {
+    const m = relationsMind(state, player, db, tr, level)
+    rel = m.rel
+    // 떠보기 판단용: 정체가 확실하지 않으면 0
+    lean = Object.fromEntries(Object.entries(m.P).map(([j, pj]) => [j, Math.max(pj.guard ?? 0, pj.outlaw ?? 0, pj.renegade ?? 0) >= 0.7 ? 5 : 0]))
+  } else {
+    rel = relations(state, player, db, profile, level)
+    lean = leanings(state, db, player, level.infer)
+  }
   const p = state.players[player]
   const myRole = p.role
   const myMain = !state.pending.length && state.turn?.player === player && state.turn.phase === 'play'
@@ -577,6 +1039,7 @@ export function chooseAction(db, state, player, actions = listActions(db, state)
   const scored = []
   for (const a of mine) {
     let sc = scoreAction(db, state, player, a, rel, level)
+    if (myMain && level.rolebook && (a.type === 'PLAY' || a.type === 'EX' || a.type === 'ABILITY') && sc > -3) sc += roleBook(db, state, player, a, rel)
     if (myMain && (a.type === 'PLAY' || a.type === 'EX' || a.type === 'ABILITY')) {
       const friendlyFire = Number.isInteger(a.target) && a.target !== player && (rel[a.target] ?? 0) <= 0
       const card = a.copyId ? cardOf(db, a.copyId) : null
@@ -586,17 +1049,20 @@ export function chooseAction(db, state, player, actions = listActions(db, state)
       if (probing && level.tactics >= 1 && myRole !== 'outlaw' && Math.abs(lean[a.target] ?? 0) < 1 && (rel[a.target] ?? 0) > -5) sc += profile.probe * 3 + 5
       if (level.tactics >= 1 && sc > -3 && (!friendlyFire || probing)) {
         // 어차피 버려질 카드라면 쓰는 쪽으로
-        if (excess > 0 && a.type === 'PLAY' && p.hand.includes(a.copyId)) sc += 2.5
+        if (excess > 0 && a.type === 'PLAY' && p.hand.includes(a.copyId)) sc += tr ? tr.dump * 5 - 0.5 : 2.5
         // 다음 차례에 넘칠 AP라면 쓰는 쪽으로 (EX는 성향만큼 더)
         const cost = costOf(db, state, player, a)
         if (apSpare > 0 && cost > 0) sc += Math.min(apSpare, cost) * (a.type === 'EX' ? 1.2 * profile.exEager : 0.8)
         if (a.type === 'EX' && sc > 0) sc += (profile.exEager - 1) * 5
-        // 고급: 마지막 뱅!은 확실한 적이 아니면 아껴 둔다 (결투·무장 습격을 막으려면 뱅!이 필요)
+        // 고급: 마지막 뱅!은 확실한 적이 아니면 아껴 둔다 (결투·무장 강도를 막으려면 뱅!이 필요)
         if (level.tactics >= 2 && a.type === 'PLAY' && isShotCard(card) && Number.isInteger(a.target) && (rel[a.target] ?? 0) < 1.5 && s_bangs(db, p) === 1 && excess === 0) sc -= 5
       }
+      if (tr) sc += mindExtra(db, state, player, a, rel, tr, excess, card, kinds)
       // 변덕: 성향만큼 점수를 흔든다 (시드·상황으로 정해지는 값)
       sc += ((hash(state.seed ?? 1, player, state.turn.number, state.log.length, strHash(JSON.stringify(a))) % 2001) / 1000 - 1) * profile.noise * level.noise
     }
+    // 홍화는 따로 판단한다 (버려질 카드 가산점·변덕을 받지 않음)
+    if (a.type === 'PLAY' && cardOf(db, a.copyId)?.id === 'status-hongwha') sc = hongwhaPlayScore(db, state, player)
     scored.push([a, sc])
     if (sc > bestScore) {
       best = a

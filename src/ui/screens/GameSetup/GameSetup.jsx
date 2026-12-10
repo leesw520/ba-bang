@@ -8,11 +8,12 @@ const MODES = [
 
 /**
  * 게임 설정: 싱글/멀티 → (싱글) 컴퓨터 난이도·인원 → 덱(견본 선택, 커스텀) → 게임 시작
- *   prefs = { mode, level, count, deckId, seed }, onPrefs(patch)
+ *   prefs = { mode, level, count, deckId, expansions, seed }, onPrefs(patch)
+ *   deck = 고른 덱에 체크한 확장을 더한 덱 (게임에 쓰는 덱), onToggleExpansion(id)
  *   onCustom(): 고른 덱을 덱 뷰어에서 고치기
  */
-export default function GameSetup({ decks, prefs, onPrefs, onStart, onCustom, error }) {
-  const deck = decks.find((d) => d.id === prefs.deckId) ?? decks[0]
+export default function GameSetup({ decks, expansions = [], deck, onToggleExpansion, prefs, onPrefs, onStart, onCustom, error }) {
+  const base = decks.find((d) => d.id === prefs.deckId) ?? decks[0]
   if (!deck) return <p className="setup-empty">content/decks/ 에 덱이 없습니다.</p>
   const min = deck.playerCount?.min ?? 4
   const max = deck.playerCount?.max ?? 7
@@ -55,7 +56,7 @@ export default function GameSetup({ decks, prefs, onPrefs, onStart, onCustom, er
             <div className="setup-counts">
               {LEVEL_KEYS.map((id) => (
                 <button type="button" key={id} className={id === prefs.level ? 'active' : ''} aria-pressed={id === prefs.level} onClick={() => onPrefs({ level: id })}>
-                  {LEVELS[id].label}
+                  {LEVELS[id].label.split(' · ').map((t, k) => (k ? <small key={k} className="level-sub">{t}</small> : <span key={k}>{t}</span>))}
                 </button>
               ))}
             </div>
@@ -76,7 +77,7 @@ export default function GameSetup({ decks, prefs, onPrefs, onStart, onCustom, er
           <fieldset>
             <legend>덱</legend>
             <div className="setup-deck">
-              <select value={deck.id} onChange={(e) => onPrefs({ deckId: e.target.value })} aria-label="견본 덱">
+              <select value={base.id} onChange={(e) => onPrefs({ deckId: e.target.value })} aria-label="견본 덱">
                 {decks.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
@@ -87,7 +88,19 @@ export default function GameSetup({ decks, prefs, onPrefs, onStart, onCustom, er
                 커스텀
               </button>
             </div>
-            {deck.description && <p className="setup-note">{deck.description}</p>}
+            {base.description && <p className="setup-note">{base.description}</p>}
+            {expansions.length > 0 && (
+              <div className="setup-expansions">
+                {expansions.map((x) => (
+                  <label key={x.id} className="setup-expansion" title={x.description}>
+                    <input type="checkbox" checked={prefs.expansions.includes(x.id)} onChange={() => onToggleExpansion(x.id)} />
+                    <span>{x.name}</span>
+                    <small>+{(x.playCards ?? []).reduce((n, e) => n + (e.count ?? 0), 0)}장</small>
+                  </label>
+                ))}
+              </div>
+            )}
+            <p className="setup-roles">플레이 카드 {(deck.playCards ?? []).reduce((n, e) => n + (e.count ?? 0), 0)}장</p>
           </fieldset>
 
           <label>

@@ -32,7 +32,7 @@
       "거리는 무기를 뺀 장비(조준경·라이딩)를 적용해서 셉니다."
     ],
     "effects": [{ "kind": "steal", "target": "player_at_distance", "maxDistance": 1 }] },
-  { "id": "act-disarm", "code": "P05", "type": "action", "name": "캣 벌로우", "ref": "Cat Balou",
+  { "id": "act-disarm", "code": "P05", "type": "action", "name": "해킹", "tags": ["캣 벌로우"], "ref": "Cat Balou",
     "text": "플레이어 1명의 카드 1장을 버리게 한다.",
     "details": [
       "거리에 상관없이 대상을 고를 수 있습니다.",
@@ -67,7 +67,7 @@
       "차례당 뱅! 1장 제한에 포함되지 않습니다."
     ],
     "effects": [{ "kind": "duel", "target": "any_player" }] },
-  { "id": "act-barrage", "code": "P10", "type": "action", "name": "무장 습격", "tags": ["인디언!"], "ref": "Indians!",
+  { "id": "act-barrage", "code": "P10", "type": "action", "name": "무장 강도", "tags": ["인디언!"], "ref": "Indians!",
     "text": "나를 제외한 모든 플레이어는 **뱅!** 카드를 버리지 않으면 생명력 1을 잃는다.",
     "details": [
       "거리에 상관없이 적용됩니다.",
@@ -87,5 +87,68 @@
     "details": [
       "최대 생명력을 넘어서 회복할 수 없습니다."
     ],
-    "effects": [{ "kind": "heal", "target": "all", "amount": 1 }] }
+    "effects": [{ "kind": "heal", "target": "all", "amount": 1 }] },
+  { "id": "act-punch", "code": "P23", "type": "action", "name": "주먹질", "ref": "Punch",
+    "text": "거리 1 안의 1명에게 **뱅!**",
+    "note": "뱅! 카드가 아니라 차례당 뱅! 제한에 들어가지 않음",
+    "details": [
+      "거리는 무기를 뺀 장비(조준경·라이딩)를 적용해서 셉니다.",
+      "뱅! 카드가 아니므로 뱅! 1장 제한에 포함되지 않습니다."
+    ],
+    "effects": [{ "kind": "attack", "target": "player_at_distance", "maxDistance": 1 }] },
+  { "id": "act-sidestep", "code": "P24", "type": "action", "name": "회피", "ref": "Dodge",
+    "reaction": true,
+    "text": "**빗나감!**\n카드 1장을 뽑는다.",
+    "keywords": ["빗나감!"],
+    "details": [
+      "빗나감!처럼 뱅!의 대상이 되었을 때 내고, 카드 1장을 뽑습니다."
+    ],
+    "effects": [{ "kind": "dodge", "draw": 1 }] },
+  { "id": "act-brawl", "code": "P25", "type": "action", "name": "난투극", "ref": "Brawl",
+    "cost": 1,
+    "text": "**대가**\n나를 제외한 모든 플레이어의 카드를 1장씩 버리게 한다.",
+    "keywords": ["대가"],
+    "note": "이 카드 말고 손패 1장을 더 버림",
+    "details": [
+      "플레이어마다 손패에서 무작위로 1장을 버리게 하거나, 앞에 놓인 카드 중 1장을 골라 버리게 합니다.",
+      "거리에 상관없이 적용됩니다."
+    ],
+    "effects": [{ "kind": "force_discard_all" }] },
+  { "id": "act-ragtime", "code": "P26", "type": "action", "name": "재즈 피아노", "ref": "Rag Time",
+    "cost": 1,
+    "text": "**대가**\n플레이어 1명의 카드 1장을 빼앗아 손패로 가져온다.",
+    "keywords": ["대가"],
+    "note": "이 카드 말고 손패 1장을 더 버림",
+    "details": [
+      "거리에 상관없이 대상을 고를 수 있습니다.",
+      "손패에서 무작위로 1장을 가져오거나, 앞에 놓인 카드 중 1장을 골라 가져옵니다."
+    ],
+    "effects": [{ "kind": "steal", "target": "any_player" }] },
+  { "id": "act-springfield", "code": "P27", "type": "action", "name": "스프링필드", "ref": "Springfield",
+    "cost": 1,
+    "text": "**대가**\n거리에 상관없이 1명에게 **뱅!**",
+    "keywords": ["대가"],
+    "note": "이 카드 말고 손패 1장을 더 버림",
+    "details": [
+      "뱅! 카드가 아니므로 뱅! 1장 제한에 포함되지 않습니다."
+    ],
+    "effects": [{ "kind": "attack", "target": "any_player" }] },
+  { "id": "act-dessert", "code": "P28", "type": "action", "name": "특제 디저트", "tags": ["테킬라"], "ref": "Tequila",
+    "cost": 1,
+    "text": "**대가**\n아무 플레이어 1명이 생명력 1을 회복한다.",
+    "keywords": ["대가"],
+    "note": "이 카드 말고 손패 1장을 더 버림",
+    "details": [
+      "최대 생명력을 넘어서 회복할 수 없습니다."
+    ],
+    "effects": [{ "kind": "heal", "target": "chosen_player", "amount": 1 }] },
+  { "id": "act-fruit-milk", "code": "P29", "type": "action", "name": "시구레 특제 과일 우유", "tags": ["위스키"], "ref": "Whisky",
+    "cost": 1,
+    "text": "**대가**\n생명력 2를 회복한다.",
+    "keywords": ["대가"],
+    "note": "이 카드 말고 손패 1장을 더 버림",
+    "details": [
+      "최대 생명력을 넘어서 회복할 수 없습니다."
+    ],
+    "effects": [{ "kind": "heal", "target": "self", "amount": 2 }] }
 ]

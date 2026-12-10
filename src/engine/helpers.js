@@ -53,17 +53,23 @@ export function nextId(ctx) {
 
 // ── 카드 판별 ──
 export const isShotCard = (card) => card?.effects?.some((e) => e.kind === 'attack' && e.countsAsShot) ?? false
-export const isDodgeCard = (card) => card?.effects?.some((e) => e.kind === 'dodge') ?? false
+/** 녹색(일시적) 장비: 내 앞에 놓았다가 다음 차례부터 버려서 효과를 쓴다. 손패에 있을 때는 빗나감!·회복 등으로 치지 않는다 */
+export const isTemporaryEquip = (card) => card?.type === 'equipment' && card.equip?.slot === 'temporary'
+export const isDodgeCard = (card) => !isTemporaryEquip(card) && (card?.effects?.some((e) => e.kind === 'dodge') ?? false)
 export const isLifesaverCard = (card) => card?.effects?.some((e) => e.kind === 'heal' && e.lifesaver) ?? false
-export const isGatlingCard = (card) => card?.effects?.some((e) => e.kind === 'attack_all' && e.respondWith === 'dodge') ?? false
-export const isHealCard = (card) => card?.effects?.some((e) => e.kind === 'heal') ?? false
+export const isGatlingCard = (card) => !isTemporaryEquip(card) && (card?.effects?.some((e) => e.kind === 'attack_all' && e.respondWith === 'dodge') ?? false)
+export const isHealCard = (card) => !isTemporaryEquip(card) && (card?.effects?.some((e) => e.kind === 'heal') ?? false)
 /** 결속·상태 카드: 플레이 영역을 벗어나면 버림 더미가 아니라 결속 더미로 돌아간다 */
 export const isPileCard = (card) => card?.type === 'bond' || card?.type === 'status'
 
 // ── 캐릭터 ──
 export const charIdOf = (ctx, i) => cardOf(ctx.db, ctx.s.players[i]?.character)?.id
-/** i 가 그 학생인지 (short = 'hina' → char-hina) */
-export const isChar = (ctx, i, short) => i != null && charIdOf(ctx, i) === `char-${short}`
+/**
+ * i 가 그 학생의 능력을 가졌는지 (short = 'hina' → char-hina).
+ * 미도리 스케치: 고른 캐릭터의 능력을 다음 차례가 시작할 때까지 쓴다 (player.sketch = 'hina')
+ */
+export const isChar = (ctx, i, short) =>
+  i != null && (charIdOf(ctx, i) === `char-${short}` || (ctx.s.players[i]?.sketch === short && charIdOf(ctx, i) === 'char-midori'))
 /** 그 학생으로 살아 있는 플레이어 번호 (없으면 -1) */
 export const findChar = (ctx, short) => ctx.s.players.findIndex((p) => p.alive && isChar(ctx, p.index, short))
 
@@ -145,9 +151,29 @@ export function removeFromPlay(p, copyId) {
  * 카드를 버린다. 결속·상태 카드는 결속 더미로 돌아가고, 페로로 인형이 버려지면 히후미가 1장 뽑는다.
  * 손패·앞에서 떼어 내는 일은 부른 쪽이 먼저 한다.
  */
+// ── 와카모 홍화: 손패에 넣는 방해 카드. 손패에서 사용하거나 버리면 가지고 있던 플레이어가 피해 1 ──
+export const HONGWHA = 'status-hongwha'
+/** 누가 어떤 홍화를 들고 있는지 (버릴 때 이미 손패에서 빠져 있으므로 미리 기록) */
+export function trackHongwha(ctx) {
+  const s = ctx.s
+  const at = {}
+  for (const p of s.players) for (const c of p.hand) if (cardOf(ctx.db, c)?.id === HONGWHA) at[c] = p.index
+  s.hongwhaAt = at
+}
+
 export function discardCard(ctx, copyId) {
   const s = ctx.s
   const card = cardOf(ctx.db, copyId)
+  if (card?.id === HONGWHA) {
+    // 게임에서 뺀다 (홍화 더미로 돌아가 다시 쓰일 수 있음). 산 플레이어가 들고 있던 것이면 피해 1 예약
+    s.bondPile.push(copyId)
+    const holder = s.hongwhaAt?.[copyId]
+    if (holder != null) {
+      delete s.hongwhaAt[copyId]
+      if (s.players[holder]?.alive) s.hongwhaHits = [...(s.hongwhaHits ?? []), holder]
+    }
+    return
+  }
   if (!isPileCard(card)) {
     s.discard.push(copyId)
     return
@@ -167,16 +193,55 @@ export function takeFromPile(ctx, cardId) {
   return idx < 0 ? null : pile.splice(idx, 1)[0]
 }
 
-/** 상태 카드(혼란·공포)를 놓는다. 다음 자기 차례가 끝나면 버린다. 이미 같은 상태면 놓지 않는다 */
-export function placeStatus(ctx, t, cardId) {
+/** 차례가 끝나도 남는 상태 카드: 표식(뱅!에 명중하면 버림), 은신(다음 자기 차례가 시작할 때 버림) */
+const LASTING_STATUS = new Set(['status-mark', 'status-stealth'])
+
+/**
+ * 상태 카드(혼란·공포)를 놓는다. 다음 자기 차례가 끝나면 버린다. 이미 같은 상태면 놓지 않는다.
+ * by = 그 상태를 건 능력 ("카요코 무서운 얼굴") — 로그 앞에 붙임
+ */
+export function placeStatus(ctx, t, cardId, by) {
   const tp = ctx.s.players[t]
   if (tp.inPlay.some((c) => cardOf(ctx.db, c)?.id === cardId)) return false
+  // 상태 카드는 버리면 결속 더미로 돌아오고, 최대 인원(7)만큼 있어 사실상 장수 제한이 없다
   const copyId = takeFromPile(ctx, cardId)
   if (!copyId) return false
   tp.inPlay.push(copyId)
-  tp.timed = [...(tp.timed ?? []), { copyId, turn: ctx.s.turn.number }]
-  log(ctx, `${nameOf(ctx, t)} 앞에 ${cardLabel(ctx, copyId)} 상태 카드를 놓습니다.`, { t: 'status', player: t, copyId })
+  if (!LASTING_STATUS.has(cardId)) tp.timed = [...(tp.timed ?? []), { copyId, turn: ctx.s.turn.number }]
+  log(ctx, `${by ? `${by}: ` : ''}${nameOf(ctx, t)}이(가) ${cardLabel(ctx, copyId)} 상태에 빠졌다.`, { t: 'status', player: t, copyId })
   return true
+}
+
+/** 은신 상태인지 (대상 지정 효과의 대상이 되지 않음) */
+export const isStealthed = (ctx, i) => ctx.s.players[i]?.inPlay.some((c) => cardOf(ctx.db, c)?.id === 'status-stealth') ?? false
+
+/** 은신 상태가 된다 */
+export function becomeStealthed(ctx, i, by) {
+  if (!ctx.s.players[i]?.alive) return false
+  return placeStatus(ctx, i, 'status-stealth', by)
+}
+
+/** 방해 카드(정화로 없앨 수 있는 카드): 은신을 뺀 상태 카드와 감옥·다이너마이트 */
+export function hindranceCardsOf(ctx, t) {
+  return ctx.s.players[t].inPlay.filter((c) => {
+    const card = cardOf(ctx.db, c)
+    return (card?.type === 'status' && card.id !== 'status-stealth') || card?.equip?.slot === 'status'
+  })
+}
+
+/** 정화: 방해 카드 1장을 없앤다 (copyId 를 주지 않으면 가장 해로운 것부터). 없앴으면 그 카드 */
+const HINDRANCE_ORDER = ['eq-bomb', 'eq-detention', 'status-confusion', 'status-fear', 'status-mark']
+export function purify(ctx, t, copyId, by) {
+  const list = hindranceCardsOf(ctx, t)
+  const rank = (c) => {
+    const k = HINDRANCE_ORDER.indexOf(cardOf(ctx.db, c)?.id)
+    return k < 0 ? 99 : k
+  }
+  const pick = copyId ?? [...list].sort((a, b) => rank(a) - rank(b))[0]
+  if (!pick || !list.includes(pick)) return null
+  log(ctx, `${by ? `${by}: ` : ''}${nameOf(ctx, t)} 정화: ${cardLabel(ctx, pick)}을(를) 없앱니다.`, { t: 'dispel', player: t, copyId: pick })
+  discardFromPlay(ctx, t, pick)
+  return pick
 }
 
 export const hasCardInPlay = (ctx, i, cardId) => ctx.s.players[i].inPlay.some((c) => cardOf(ctx.db, c)?.id === cardId)
@@ -234,7 +299,7 @@ export function equipActive(ctx, i, copyId) {
   if (card?.type === 'status' || card?.equip?.slot === 'status') return true
   if (isExhausted(ctx, i, copyId)) return false
   if (!card?.equip) return true
-  // 아즈사 약점 노리기: 아즈사의 차례에는 다른 플레이어의 장착 카드가 없는 것처럼 된다
+  // 아즈사 모든 것은 헛되도다: 아즈사의 차례에는 다른 플레이어의 장착 카드가 없는 것처럼 된다
   const tp = ctx.s.turn?.player
   if (tp != null && tp !== i && ctx.s.players[tp]?.alive && isChar(ctx, tp, 'azusa')) return false
   return true
@@ -247,7 +312,8 @@ export const equipOf = (ctx, i) =>
 // ── 거리·사거리 ──
 /** a 가 b 를 볼 때의 거리 (살아 있는 플레이어 기준 좌석 거리 + 장비·능력 보정, 최소 1) */
 export function distance(ctx, a, b) {
-  const seats = alivePlayers(ctx.s).map((p) => p.index)
+  // 은신한 자리는 탈락한 자리처럼 건너뛴다 (재는 두 사람 자신은 빼지 않음)
+  const seats = alivePlayers(ctx.s).map((p) => p.index).filter((j) => j === a || j === b || !isStealthed(ctx, j))
   const ia = seats.indexOf(a)
   const ib = seats.indexOf(b)
   const d = Math.abs(ia - ib)
@@ -310,6 +376,7 @@ export function runCheck(ctx, i, check, label, opts = {}) {
     ok = judge(dice)
     say(dice, ok)
   }
+  afterRoll(ctx, i, dice)
   return ok
 }
 
@@ -352,7 +419,26 @@ export function rollDice(ctx, i, n, label, describe, good) {
   let dice = roll()
   // good = 굴린 플레이어에게 좋은 결과인지. 아스나는 아니면 행운을 버리고 다시 굴린다
   while (good && !good(dice) && spendLuck(ctx, i)) dice = roll()
+  afterRoll(ctx, i, dice)
   return dice
+}
+
+/**
+ * 주사위를 굴린 뒤 (판정 결과를 정한 뒤)
+ *   무츠키 신나게 가볼까?: 누가 굴리든 내 손패가 5장 이하면 1장 (한 번 굴릴 때 1장)
+ *   코유키 기적을 믿나요?: 내가 굴린 주사위마다 눈에 따라 추가 효과 (눈이 작은 것부터)
+ */
+export const rollHooks = { koyuki: null }
+/** 차례가 끝날 때 끼어드는 능력 (이즈나 닌닌!). true 를 돌려주면 고르기가 끝난 뒤 finishEndTurn 으로 이어간다 */
+export const endHooks = { izuna: null }
+function afterRoll(ctx, i, dice) {
+  const s = ctx.s
+  for (const p of s.players) {
+    if (!p.alive || !isChar(ctx, p.index, 'mutsuki') || p.hand.length > 5) continue
+    const n = drawTo(ctx, p.index, 1)
+    if (n) log(ctx, `${nameOf(ctx, p.index)} 신나게 가볼까?: 카드 1장을 뽑습니다.`, { t: 'draw', player: p.index, count: 1 })
+  }
+  if (i != null && s.players[i]?.alive && isChar(ctx, i, 'koyuki') && rollHooks.koyuki) rollHooks.koyuki(ctx, i, [...dice].sort((a, b) => a - b))
 }
 
 export const isEven = (v) => v % 2 === 0

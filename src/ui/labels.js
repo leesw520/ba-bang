@@ -53,22 +53,23 @@ const TARGET_LABEL = {
   player_in_range: '사거리 안 1명',
   player_at_distance: '거리 제한 1명',
   any_player: '아무나 1명',
+  chosen_player: '나를 포함한 1명',
   self: '자신',
   all: '모든 플레이어',
 }
 
-const SLOT_LABEL = { weapon: '무기', gear: '장비', status: '상태 (감옥·다이너마이트)' }
+const SLOT_LABEL = { weapon: '무기', gear: '장비', status: '상태 (감옥·다이너마이트)', temporary: '일시적 (녹색)' }
 
 /** 엔진 효과 데이터를 사람이 읽는 한 줄로 */
 export function describeEffect(e) {
   const t = TARGET_LABEL[e.target] ?? e.target
   switch (e.kind) {
     case 'attack':
-      return `공격 → ${t}${e.countsAsShot ? ' (턴당 뱅! 1장 제한에 포함)' : ''}`
+      return `공격 → ${e.target === 'player_at_distance' ? `거리 ${e.maxDistance} 이내 1명` : t}${e.countsAsShot ? ' (턴당 뱅! 1장 제한에 포함)' : ''}`
     case 'attack_all':
       return `전체 공격 → 다른 모두 (막기: ${e.respondWith === 'dodge' ? '빗나감!' : '뱅!'})`
     case 'dodge':
-      return '공격 1회 무효'
+      return `공격 1회 무효${e.draw ? ` + 카드 ${e.draw}장 뽑기` : ''}`
     case 'heal': {
       const extra = []
       if (e.noEffectAtPlayers) extra.push(`${e.noEffectAtPlayers}명 남으면 무효`)
@@ -78,11 +79,13 @@ export function describeEffect(e) {
     case 'draw':
       return `카드 ${e.amount}장 뽑기`
     case 'steal':
-      return `카드 1장 가져오기 → 거리 ${e.maxDistance} 이내 1명`
+      return `카드 1장 가져오기 → ${e.maxDistance != null ? `거리 ${e.maxDistance} 이내 1명` : t}`
     case 'force_discard':
       return `카드 1장 버리게 하기 → ${t}`
     case 'duel':
       return `결투 → ${t}`
+    case 'force_discard_all':
+      return '카드 1장씩 버리게 하기 → 다른 모두'
     case 'general_store':
       return '인원수만큼 펼치고 차례로 1장씩 가져가기'
     default:

@@ -11,8 +11,8 @@ export const BOND_USES = ['temporary', 'equip']
 export const PHASE_CODES = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'U0', 'U1', 'U2', 'U3', 'U4', 'U5', 'B1', 'B2', 'B3', 'B4', 'D1', 'D2', 'D3', 'D4', 'D5', 'J', 'H']
 export const EX_KINDS = ['attack', 'status', 'defense', 'utility']
 export const ROLE_KINDS = ['leader', 'guard', 'outlaw', 'renegade']
-export const EFFECT_KINDS = ['attack', 'attack_all', 'dodge', 'heal', 'draw', 'steal', 'force_discard', 'duel', 'general_store']
-export const EQUIP_SLOTS = ['weapon', 'gear', 'status']
+export const EFFECT_KINDS = ['attack', 'attack_all', 'dodge', 'heal', 'draw', 'steal', 'force_discard', 'duel', 'general_store', 'force_discard_all']
+export const EQUIP_SLOTS = ['weapon', 'gear', 'status', 'temporary']
 export const CHECK_OUTCOMES = ['dodge', 'discard_self', 'skip_turn', 'damage', 'pass_left']
 export const MIN_PLAYERS = 4
 export const MAX_PLAYERS = 7
@@ -111,7 +111,7 @@ function validateCard(card, err) {
         else
           card.ex.forEach((e, i) => {
             block(e, `ex[${i}]`)
-            if (!isInt(e?.ap, 0, 9)) err(`${at}: ex[${i}].ap는 0~9 정수여야 합니다`)
+            if (e?.ap !== 'X' && !isInt(e?.ap, 0, 9)) err(`${at}: ex[${i}].ap는 0~9 정수 또는 'X'여야 합니다`)
             if (!EX_KINDS.includes(e?.kind)) err(`${at}: ex[${i}].kind는 ${EX_KINDS.join('/')} 중 하나`)
             if (!isText(e?.slot)) err(`${at}: ex[${i}].slot(E1 등)이 필요합니다`)
           })
@@ -132,6 +132,7 @@ function validateCard(card, err) {
       if (!isText(card.goal)) err(`${at}: goal이 필요합니다`)
       break
     case 'action':
+      if (card.cost !== undefined && !isInt(card.cost, 1, 3)) err(`${at}: cost(대가로 더 버릴 카드 수)는 1~3 정수여야 합니다`)
       if (!Array.isArray(card.effects) || card.effects.length === 0) err(`${at}: effects가 비어 있습니다`)
       else
         card.effects.forEach((e, i) => {
@@ -143,6 +144,10 @@ function validateCard(card, err) {
       if (!eq || !EQUIP_SLOTS.includes(eq.slot)) err(`${at}: equip.slot은 ${EQUIP_SLOTS.join('/')} 중 하나`)
       else if (eq.slot === 'weapon' && !isInt(eq.range, 1, 9)) err(`${at}: 무기는 equip.range(1~9)가 필요합니다`)
       if (eq?.check) validateCheck(eq.check, at, err)
+      if (eq?.slot === 'temporary') {
+        if (!Array.isArray(card.effects) || card.effects.length === 0) err(`${at}: 일시적 장비는 effects가 필요합니다`)
+        else card.effects.forEach((e, i) => { if (!EFFECT_KINDS.includes(e?.kind)) err(`${at}: effects[${i}] 알 수 없는 kind "${e?.kind}"`) })
+      }
       break
     }
   }
@@ -180,6 +185,7 @@ function validateDeck(deck, cardsById, err, warn, serialExists) {
         else {
           // 같은 일러스트(시리얼)를 여러 장에 써도 된다
           for (const s of entry.serials) {
+            if (s == null) continue // 확장을 더한 덱: 아직 고르지 않은 사본
             const m = SERIAL_RE.exec(s ?? '')
             if (!m || m[1] !== card.code) err(`${at}: "${card.id}" serials에 이 카드의 시리얼이 아닌 "${s}" (예: ${card.code}-base-01)`)
             else if (serialExists && !serialExists(s)) warn(`${at}: "${card.id}" 시리얼 ${s}의 이미지가 없습니다`)

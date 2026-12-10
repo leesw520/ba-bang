@@ -54,13 +54,15 @@ const ex = (e, i) => ({
   limits: split(e.lim),
 })
 
-const out = C.map((c) => {
+// 확정 항목(a, e)이 하나도 없는 캐릭터(후보만 있는 시안)는 아직 스킬 카드를 만들지 않는다
+const out = C.filter((c) => c.a.length || c.e.length).map((c) => {
   const char = charByCode.get(c.code)
   if (!char) throw new Error(`characters.json에 ${c.code}가 없습니다`)
   const num = c.code.slice(1)
   const card = { id: `skill-${c.id}`, code: `S${num}`, type: 'skill', name: c.name, character: char.id, text: '' }
   if (c.a.length) card.ability = withIcon(ability(c.a[0]), `${c.code}-A1`)
   if (c.e.length) card.ex = c.e.map((e, i) => { const b = ex(e, i); return withIcon(b, `${c.code}-${b.slot}`) })
+  if (c.rule) card.rule = c.rule
   if (c.hold) card.pending = c.hold
   return card
 })

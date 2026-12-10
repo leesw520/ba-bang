@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cards, decks, validation, serialsOf, copySerialOf, backImageOf, expandDeck, gameSetupOf, factions, students, factionEmblemOf, NEUTRAL_FACTION, portraitOf, iconOf } from '../index.js'
+import { cards, decks, expansions, withExpansions, partOf, validation, serialsOf, copySerialOf, backImageOf, expandDeck, gameSetupOf, factions, students, factionEmblemOf, NEUTRAL_FACTION, portraitOf, iconOf } from '../index.js'
 import { validateContent, ICON_NAMES } from '../validate.js'
 
 describe('content/ 데이터', () => {
@@ -40,7 +40,7 @@ describe('content/ 데이터', () => {
     expect(supply[0]).toMatchObject({ line: null, name: '수송 차량' })
     expect(supply[0].allTags).toEqual(['수송 차량', '역마차'])
     const raid = serialsOf(cards.find((c) => c.id === 'act-barrage'))
-    expect(raid.find((s) => s.group === 'P10-sukeban')).toMatchObject({ name: '무장 습격', line: '스케반!' })
+    expect(raid.find((s) => s.group === 'P10-sukeban')).toMatchObject({ name: '무장 강도', line: '스케반!' })
   })
 
   it('실제 이미지가 없는 카드는 샘플 일러스트', () => {
@@ -78,7 +78,7 @@ describe('content/ 데이터', () => {
 
   it('캐릭터 카드: 학생마다 스탠딩 카드 그림·초상화·세력이 있다', () => {
     const chars = cards.filter((c) => c.type === 'character')
-    expect(chars).toHaveLength(20)
+    expect(chars).toHaveLength(35)
     for (const c of chars) {
       const [s] = serialsOf(c)
       expect(s.source, c.id).toBe('image')
@@ -93,7 +93,7 @@ describe('content/ 데이터', () => {
     expect(play.copies).toHaveLength(80)
     expect(play.copies.filter((c) => c.card.type === 'action')).toHaveLength(63)
     expect(play.copies.filter((c) => c.card.type === 'equipment')).toHaveLength(17)
-    expect(characters.copies).toHaveLength(20)
+    expect(characters.copies).toHaveLength(35)
     expect(roles.copies.map((c) => c.card.roleKind).sort()).toEqual(
       ['guard', 'guard', 'leader', 'outlaw', 'outlaw', 'outlaw', 'renegade'],
     )
@@ -101,6 +101,28 @@ describe('content/ 데이터', () => {
     expect(count('act-shot')).toBe(25)
     expect(count('act-dodge')).toBe(12)
     expect(count('act-heal')).toBe(6)
+  })
+
+  it('확장: 덱 목록과 따로 있고, 체크하면 기본 덱에 더해진다 (닷지 시티 +40장)', () => {
+    expect(decks.map((d) => d.id)).not.toContain('dodge-city')
+    expect(expansions.map((e) => e.id)).toContain('dodge-city')
+    const base = decks.find((d) => d.id === 'base-deck')
+    expect(withExpansions(base, [])).toBe(base)
+    const merged = withExpansions(base, ['dodge-city'])
+    const { play, characters } = expandDeck(merged)
+    expect(play.copies).toHaveLength(120)
+    expect(characters.copies).toHaveLength(35)
+    expect(expandDeck(base).play.copies).toHaveLength(80)
+    // 같은 카드는 장수를 합치고, 시리얼은 기본 덱 다음에 확장 것
+    const dodge = merged.playCards.find((e) => e.card === 'act-dodge')
+    expect(dodge.count).toBe(13)
+    expect(dodge.serials[12]).toBe('P02-nonomi-05')
+    expect(partOf(dodge, 12)).toMatchObject({ deckId: 'dodge-city', index: 0, need: 1 })
+    expect(partOf(dodge, 3)).toMatchObject({ deckId: 'base-deck', index: 3, need: 12 })
+    const shot = merged.playCards.find((e) => e.card === 'act-shot')
+    expect(shot.count).toBe(29)
+    expect(play.copies.filter((c) => c.card.id === 'act-shot').at(-1).copyId).toBe('P01#29')
+    expect(merged.playCards.find((e) => e.card === 'tmp-iron-plate')).toMatchObject({ count: 2, parts: [{ deckId: 'dodge-city', count: 2 }] })
   })
 
   it('엔진용 덱: 사본 id가 모두 다르고 무늬·숫자를 가진다', () => {

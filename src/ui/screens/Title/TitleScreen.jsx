@@ -13,9 +13,9 @@ const HOLD_MS = 7000
 
 /**
  * 간판 화면: 일러스트가 천천히 번갈아 나오고, 누르면 게임명과 시작 버튼이 나온다.
- * onStart: 게임 설정 화면으로
+ * onStart: 게임 설정 화면으로, onCards: 전체 카드 목록 (읽기 전용 덱 뷰어)
  */
-export default function TitleScreen({ onStart }) {
+export default function TitleScreen({ onStart, onCards }) {
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [credits, setCredits] = useState(false)
@@ -56,9 +56,16 @@ export default function TitleScreen({ onStart }) {
             <img src={logo} alt="블루 아카이브" draggable={false} />
             <BangMark className="ts-bang" />
           </h1>
-          <button type="button" className="ts-start" onClick={onStart} autoFocus>
-            게임 시작
-          </button>
+          <div className="ts-menu">
+            <button type="button" className="ts-start" onClick={onStart} autoFocus>
+              게임 시작
+            </button>
+            {onCards && (
+              <button type="button" className="ts-cards" onClick={onCards}>
+                전체 카드 목록
+              </button>
+            )}
+          </div>
         </div>
       )}
 

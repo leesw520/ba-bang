@@ -68,7 +68,7 @@ export function groupActions(actions) {
     else if (a.type === 'ABILITY') ability.push(a)
     else if (a.type === 'CHOOSE') choices.push(a)
   }
-  return { plays, responses, pass, draws, draw: draws.find((a) => a.from == null && !a.intuition) ?? null, endTurn, advance, ex, ability, choices }
+  return { plays, responses, pass, draws, draw: draws.find((a) => a.from == null) ?? null, endTurn, advance, ex, ability, choices }
 }
 
 /**
@@ -84,8 +84,10 @@ export function playerBadges(state, db, i) {
   if (p.fury) out.push({ key: 'fury', label: `분노 ${p.fury}`, tip: '분노', tone: 'info', icon: 'fury' })
   for (const c of p.inPlay) {
     const k = card(c)
-    if (k?.type === 'status') out.push({ key: c, label: p.hongwha?.copyId === c && p.hongwha.bloomed ? `${k.name} (뒤집힘)` : k.name, tip: k.name, tone: 'bad', icon: k.icons?.[0]?.[0] })
+    if (k?.type === 'status') out.push({ key: c, label: k.name, tip: k.name, tone: 'bad', icon: k.icons?.[0]?.[0] })
   }
+  // 이즈나 닌닌!: 소진 상태로 내려놓은 행동 카드 (본인에게만 카드 이름이 보임)
+  if ((p.stash ?? []).length) out.push({ key: 'stash', label: `소진 ${p.stash.length}`, tip: p.stash.every((x) => x.copyId) ? p.stash.map((x) => card(x.copyId)?.name).join(', ') : '닌닌!으로 내려놓은 행동 카드', tone: 'info' })
   if ((p.flipped ?? []).length) out.push({ key: 'flip', label: `소진 ${p.flipped.length}`, tip: '소진된 카드는 쓸 수 없고 효과가 없음. 다음 차례가 끝나면 앞면', tone: 'bad' })
   if (state.turn?.player === i && state.turn.used?.exTurn) out.push({ key: 'exturn', label: 'EX 사용', tip: '이번 차례 카드·능력 사용 불가', tone: 'bad' })
   return out

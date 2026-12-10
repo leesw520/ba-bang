@@ -34,7 +34,58 @@ for (const [file, url] of Object.entries(imageFiles)) {
 export const cards = Object.values(cardFiles).flat()
 export const cardsById = new Map(cards.map((c) => [c.id, c]))
 export const cardsByCode = new Map(cards.map((c) => [c.code, c]))
-export const decks = Object.values(deckFiles).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+const deckList = Object.values(deckFiles).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+/** 덱 (게임 하나에 쓰는 기본 구성) */
+export const decks = deckList.filter((d) => d.kind !== 'expansion')
+/** 확장 (덱에 더해 넣는 카드 묶음, content/decks/*.json 중 "kind": "expansion"). 게임 설정에서 체크해서 더한다 */
+export const expansions = deckList.filter((d) => d.kind === 'expansion')
+
+const DECK_SECTIONS = ['playCards', 'characters', 'roles', 'extras']
+
+/**
+ * 덱에 확장을 더한 덱. 같은 카드는 장수를 합친다.
+ * 시리얼 목록 = 덱의 시리얼(덱 장수만큼, 모자라면 null) + 확장의 시리얼.
+ * 항목마다 parts = [{ deckId, count }] (어느 파일의 몇 장인지 — 덱 뷰어에서 시리얼을 고를 때 해당 파일에 저장)
+ */
+export function withExpansions(deck, ids = [], pool = expansions) {
+  const exps = ids.map((id) => pool.find((e) => e.id === id)).filter(Boolean)
+  if (!deck || !exps.length) return deck
+  const merged = { ...deck, id: [deck.id, ...exps.map((e) => e.id)].join('-'), name: [deck.name, ...exps.map((e) => e.name)].join(' + '), expansions: exps.map((e) => e.id) }
+  for (const key of DECK_SECTIONS) {
+    const list = (deck[key] ?? []).map((e) => ({ ...e, parts: [{ deckId: deck.id, count: e.count ?? 0 }] }))
+    for (const exp of exps)
+      for (const e of exp[key] ?? []) {
+        let entry = list.find((x) => x.card === e.card)
+        if (!entry) {
+          entry = { card: e.card, count: 0, parts: [] }
+          list.push(entry)
+        }
+        const before = entry.count ?? 0
+        const own = (entry.serials ?? []).slice(0, before)
+        while (own.length < before) own.push(null)
+        const add = e.serials ?? []
+        const serials = [...own, ...add]
+        entry.count = before + (e.count ?? 0)
+        entry.parts = [...entry.parts, { deckId: exp.id, count: e.count ?? 0 }]
+        if (serials.some((s) => s != null)) entry.serials = serials
+        else delete entry.serials
+      }
+    if (deck[key] || list.length) merged[key] = list
+  }
+  const total = merged.playCards.reduce((n, e) => n + (e.count ?? 0), 0)
+  merged.description = `${deck.description ?? ''} 확장: ${exps.map((e) => e.name).join(', ')} (플레이 카드 ${total}장).`.trim()
+  return merged
+}
+
+/** 덱 뷰어에서 고른 사본(index번째)이 어느 파일의 몇 번째 사본인지: { deckId, index, need } */
+export function partOf(entry, index) {
+  let start = 0
+  for (const p of entry?.parts ?? []) {
+    if (index < start + p.count) return { deckId: p.deckId, index: index - start, need: p.count, start }
+    start += p.count
+  }
+  return null
+}
 /** 일러스트 묶음 정보 (대사·플레이버 텍스트·태그·출처): [{ group, name?, line?, flavor?, tags?, faction?, credits? }] */
 export const serialInfos = Object.values(serialFiles).flat()
 const groupInfoBy = new Map(serialInfos.map((s) => [s.group, s]))
@@ -166,9 +217,11 @@ export const bondCardsOf = (charId) => cards.filter((c) => c.type === 'bond' && 
 /** 이미지가 있는 시리얼 전체 */
 const knownSerials = new Set([...realSerials.values(), ...sampleSerials.values()].flat().map((x) => x.serial))
 
+const baseDeck = decks.find((d) => d.id === 'base-deck') ?? decks[0]
 export const validation = validateContent({
   cards,
-  decks,
+  // 확장은 기본 덱에 더한 모습으로 검사한다
+  decks: [...decks, ...expansions.map((e) => withExpansions(baseDeck, [e.id]))],
   hasSerials: (card) => serialsOf(card).length > 0,
   serialExists: (serial) => knownSerials.has(serial),
   artExists: (serial) => knownSerials.has(serial),

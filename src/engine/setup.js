@@ -64,6 +64,7 @@ export function createGame(db, { deck, playerCount, seed = Date.now(), picks }) 
       shield: null,
       timed: [],
       flipped: [],
+      stash: [],
     }
   })
 
@@ -77,6 +78,9 @@ export function createGame(db, { deck, playerCount, seed = Date.now(), picks }) 
     const copyId = takeFromPile(ctx, bond)
     if (copyId) p.inPlay.push(copyId)
   }
+
+  // 슌 모두 집중하세요!: 게임을 시작할 때 AP 2를 더 받는다
+  for (const p of s.players) if (cardOf(db, p.character)?.id === 'char-shun') p.ap += 2
 
   const leader = s.players.find((p) => p.role === 'leader').index
   log(ctx, `게임 시작 — ${n}명, 시드 ${s.seed}. 보안관은 ${nameOf(ctx, leader)}입니다.`, { t: 'setup' })

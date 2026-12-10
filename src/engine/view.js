@@ -14,14 +14,17 @@ export function viewFor(state, viewer = null) {
 
   delete v.deck
   for (const item of v.pending) {
-    if (item.type === 'choice' && item.kind === 'yuuka_draw' && item.player !== viewer) {
+    if (item.type === 'choice' && (item.kind === 'yuuka_draw' || item.kind === 'yuuka_qed' || item.secret) && item.player !== viewer) {
+      if (item.revealed == null) item.revealed = []
       item.revealed = item.revealed.map(() => null)
+      if (item.top) item.top = item.top.map(() => null)
       item.options = item.options.map((o) => ({ ...o, label: '?', copyId: null }))
     }
   }
   for (const p of v.players) {
     if (p.index === viewer) continue
     p.hand = null
+    if (p.stash) p.stash = p.stash.map((x) => ({ ...x, copyId: null }))
     if (!p.roleRevealed) {
       p.role = null
       p.roleCard = null

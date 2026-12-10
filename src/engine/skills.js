@@ -4,11 +4,11 @@
  *
  * EX 스킬 = { type: 'EX', player, target?, targetCard?, mode? }
  *   AP를 내고 카드를 소진한다. 게임은 소진 상태로 시작하고, 내 차례가 끝나면 준비 상태로 돌아온다 (한 바퀴에 1번).
- *   timing: turn = 내 메인 페이즈, free = 내 메인 페이즈 또는 내가 대응할 때, reaction = 정해진 때에만 (세리카·아스나)
- * 능력 = { type: 'ABILITY', player, cards?, targetCard? } — 노노미·아즈사·나츠처럼 직접 쓰는 능력
+ *   timing: turn = 내 메인 페이즈 (반응·자유 타이밍 EX는 없앰. 직접 쓰는 능력만 free)
+ * 능력 = { type: 'ABILITY', player, cards?, targetCard? } — 직접 쓰는 능력 (지금은 없음)
  */
-import { aruSplash, declareAttack, newAttack, pushInOrder } from './attack.js'
-import { damage, heal, placeHongwha } from './damage.js'
+import { declareAttack, gainFury, newAttack, pushInOrder } from './attack.js'
+import { damage, giveHongwha, heal } from './damage.js'
 import { equipWeapon, requireAp, requireInRange, requireTarget } from './effects/index.js'
 import {
   cardLabel,
@@ -17,6 +17,7 @@ import {
   charIdOf,
   discardCard,
   discardFromPlay,
+  distance,
   drawCard,
   drawTo,
   fail,
@@ -31,12 +32,14 @@ import {
   othersInOrder,
   placeStatus,
   readyInPlay,
+  hindranceCardsOf,
   removeFromHand,
   rollDice,
   skillCardOf,
   takeFromPile,
 } from './helpers.js'
-import { askHoshinoSecond, hoshinoStrike, ioriOptions } from './pending.js'
+import { askHoshinoSecond, askYuukaQed, hoshinoStrike, ioriOptions } from './pending.js'
+import { ABILITIES2, EX2 } from './skills2.js'
 
 const short = (ctx, i) => charIdOf(ctx, i)?.replace(/^char-/, '')
 
@@ -61,16 +64,20 @@ export const EX = {
   shiroko: {
     timing: 'turn',
     target: 'none',
-    validate(ctx, i) {
-      const n = ctx.s.players[i].inPlay.filter((c) => cardOf(ctx.db, c)?.id === 'bond-drone-attack').length
-      if (n >= 2) fail('공격 드론은 최대 2장까지 놓을 수 있습니다.')
+    validate(ctx) {
       if (!inPile(ctx, 'bond-drone-attack')) fail('결속 더미에 공격 드론이 없습니다.')
     },
+    // 드론 소환: 결속 더미에서 공격 드론 2장 (남은 만큼)
     resolve(ctx, i) {
-      const copyId = takeFromPile(ctx, 'bond-drone-attack')
-      ctx.s.players[i].inPlay.push(copyId)
-      ctx.s.placed = { ...(ctx.s.placed ?? {}), [copyId]: ctx.s.turn.number }
-      log(ctx, `${nameOf(ctx, i)} 앞에 공격 드론을 놓습니다.`, { t: 'place', player: i, target: i, copyId })
+      let n = 0
+      for (let k = 0; k < 2; k++) {
+        const copyId = takeFromPile(ctx, 'bond-drone-attack')
+        if (!copyId) break
+        ctx.s.players[i].inPlay.push(copyId)
+        ctx.s.placed = { ...(ctx.s.placed ?? {}), [copyId]: ctx.s.turn.number }
+        n++
+      }
+      log(ctx, `${nameOf(ctx, i)} 앞에 공격 드론 ${n}장을 놓습니다.`, { t: 'place', player: i, target: i })
     },
   },
 
@@ -90,7 +97,7 @@ export const EX = {
     },
   },
 
-  // 전술 진압: 사정거리 안의 최대 2명에게 피해 1 + 혼란. 첫 대상은 action.target, 두 번째는 고르기로
+  // 전술 진압: 사정거리 안의 최대 2명에게 해킹 효과 + 혼란 (피해 없음). 첫 대상은 action.target, 두 번째는 고르기로
   hoshino: {
     timing: 'turn',
     target: 'inRange',
@@ -98,33 +105,36 @@ export const EX = {
       requireInRange(ctx, i, action)
     },
     resolve(ctx, i, action) {
-      hoshinoStrike(ctx, i, action.target)
+      // 두 번째 대상 고르기를 먼저 올려, 첫 대상의 버릴 카드 고르기가 먼저 처리되게 한다
       askHoshinoSecond(ctx, i, action.target)
+      hoshinoStrike(ctx, i, action.target)
     },
   },
 
   aru: {
     ...bangEx('하드보일드 샷'),
+    // 하드보일드 샷: 뱅! — 명중하면 대상의 양옆 중 1명에게 피해 1 (attack.js aru_side)
     resolve(ctx, i, action) {
       if (!declareAttack(ctx, i)) return
-      ctx.s.pending.push(newAttack(ctx, i, action.target, { bang: true, label: '하드보일드 샷' }))
-      aruSplash(ctx, i, action.target)
+      ctx.s.pending.push(newAttack(ctx, i, action.target, { bang: true, label: '하드보일드 샷', onHit: ['aru_side'] }))
     },
   },
 
-  kayoko: bangEx('패닉 브링어', ['fear']),
+  // 패닉 브링어: 뱅! — 명중하면 공포. 이미 공포 상태면 공포를 버리고 피해 1 추가
+  kayoko: bangEx('패닉 브링어', ['panic']),
 
   hina: {
     timing: 'turn',
     target: 'none',
     variant: (ctx, i) => (hasCardInPlay(ctx, i, 'bond-destroyer') ? 1 : 0),
+    // 재장전: AP를 모두 쓴다 (X, 최소 3)
+    cost: (ctx, i, ap) => (ap === 'X' ? Math.max(3, ctx.s.players[i].ap ?? 0) : ap),
     validate(ctx, i) {
       if (this.variant(ctx, i) === 0 && !inPile(ctx, 'bond-destroyer')) fail('결속 더미에 종막: 디스트로이어가 없습니다.')
       if (this.variant(ctx, i) === 1 && !readyInPlay(ctx, i, 'bond-destroyer').length) fail('종막: 디스트로이어가 소진되어 있습니다.')
     },
-    resolve(ctx, i) {
+    resolve(ctx, i, action) {
       const s = ctx.s
-      const p = s.players[i]
       if (this.variant(ctx, i) === 0) {
         const copyId = takeFromPile(ctx, 'bond-destroyer')
         const old = equipWeapon(ctx, i, copyId)
@@ -135,12 +145,10 @@ export const EX = {
         if (declareAttack(ctx, i)) pushInOrder(ctx, targets.map((t) => newAttack(ctx, i, t, { bang: true, label: '종막: 디스트로이어' })))
         return
       }
-      const hand = p.hand
-      p.hand = []
-      for (const c of hand) discardCard(ctx, c)
-      const n = drawTo(ctx, i, 4)
-      s.turn.mustEnd = true
-      log(ctx, `${nameOf(ctx, i)} 재장전: 손패 ${hand.length}장${hand.length ? `(${cardsLabel(ctx, hand)})` : ''}을 버리고 ${n}장을 뽑습니다. 차례를 끝내야 합니다.`, { t: 'draw', player: i, count: n })
+      // 재장전: 쓴 AP(X)만큼 뽑는다. 이번 차례에는 손패 제한이 없다
+      const n = drawTo(ctx, i, action.apSpent ?? 0)
+      log(ctx, `${nameOf(ctx, i)} 재장전: 카드 ${n}장을 뽑습니다. 이번 차례에는 손패 제한이 없습니다.`, { t: 'draw', player: i, count: n })
+      s.turn.noHandLimit = true
     },
   },
 
@@ -171,58 +179,66 @@ export const EX = {
   haruna: bangEx('관통하는 우아함', ['haruna']),
 
   yuuka: {
-    timing: 'free',
+    timing: 'turn',
     target: 'none',
+    // AP를 모두 쓴다 (X, 최소 1)
+    cost: (ctx, i, ap) => (ap === 'X' ? Math.max(1, ctx.s.players[i].ap ?? 0) : ap),
     validate() {},
-    resolve(ctx, i) {
-      const s = ctx.s
-      const shown = []
-      for (let k = 0; k < 3; k++) {
+    // Q.E.D: 덱 위 X장을 보고 원하는 만큼 가져온다. 가져오지 않은 수만큼 보호막, 나머지는 원하는 순서로 덱 위에 (pending.js yuuka_qed)
+    resolve(ctx, i, action) {
+      const revealed = []
+      for (let k = 0; k < (action.apSpent ?? 3); k++) {
         const c = drawCard(ctx)
-        if (c) shown.push(c)
+        if (c) revealed.push(c)
       }
-      const n = shown.filter((c) => !isShotCard(cardOf(ctx.db, c))).length
-      s.discard.push(...shown)
-      log(ctx, `${nameOf(ctx, i)} Q.E.D: ${shown.map((c) => cardLabel(ctx, c)).join(', ')} 공개 → 보호막 +${n}`, { t: 'reveal', player: i, revealed: shown })
-      if (n) {
-        const p = s.players[i]
-        p.shield = { amount: (p.shield?.amount ?? 0) + n, turn: s.turn.number }
-      }
+      if (!revealed.length) return
+      log(ctx, `${nameOf(ctx, i)} Q.E.D: 덱 위 ${revealed.length}장을 봅니다.`, { t: 'ability', player: i })
+      askYuukaQed(ctx, i, { revealed, taken: 0, top: [], phase: 'take' })
     },
   },
 
+  // 뭐야? 죽고 싶냐?: 사정거리 안 1명에게 분노 수만큼 뱅!. 매번 주사위 1개 — 짝수가 아니면 빗나감 (attack.js neruShot).
+  // 매번 분노 패시브로 뱅!을 찾고, 그 플레이어가 쓰러지면 분노를 모두 없앤다. 분노는 그대로 남는다
   neru: {
     timing: 'turn',
     target: 'inRange',
-    cost: (ctx, i, base) => Math.max(0, base - (ctx.s.players[i].fury ?? 0)),
     validate(ctx, i, action) {
       if (!ctx.s.players[i].fury) fail('분노가 없습니다.')
       requireInRange(ctx, i, action)
     },
     resolve(ctx, i, action) {
-      const s = ctx.s
-      const p = s.players[i]
-      const fury = p.fury ?? 0
-      log(ctx, `${nameOf(ctx, i)} 분노 ${fury}를 모두 없앱니다.`, { t: 'token', player: i })
-      p.fury = 0
+      const fury = ctx.s.players[i].fury ?? 0
       if (!declareAttack(ctx, i)) return
-      // 분노 수만큼 주사위를 1개씩 굴려 짝수마다 뱅!
-      let count = 0
-      for (let k = 0; k < fury; k++) {
-        const [v] = rollDice(ctx, i, 1, '뭐야? 죽고 싶냐?', (d) => (isEven(d[0]) ? '뱅!' : '빗나감'))
-        if (isEven(v)) count++
-      }
-      if (!count) return
-      const capKey = `neru-${s.turn.number}-${action.target}`
       pushInOrder(
         ctx,
-        Array.from({ length: count }, () => newAttack(ctx, i, action.target, { bang: true, label: '뭐야? 죽고 싶냐?', capKey })),
+        Array.from({ length: fury }, (_, k) => newAttack(ctx, i, action.target, { bang: true, label: '뭐야? 죽고 싶냐?', neruShot: k + 1 })),
       )
     },
   },
 
-  asuna: { timing: 'reaction' },
-  // 아르바이트!: 알바비(녹색 결속 카드, 버려서 2장 뽑기)를 앞에 놓는다
+  // 직감: 내 앞의 행운이 3장이 될 때까지 가져와 놓고 주사위 1개 — 홀수면 카드 1장, 짝수면 2장. 이번 차례에는 손패 제한이 없다
+  asuna: {
+    timing: 'turn',
+    target: 'none',
+    validate() {},
+    resolve(ctx, i) {
+      const s = ctx.s
+      const p = s.players[i]
+      let n = 0
+      while (p.inPlay.filter((c) => cardOf(ctx.db, c)?.id === 'bond-luck').length < 3) {
+        const copyId = takeFromPile(ctx, 'bond-luck')
+        if (!copyId) break
+        p.inPlay.push(copyId)
+        n++
+      }
+      if (n) log(ctx, `${nameOf(ctx, i)} 앞에 행운 ${n}장을 놓습니다.`, { t: 'place', player: i })
+      const [v] = rollDice(ctx, i, 1, '직감', (d) => (isEven(d[0]) ? '2장' : '1장'), (d) => isEven(d[0]))
+      const got = drawTo(ctx, i, isEven(v) ? 2 : 1)
+      log(ctx, `${nameOf(ctx, i)} 카드 ${got}장을 뽑습니다. 이번 차례에는 손패 제한이 없습니다.`, { t: 'draw', player: i, count: got })
+      s.turn.noHandLimit = true
+    },
+  },
+  // 아르바이트!: 알바비(녹색 결속 카드, 버려서 3장 뽑기)를 앞에 놓는다
   serika: {
     timing: 'turn',
     target: 'none',
@@ -236,14 +252,14 @@ export const EX = {
     },
   },
 
-  // 페인트볼 마킹: 기관총 효과 + 명중한 플레이어마다 마키의 능력(카드 1장 소진)
+  // 페인트볼 마킹: 나를 제외한 모두에게 피해 없는 뱅!. 명중한 플레이어마다 마키의 능력(카드 1장 소진) + 표식 상태 카드
   maki: {
     timing: 'turn',
     target: 'none',
     validate() {},
     resolve(ctx, i) {
       if (!declareAttack(ctx, i)) return
-      pushInOrder(ctx, othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { label: '페인트볼 마킹', onHit: ['maki'] })))
+      pushInOrder(ctx, othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { label: '페인트볼 마킹', onHit: ['maki', 'mark'], noDamage: true })))
     },
   },
 
@@ -251,11 +267,15 @@ export const EX = {
     timing: 'turn',
     variant: (ctx, i) => (hasCardInPlay(ctx, i, 'bond-supernova') ? 1 : 0),
     targetOf(ctx, i) {
-      return this.variant(ctx, i) === 1 ? 'any' : 'none'
+      return this.variant(ctx, i) === 1 ? 'any' : 'inRange'
     },
     validate(ctx, i, action) {
       if (this.variant(ctx, i) === 0) {
         if (!inPile(ctx, 'bond-supernova')) fail('결속 더미에 빛의 검: 슈퍼노바가 없습니다.')
+        // 장착한 뒤의 사정거리(슈퍼노바)로 대상을 고른다
+        const t = requireTarget(ctx, i, action)
+        const r = ctx.db.cardsById.get('bond-supernova')?.equip?.range ?? 1
+        if (distance(ctx, i, t) > r) fail(`사거리가 닿지 않습니다 (거리 ${distance(ctx, i, t)}, 사거리 ${r}).`)
         return
       }
       if (!readyInPlay(ctx, i, 'bond-supernova').length) fail('빛의 검: 슈퍼노바가 소진되어 있습니다.')
@@ -267,6 +287,7 @@ export const EX = {
         const copyId = takeFromPile(ctx, 'bond-supernova')
         const old = equipWeapon(ctx, i, copyId)
         log(ctx, `${nameOf(ctx, i)} 빛의 검: 슈퍼노바를 장착합니다${old ? ` (${cardOf(ctx.db, old).name} 버림)` : ''}.`, { t: 'equip', player: i, copyId })
+        if (declareAttack(ctx, i)) s.pending.push(newAttack(ctx, i, action.target, { beam: true, label: '빔!' }))
         return
       }
       // 빛이여!: 거리에 상관없이 1명에게 빔! 1번
@@ -310,11 +331,11 @@ export const EX = {
     },
   },
 
-  // 죽음을 선사하마: 사정거리 안 1명에게 피해량 2의 뱅!
+  // 죽음을 선사하마: 사정거리 안 1명에게 피해량 3의 뱅!
   azusa: {
     ...bangEx('죽음을 선사하마'),
     resolve(ctx, i, action) {
-      if (declareAttack(ctx, i)) ctx.s.pending.push(newAttack(ctx, i, action.target, { bang: true, label: '죽음을 선사하마', amount: 2 }))
+      if (declareAttack(ctx, i)) ctx.s.pending.push(newAttack(ctx, i, action.target, { bang: true, label: '죽음을 선사하마', amount: 3 }))
     },
   },
 
@@ -331,50 +352,44 @@ export const EX = {
   },
 
   natsu: {
-    timing: 'free',
+    timing: 'turn',
     target: 'anyOrSelf',
-    modes: ['heal', 'dispel'],
+    // 이럴 땐 이게 최고지: 그 플레이어를 정화(상태 카드 1장)하고 생명력 1 회복
     validate(ctx, i, action) {
       const t = requireTarget(ctx, i, action, { allowSelf: true })
       const tp = ctx.s.players[t]
-      if (action.mode === 'dispel') {
-        if (!statusCardsOf(ctx, t).length) fail('그 플레이어 앞에 상태 카드가 없습니다.')
-        if (action.targetCard != null && !statusCardsOf(ctx, t).includes(action.targetCard)) fail('없앨 수 없는 카드입니다.')
-      } else if (tp.hp >= tp.maxHp) fail('그 플레이어는 생명력이 가득 찼습니다.')
+      const st = statusCardsOf(ctx, t)
+      if (action.targetCard != null && !st.includes(action.targetCard)) fail('없앨 수 없는 카드입니다.')
+      if (!st.length && tp.hp >= (isChar(ctx, t, 'haruna') ? Infinity : tp.maxHp)) fail('그 플레이어는 상태 카드가 없고 생명력이 가득 찼습니다.')
     },
     resolve(ctx, i, action) {
       const t = action.target
-      if (action.mode === 'dispel') {
-        const copyId = action.targetCard ?? statusCardsOf(ctx, t)[0]
+      const copyId = action.targetCard ?? statusCardsOf(ctx, t)[0]
+      if (copyId) {
         log(ctx, `${nameOf(ctx, t)} 정화: ${cardLabel(ctx, copyId)}을(를) 없앱니다.`, { t: 'dispel', player: t, copyId })
         discardFromPlay(ctx, t, copyId)
-      } else heal(ctx, t, 1)
+      }
+      heal(ctx, t, 1)
     },
   },
 
-  // 홍화점복: 거리에 상관없이 1명에게 피해 1 + 홍화점복 상태 카드.
-  // 그 플레이어가 생명력을 잃으면 카드가 뒤집히고, 와카모의 다음 차례가 시작할 때 피해 1 (damage.js)
+  // 홍화점복: 다른 모든 플레이어의 손패에 홍화 카드를 1장씩 넣는다.
+  // 홍화를 손패에서 사용하거나 버리면 그 플레이어가 피해 1 (helpers.discardCard → pending.settle)
   wakamo: {
     timing: 'turn',
-    target: 'any',
-    validate(ctx, i, action) {
-      requireTarget(ctx, i, action)
-    },
-    resolve(ctx, i, action) {
-      const t = action.target
-      damage(ctx, t, 1, i)
-      if (!ctx.s.winner) placeHongwha(ctx, i, t)
+    target: 'none',
+    validate() {},
+    resolve(ctx, i) {
+      const got = othersInOrder(ctx.s, i).filter((t) => giveHongwha(ctx, t))
+      log(ctx, `${nameOf(ctx, i)} 홍화점복: ${got.map((t) => nameOf(ctx, t)).join(', ')}의 손패에 홍화를 1장씩 넣습니다.`, { t: 'ability', player: i })
     },
   },
 }
 
-/** 정화로 없앨 수 있는 카드: 상태 카드(혼란·공포)와 감옥·다이너마이트 */
-export function statusCardsOf(ctx, t) {
-  return ctx.s.players[t].inPlay.filter((c) => {
-    const card = cardOf(ctx.db, c)
-    return card?.type === 'status' || card?.equip?.slot === 'status'
-  })
-}
+Object.assign(EX, EX2)
+
+/** 정화로 없앨 수 있는 카드: 방해 카드 (은신을 뺀 상태 카드와 감옥·다이너마이트) */
+export const statusCardsOf = hindranceCardsOf
 
 /** 지금 쓸 EX 스킬 블록 (히나·아리스는 전용 무기를 장착하면 뒷면 효과) */
 export function exInfoOf(ctx, i) {
@@ -401,7 +416,7 @@ export function useEx(ctx, i, action) {
   p.exReady = false
   const target = Number.isInteger(action.target) && info.target !== 'none' ? ` → ${nameOf(ctx, action.target)}` : ''
   log(ctx, `${nameOf(ctx, i)} EX 스킬 「${info.block.name}」${target} (AP ${info.cost})`, { t: 'ex', player: i, target: action.target })
-  info.def.resolve(ctx, i, action)
+  info.def.resolve(ctx, i, { ...action, apSpent: info.cost })
 }
 
 // ── 직접 쓰는 능력 ──
@@ -412,29 +427,11 @@ function takeCards(ctx, i, cards, n) {
 }
 
 
-export const ABILITIES = {
-  natsu: {
-    timing: 'free',
-    name: '디저트 타임',
-    cost: () => 0,
-    validate(ctx, i, action) {
-      takeCards(ctx, i, action.cards, 2)
-      const p = ctx.s.players[i]
-      if (p.hp >= p.maxHp) fail('생명력이 이미 가득 찼습니다.')
-    },
-    resolve(ctx, i, action) {
-      const p = ctx.s.players[i]
-      for (const c of action.cards) {
-        removeFromHand(p, c)
-        discardCard(ctx, c)
-      }
-      log(ctx, `${nameOf(ctx, i)} 디저트 타임: 카드 2장(${cardsLabel(ctx, action.cards)})을 버리고 회복합니다.`, { t: 'ability', player: i, copyIds: action.cards })
-      heal(ctx, i, 1)
-    },
-  },
-}
+// 나츠 디저트 타임은 쓰러질 때의 반응이라 damage.js 에 있다
+export const ABILITIES = { ...ABILITIES2 }
 
-export const abilityOf = (ctx, i) => ABILITIES[short(ctx, i)] ?? null
+/** 직접 쓰는 능력 (미도리 스케치로 고른 캐릭터의 능력도) */
+export const abilityOf = (ctx, i) => ABILITIES[short(ctx, i)] ?? (short(ctx, i) === 'midori' ? ABILITIES[ctx.s.players[i]?.sketch] : null) ?? null
 
 export function useAbility(ctx, i, action) {
   const a = abilityOf(ctx, i)

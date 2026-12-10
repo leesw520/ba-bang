@@ -9,18 +9,18 @@
  *
  * 행동(action) 종류
  *   ADVANCE  { player }                                   단계 넘기기 (시작 → 드로우 → 메인)
- *   DRAW     { player, from?, intuition? }                드로우 페이즈: 2장 뽑기 (시로코 from, 아스나 직감)
+ *   DRAW     { player, from? }                            드로우 페이즈: 2장 뽑기 (시로코 from)
  *   PLAY     { player, copyId, target?, targetCard? }     카드 사용 (AP 비용)
- *   EX       { player, target?, targetCard?, mode? }      EX 스킬 (AP 비용, 소진)
- *   ABILITY  { player, cards?, targetCard? }              직접 쓰는 능력 (노노미·아즈사·나츠)
+ *   EX       { player, target?, targetCard? }             EX 스킬 (AP 비용, 소진)
+ *   ABILITY  { player, cards?, targetCard? }              직접 쓰는 능력 (지금은 없음)
  *   RESPOND  { player, copyId | null }                    공격·결투·잡화점 대응 (null = 내지 않음)
  *   CHOOSE   { player, option }                           반응 스킬을 쓸지, 무엇을 고를지
  *   END_TURN { player, discard?: [copyId] }               차례 끝 (손패가 생명력보다 많으면 그만큼 버림)
  */
-import { cardOf, fail, isPileCard, RuleError } from './helpers.js'
+import { cardOf, fail, isDodgeCard, isLifesaverCard, isPileCard, isShotCard, RuleError } from './helpers.js'
 import { characterCandidates, createGame } from './setup.js'
 import { advance, drawPhase, endDiscardCount, endTurn } from './turn.js'
-import { isPlayableBond, needsTarget, playCard } from './effects/index.js'
+import { isPlayableInPlay, needsTarget, playCard } from './effects/index.js'
 import { choose, respond, responderOf, settle } from './pending.js'
 import { abilityOf, exInfoOf, statusCardsOf, useAbility, useEx } from './skills.js'
 import { viewFor, actorOf } from './view.js'
@@ -83,6 +83,7 @@ export function apply(db, state, action) {
       requireNoExThisTurn(s, i)
       playCard(ctx, i, action)
       markActed(s, i)
+      if (s.turn.player === i) s.turn.used = { ...(s.turn.used ?? {}), cardPlayed: true }
       break
     case 'EX': {
       const info = exInfoOf(ctx, i)
@@ -144,8 +145,9 @@ function exCandidates(db, s, i) {
   if (info.target === 'anyOrSelf') {
     const out = []
     for (const t of [i, ...others]) {
-      out.push({ ...base, target: t, mode: 'heal' })
-      for (const c of statusCardsOf(ctx, t)) out.push({ ...base, target: t, mode: 'dispel', targetCard: c })
+      const st = statusCardsOf(ctx, t)
+      if (!st.length) out.push({ ...base, target: t })
+      for (const c of st) out.push({ ...base, target: t, targetCard: c })
     }
     return out
   }
@@ -171,8 +173,23 @@ export function exUsableAsMain(db, state, i) {
 function abilityCandidates(db, s, i) {
   const a = abilityOf({ s, db }, i)
   if (!a) return []
+  if (a.candidates) return a.candidates({ s, db }, i)
   const p = s.players[i]
   return p.hand.length >= 2 ? [{ type: 'ABILITY', player: i, cards: p.hand.slice(-2) }] : []
+}
+
+/** 대가로 버릴 기본 카드: 빗나감!·뱅!·회복이 아닌 카드를 먼저 */
+export function cheapestCost(db, hand, except) {
+  const rank = (c) => {
+    const card = cardOf(db, c)
+    if (isLifesaverCard(card)) return 3
+    if (isDodgeCard(card)) return 2
+    if (isShotCard(card)) return 1
+    return 0
+  }
+  const rest = hand.filter((c) => c !== except)
+  if (!rest.length) return null
+  return rest.reduce((best, c) => (rank(c) < rank(best) ? c : best), rest[0])
 }
 
 /**
@@ -201,27 +218,37 @@ export function listActions(db, state) {
     if (s.turn.drawn) return [{ type: 'ADVANCE', player: i }]
     const draws = [{ type: 'DRAW', player: i }]
     for (const q of s.players) if (q.alive && q.index !== i) draws.push({ type: 'DRAW', player: i, from: q.index })
-    draws.push({ type: 'DRAW', player: i, intuition: true })
     return filterLegal(db, s, draws)
   }
   if (s.turn.phase !== 'play') return []
 
   const others = s.players.filter((q) => q.alive && q.index !== i)
   const candidates = []
-  const fromPlay = (card) => card?.id === 'bond-drone-attack' || isPlayableBond(card)
-  const usable = [...p.hand, ...p.inPlay.filter((c) => fromPlay(cardOf(db, c)))]
+  const fromPlay = (card) => card?.id === 'bond-drone-attack' || isPlayableInPlay(card)
+  const inPlayUsable = p.inPlay.filter((c) => fromPlay(cardOf(db, c)))
+  const usable = [...p.hand, ...inPlayUsable]
   for (const copyId of usable) {
     const card = cardOf(db, copyId)
-    if (isPileCard(card) && !fromPlay(card)) continue
+    if (isPileCard(card) && !fromPlay(card) && card.id !== 'status-hongwha') continue
+    const inPlay = inPlayUsable.includes(copyId)
+    // 대가: 함께 버릴 손패 1장 (기본은 가장 덜 아까운 카드, 화면에서 바꿀 수 있음)
+    let paid = {}
+    if (card.cost && !inPlay) {
+      const cost = cheapestCost(db, p.hand, copyId)
+      if (cost == null) continue
+      paid = { cost }
+    }
     // 대상을 고르는 카드만 대상마다 나열한다 (회복·수송 차량 등은 대상 없이 한 가지)
-    if (!needsTarget({ s, db }, i, card)) {
-      candidates.push({ type: 'PLAY', player: i, copyId })
+    if (!needsTarget({ s, db }, i, card, copyId)) {
+      candidates.push({ type: 'PLAY', player: i, copyId, ...paid })
       continue
     }
     const needsCard = card.effects?.some((e) => e.kind === 'steal' || e.kind === 'force_discard')
-    for (const q of others) {
-      if (!needsCard) candidates.push({ type: 'PLAY', player: i, copyId, target: q.index })
-      else for (const targetCard of ['hand', ...q.inPlay]) candidates.push({ type: 'PLAY', player: i, copyId, target: q.index, targetCard })
+    const selfOk = card.effects?.some((e) => e.target === 'chosen_player') || card.id === 'eq-bomb'
+    const pool = selfOk ? [p, ...others] : others
+    for (const q of pool) {
+      if (!needsCard) candidates.push({ type: 'PLAY', player: i, copyId, target: q.index, ...paid })
+      else for (const targetCard of ['hand', ...q.inPlay]) candidates.push({ type: 'PLAY', player: i, copyId, target: q.index, targetCard, ...paid })
     }
   }
   candidates.push(...exCandidates(db, s, i), ...abilityCandidates(db, s, i))

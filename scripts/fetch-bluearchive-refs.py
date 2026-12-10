@@ -1,14 +1,19 @@
 """bluearchive.wiki 에서 학생들의 학교·동아리 정보와 이미지, 학교 아이콘을 받는다.
-사용: python -I scripts/fetch-bluearchive-refs.py content/reference/bluearchive
+사용: python -I scripts/fetch-bluearchive-refs.py content/reference/bluearchive [위키 이름 ...]
+  위키 이름을 주면 그 학생들만 받고, manifest.json 에 덧붙인다 (없으면 아래 STUDENTS 전부)
 """
 import json, os, re, sys, time, urllib.parse, urllib.request
 
 OUT = sys.argv[1]
 API = 'https://bluearchive.wiki/w/api.php'
-UA = 'Mozilla/5.0 (personal fan-project asset fetch)'
+UA = 'ba-bang-icon-fetch/1.0'
 STUDENTS = ['Hoshino', 'Serika', 'Nonomi', 'Ayane', 'Shiroko', 'Mutsuki', 'Aru', 'Kayoko', 'Haruka',
             'Iori', 'Hina', 'Hifumi', 'Serina', 'Tsurugi', 'Yuuka', 'Arisu',
-            'Haruna', 'Neru', 'Asuna', 'Maki', 'Mika', 'Azusa', 'Kazusa', 'Natsu', 'Wakamo']
+            'Haruna', 'Neru', 'Asuna', 'Maki', 'Mika', 'Azusa', 'Kazusa', 'Natsu', 'Wakamo',
+            'Junko', 'Akane', 'Midori', 'Momoi', 'Noa', 'Koyuki', 'Hasumi', 'Suzumi', 'Ui', 'Izuna',
+            'Shun', 'Cherino', 'Miyu']
+if len(sys.argv) > 2:
+    STUDENTS = sys.argv[2:]
 SCHOOLS = ['Abydos', 'Gehenna', 'Trinity', 'Millennium', 'Hyakkiyako', 'Shanhaijing', 'Red Winter',
            'Valkyrie', 'Arius', 'SRT', 'Highlander', 'Wildhunt']
 # 파일 종류: (저장 이름, 위키 파일 이름 틀)
@@ -55,6 +60,11 @@ def save(url, path):
 
 
 manifest = {'source': 'https://bluearchive.wiki (images: static.wikitide.net)', 'schools': {}, 'students': {}}
+_old = os.path.join(OUT, 'manifest.json')
+if os.path.exists(_old):
+    manifest = json.load(open(_old, encoding='utf-8'))
+    manifest.setdefault('schools', {})
+    manifest.setdefault('students', {})
 
 # 학교 아이콘
 infos = file_infos([f'File:{s}.png' for s in SCHOOLS])

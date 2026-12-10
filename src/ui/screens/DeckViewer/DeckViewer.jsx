@@ -4,6 +4,7 @@ import CardFace from '../../components/CardFace/CardFace.jsx'
 import { useEffectLayout, setEffectLayout } from '../../components/CardFace/CardEffect.jsx'
 import { expandDeck, serialsOf, copySerialOf, backImageOf } from '../../../content/index.js'
 import CardDetail from './CardDetail.jsx'
+import { LOC_LABEL } from '../../cardTracker.js'
 import './DeckViewer.css'
 
 /** 'deck' 그룹 = 뽑을 더미에 들어가는 플레이 카드, 'extra' 그룹 = 덱 밖에서 따로 쓰는 카드 */
@@ -25,10 +26,19 @@ const VIEWS = [
   { key: 'card', label: '카드군' },
 ]
 
-export default function DeckViewer({ deck, onAssignSerial }) {
+/**
+ * 덱 뷰어.
+ *   onAssignSerial 이 없으면 읽기 전용 (일러스트는 넘겨 볼 수 있지만 덱에 저장하지 않음)
+ *   track = 게임 중 카드 목록: { loc: Map<copyId, 'discard'|'play'|'hand'>, summary } (cardTracker.js)
+ *     → 플레이 카드 탭만, 보이는 곳에 있는 카드는 흐리게 표시하고 카드군마다 남은 장수를 센다
+ */
+export default function DeckViewer({ deck, onAssignSerial, track }) {
   const effectLayout = useEffectLayout() // 카드 효과 설명을 아이콘 아래/옆에 (정하는 중)
   const [tab, setTab] = useState('all')
-  const [view, setView] = useState('serial')
+  const [view, setView] = useState(track ? 'card' : 'serial')
+  const tabs = track ? TABS.filter((t) => t.group === 'deck') : TABS
+  /** 카드군에서 아직 보이지 않은(뽑을 더미·남의 손패) 장수 */
+  const unseenOf = (group) => group.copies.filter((c) => !track.loc.has(c.copyId)).length
   const [tag, setTag] = useState(null) // 태그 필터 (null = 전체)
   const [openIndex, setOpenIndex] = useState(null)
 
@@ -110,6 +120,22 @@ export default function DeckViewer({ deck, onAssignSerial }) {
           <h1>{deck.name}</h1>
           {deck.description && <p className="deck-desc">{deck.description}</p>}
         </div>
+        {track ? (
+          <dl className="deck-summary">
+            {[
+              ['남은 카드', track.summary.deck + track.summary.otherHands, '뽑을 더미 + 다른 플레이어 손패'],
+              ['뽑을 더미', track.summary.deck],
+              ['버린 더미', track.summary.discard],
+              ['앞에 놓인 카드', track.summary.play],
+              ['내 손패', track.summary.hand],
+            ].map(([k, v, tip]) => (
+              <div key={k} title={tip}>
+                <dt>{k}</dt>
+                <dd>{v}장</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
         <dl className="deck-summary">
           <div>
             <dt>플레이 카드</dt>
@@ -134,12 +160,13 @@ export default function DeckViewer({ deck, onAssignSerial }) {
             <dd>{min === max ? `${min}명` : `${min}~${max}명`}</dd>
           </div>
         </dl>
+        )}
       </header>
 
       <div className="deck-toolbar">
         <nav className="deck-tabs" role="tablist">
-          {TABS.map((t, i) => [
-            i > 0 && TABS[i - 1].group !== t.group && <span key={`sep-${t.key}`} className="tab-sep" aria-hidden="true" />,
+          {tabs.map((t, i) => [
+            i > 0 && tabs[i - 1].group !== t.group && <span key={`sep-${t.key}`} className="tab-sep" aria-hidden="true" />,
             <button
               key={t.key}
               role="tab"
@@ -206,8 +233,11 @@ export default function DeckViewer({ deck, onAssignSerial }) {
       )}
 
       <ul className="card-grid">
-        {entries.map((e, i) => (
-          <li key={e.key}>
+        {entries.map((e, i) => {
+          const where = track && e.copyId ? track.loc.get(e.copyId) : null
+          const unseen = track && view === 'card' ? unseenOf(e.group) : null
+          return (
+          <li key={e.key} className={where || unseen === 0 ? 'is-out' : undefined}>
             <button className="card-tile" onClick={() => setOpenIndex(i)} aria-label={`${e.group.card.name} 상세 보기`}>
               <Card3D
                 preview
@@ -217,13 +247,21 @@ export default function DeckViewer({ deck, onAssignSerial }) {
                 backImage={backImageOf(e.group.card)}
                 overlay={<CardFace card={e.group.card} line={view === 'serial' ? e.serial?.line : undefined} faction={e.serial?.faction} compact />}
               />
-              {view === 'card' && e.group.copies.length > 1 && <span className="count-badge">×{e.group.copies.length}</span>}
+              {unseen != null ? (
+                <span className="count-badge track-badge">
+                  {unseen} / {e.group.copies.length}
+                </span>
+              ) : (
+                view === 'card' && e.group.copies.length > 1 && <span className="count-badge">×{e.group.copies.length}</span>
+              )}
+              {where && <span className="count-badge loc-badge">{LOC_LABEL[where]}</span>}
               {e.serial && (
                 <span className="tile-name">{view === 'serial' ? e.group.card.name : `${e.group.card.name} · 일러스트 ${e.serials.length}종`}</span>
               )}
             </button>
           </li>
-        ))}
+          )
+        })}
       </ul>
 
       {open && (
@@ -233,7 +271,7 @@ export default function DeckViewer({ deck, onAssignSerial }) {
           serials={open.serials}
           copyIndex={open.copyIndex}
           initialSerial={open.serial?.serial}
-          onAssign={(index, serial) => onAssignSerial?.(open.group.card.id, index, serial, open.group.copies.length, open.serials[0]?.serial)}
+          onAssign={onAssignSerial && ((index, serial) => onAssignSerial(open.group.card.id, index, serial, open.group.copies.length, open.serials[0]?.serial))}
           onClose={close}
           onPrevCard={openIndex > 0 ? () => setOpenIndex(openIndex - 1) : undefined}
           onNextCard={openIndex < entries.length - 1 ? () => setOpenIndex(openIndex + 1) : undefined}

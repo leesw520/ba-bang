@@ -1,0 +1,58 @@
+{
+ "guard": {
+  "bias": -0.25,
+  "atkL": -1.05,
+  "atkAnti": 0.62,
+  "atkOther": 0.07,
+  "helpL": 0.09,
+  "equip": -0.02,
+  "quiet": 0.05,
+  "lastHitO": -0.03
+ },
+ "outlaw": {
+  "bias": 0.66,
+  "atkL": 0.99,
+  "atkAnti": -0.96,
+  "atkOther": -0.2,
+  "helpL": 0.05,
+  "equip": -0.06,
+  "quiet": 0.2,
+  "lastHitO": -0.5
+ },
+ "renegade": {
+  "bias": -0.41,
+  "atkL": 0.06,
+  "atkAnti": 0.33,
+  "atkOther": 0.12,
+  "helpL": -0.14,
+  "equip": 0.08,
+  "quiet": -0.26,
+  "lastHitO": 0.52
+ },
+ "grade": {
+  "leader": [
+   7.11,
+   5.31,
+   3.82,
+   2.34
+  ],
+  "guard": [
+   5.36,
+   3.34,
+   2.12,
+   0.9
+  ],
+  "outlaw": [
+   5.2,
+   3.09,
+   1.39,
+   0.32
+  ],
+  "renegade": [
+   7.53,
+   5.22,
+   3.46,
+   2.12
+  ]
+ }
+}

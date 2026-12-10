@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { actorOf, viewFor } from '../../../engine/index.js'
+import { rateGame } from '../../../engine/ai-mind.js'
 import { backImageOf, skillCardOf } from '../../../content/index.js'
 import GameCard from '../../components/GameCard/GameCard.jsx'
 import Hand, { cardWidthFor } from './Hand.jsx'
@@ -26,7 +27,7 @@ import {
 } from './gameView.js'
 import './GameTable.css'
 
-const TEAM_LABEL = { leader: '보안관 팀 (보안관·부관)', outlaw: '무법자', renegade: '배신자' }
+const TEAM_LABEL = { leader: '보안관 팀 (보안관·부관)', outlaw: '무법자', renegade: '배신자', twins: '게임개발부 (미도리·모모이)' }
 /** 연출로 보여 줄 로그 종류 (카드가 있으면 카드 그림과 함께) */
 const SPOT_TYPES = new Set(['play', 'ex', 'respond', 'equip', 'place', 'ability', 'eliminated', 'status', 'steal', 'force_discard', 'fizzle', 'turn_start'])
 /** 카드가 연출 끝에 들어갈 곳: 장착은 쓴 사람 앞, 놓기는 대상 앞, 나머지는 버림 더미 */
@@ -267,7 +268,7 @@ export default function GameTable({ g, onExit }) {
 
   const stateOf = (copyId) => {
     if (!canAct) return 'idle'
-    if (pickCards) return pickCards.sel.includes(copyId) ? 'selected' : 'playable'
+    if (pickCards) return pickCards.exclude === copyId ? 'disabled' : pickCards.sel.includes(copyId) ? 'selected' : 'playable'
     if (discardMode) return discardSel.includes(copyId) ? 'selected' : 'playable'
     if (responding) return ga.responses.has(copyId) ? 'playable' : 'disabled'
     if (playing) return selected === copyId ? 'selected' : ga.plays.has(copyId) ? 'playable' : 'disabled'
@@ -278,6 +279,7 @@ export default function GameTable({ g, onExit }) {
     clearError()
     if (!canAct) return setZoom(copyId)
     if (pickCards) {
+      if (pickCards.exclude === copyId) return
       setPickCards((pc) => ({
         ...pc,
         sel: pc.sel.includes(copyId) ? pc.sel.filter((x) => x !== copyId) : pc.sel.length < pc.n ? [...pc.sel, copyId] : pc.sel,
@@ -312,13 +314,21 @@ export default function GameTable({ g, onExit }) {
     if (noTarget) setConfirm({ copyId, action: noTarget })
   }
 
+  // 대가 카드: 함께 버릴 손패 1장을 고른 뒤 쓴다
+  const actPlay = (a) => {
+    const card = a?.type === 'PLAY' ? cardOfCopy(db, a.copyId) : null
+    if (card?.cost && live.players[me].hand.includes(a.copyId))
+      return setPickCards({ n: 1, title: `${card.name}: 대가로 버릴 카드`, sel: a.cost ? [a.cost] : [], exclude: a.copyId, make: (cs) => ({ ...a, cost: cs[0] }) })
+    act(a)
+  }
+
   // 크게 보기 창에서 "사용"을 누른 것 자체가 확인이므로, 대상이 필요 없는 카드·대응은 바로 쓴다
   const useInspected = () => {
     const copyId = inspect
     setInspect(null)
     if (responding) return act(ga.responses.get(copyId))
     const opts = ga.plays.get(copyId) ?? []
-    if (!opts.some((a) => a.target != null) && opts[0]) return act(opts[0])
+    if (!opts.some((a) => a.target != null) && opts[0]) return actPlay(opts[0])
     startCardUse(copyId)
   }
 
@@ -358,7 +368,7 @@ export default function GameTable({ g, onExit }) {
       return setOptionPick({
         title: `EX 스킬 「${exInfo.block.name}」 (AP ${exInfo.cost})`,
         options: ga.ex.map((a) => ({
-          label: `${playerName(db, live.players[a.target])} — ${a.mode === 'heal' ? '생명력 1 회복' : `정화: ${cardOfCopy(db, a.targetCard)?.name}`}`,
+          label: `${playerName(db, live.players[a.target])} — ${a.targetCard == null ? '생명력 1 회복' : `정화: ${cardOfCopy(db, a.targetCard)?.name} + 생명력 1 회복`}`,
           action: a,
         })),
       })
@@ -372,6 +382,8 @@ export default function GameTable({ g, onExit }) {
     clearError()
     if (!ga.ability.length) return
     const a0 = ga.ability[0]
+    // 고를 것이 없는 능력 (노아 완전기억능력: 버릴 카드·대상은 쓰고 나서 고름)
+    if (a0.cards == null && a0.targetCard == null) return setConfirm({ skill: true, title: `능력 「${ability.name}」`, action: a0 })
     if (a0.cards)
       return setPickCards({
         n: 2,
@@ -380,7 +392,7 @@ export default function GameTable({ g, onExit }) {
         make: (cards) => ({ ...a0, cards }),
       })
     setOptionPick({
-      title: `${ability.name}: 버릴 카드 1장 → 카드 2장 뽑기`,
+      title: ability.pickTitle ?? `${ability.name}: 버릴 카드 1장 → 카드 2장 뽑기`,
       options: ga.ability.map((a) => ({ label: cardOfCopy(db, a.targetCard)?.name, copyId: a.targetCard, action: a })),
     })
   }
@@ -441,8 +453,8 @@ export default function GameTable({ g, onExit }) {
     ]
   } else if (drawing) {
     buttons = ga.draws.map((a) => ({
-      label: a.from != null ? `은행을 털자: ${playerName(db, live.players[a.from])}의 손패에서 첫 장` : a.intuition ? '직감 쓰고 뽑기 (EX 스킬, AP 3)' : '카드 2장 뽑기',
-      primary: a.from == null && !a.intuition,
+      label: a.from != null ? `은행을 털자: ${playerName(db, live.players[a.from])}의 손패에서 첫 장` : '카드 2장 뽑기',
+      primary: a.from == null,
       onClick: () => act(a),
     }))
   } else if (discardMode) {
@@ -728,6 +740,8 @@ export default function GameTable({ g, onExit }) {
           flash={flashes[me]}
           fx={seatFx[me]}
           spot={spotSource === me ? 'source' : spotTarget === me ? 'target' : null}
+          targetable={targeting && targetSet.has(me)}
+          onPick={() => onSeatPick(me)}
           onOpen={() => setPlayOpen((o) => !o)}
           onCharacter={() => setSheet(me)}
           exUsable={exUsableOf(me)}
@@ -838,7 +852,7 @@ export default function GameTable({ g, onExit }) {
                 onClick={() => {
                   const a = confirm.action
                   setConfirm(null)
-                  act(a)
+                  actPlay(a)
                 }}
               >
                 사용
@@ -995,13 +1009,34 @@ export default function GameTable({ g, onExit }) {
       {live.winner && !reviewing && (
         <Modal title={`${TEAM_LABEL[live.winner.team] ?? live.winner.team} 승리!`}>
           <ul className="result-list">
-            {live.players.map((p) => (
-              <li key={p.index} className={live.winner.players.includes(p.index) ? 'won' : ''}>
-                <span>{playerName(db, p)}</span>
-                <span>{cardOfCopy(db, p.roleCard)?.name}</span>
-                <span>{p.alive ? `생존 (${p.hp}/${p.maxHp})` : '전투 불능'}</span>
-              </li>
-            ))}
+            <li className="result-head">
+              <span />
+              <span>역할</span>
+              <span>상태</span>
+              <span>평점</span>
+              <span>피해</span>
+              <span>처치</span>
+              <span>아군 피해</span>
+              <span>회복</span>
+            </li>
+            {rateGame(db, live).map((r) => {
+              const p = live.players[r.player]
+              const q = r.parts
+              return (
+                <li key={p.index} className={live.winner.players.includes(p.index) ? 'won' : ''}>
+                  <span>{playerName(db, p)}</span>
+                  <span>{cardOfCopy(db, p.roleCard)?.name}</span>
+                  <span>{p.alive ? `생존 (${p.hp}/${p.maxHp})` : `${q.rounds}R 전투 불능`}</span>
+                  <span className={`grade grade-${r.grade}`} title={`점수 ${r.score}`}>
+                    {r.grade}
+                  </span>
+                  <span>{+q.dmg.toFixed(1)}</span>
+                  <span>{q.kills}</span>
+                  <span>{q.friendly + q.teamKills ? `${q.friendly}${q.teamKills ? ` · 처치 ${q.teamKills}` : ''}` : 0}</span>
+                  <span>{q.heal}</span>
+                </li>
+              )
+            })}
           </ul>
           <div className="prompt-buttons">
             <button onClick={() => setViewIndex(Math.max(0, history.length - 2))}>돌려보기</button>
