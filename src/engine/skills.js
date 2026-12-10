@@ -44,7 +44,7 @@ import { ABILITIES2, EX2 } from './skills2.js'
 const short = (ctx, i) => charIdOf(ctx, i)?.replace(/^char-/, '')
 
 /** 결속 더미에 그 카드가 남아 있는지 */
-const inPile = (ctx, cardId) => ctx.s.bondPile.some((c) => cardOf(ctx.db, c)?.id === cardId)
+const inPile = (ctx, cardId) => !(ctx.copying && ctx.db.cardsById.get(cardId)?.type === 'bond') && ctx.s.bondPile.some((c) => cardOf(ctx.db, c)?.id === cardId)
 
 /** 뱅!을 쓰는 EX 스킬 공통: 사정거리 안 1명 */
 function bangEx(label, onHit = []) {
@@ -389,8 +389,13 @@ export const EX = {
 Object.assign(EX, EX2)
 
 // ── 모모이 「모방은 창작의 어머니」: 플레이 중인 다른 캐릭터 1명의 EX 스킬을 복사해 사용한다 (AP = 그 EX의 비용) ──
+// 효과만 베낀다: 스택(분노·소진해 둔 카드 등)은 모모이 자신의 것을 쓰므로 없는 것으로 치고,
+// 원래 캐릭터의 결속 카드(드론·디스트로이어·페로로 인형 등)는 가져오지 않는다 (ctx.copying → takeFromPile·inPile).
+// 원래 캐릭터의 능력과 연계하는 부분은 isChar 판정이 모모이라 따라오지 않는다.
+const asCopy = (ctx) => ({ ...ctx, copying: true })
 /** 모모이가 그 캐릭터의 EX를 쓴다면: 정의·블록·비용·대상 방식 (내 차례에 쓰는 EX만) */
-function copyInfo(ctx, i, sh) {
+function copyInfo(ctx0, i, sh) {
+  const ctx = asCopy(ctx0)
   const def = EX[sh]
   if (!def || sh === 'momoi' || def.timing !== 'turn' || def.pickHand || def.freeAction) return null
   const skill = skillCardOf(ctx.db, `char-${sh}`)
@@ -401,7 +406,8 @@ function copyInfo(ctx, i, sh) {
   return { def, block, cost, target: def.targetOf ? def.targetOf(ctx, i) : def.target }
 }
 /** 복사한 EX를 쓸 수 있는 대상 조합 */
-function copyActions(ctx, i, info) {
+function copyActions(ctx0, i, info) {
+  const ctx = asCopy(ctx0)
   const s = ctx.s
   const base = { type: 'EX', player: i }
   let list = [base]
@@ -442,12 +448,13 @@ function runCopy(ctx, i, info, action) {
   p.ap -= info.cost
   const target = Number.isInteger(action.target) && info.target !== 'none' ? ` → ${nameOf(ctx, action.target)}` : ''
   log(ctx, `${nameOf(ctx, i)} 모방은 창작의 어머니: 「${info.block.name}」${target} (AP ${info.cost})`, { t: 'ability', player: i, target: action.target })
-  info.def.resolve(ctx, i, { ...action, apSpent: info.cost })
+  info.def.resolve(asCopy(ctx), i, { ...action, apSpent: info.cost })
 }
 EX.momoi = {
   timing: 'turn',
   target: 'none',
   cost: () => 0,
+  costLabel: 'X',
   validate(ctx, i) {
     if (!momoiCopyOptions(ctx, i).length) fail('복사해 쓸 수 있는 EX 스킬이 없습니다.')
   },
@@ -496,7 +503,7 @@ export function exInfoOf(ctx, i) {
   const block = skill.ex[Math.min(idx, skill.ex.length - 1)]
   const target = def.targetOf ? def.targetOf(ctx, i) : def.target
   const cost = def.cost ? def.cost(ctx, i, block.ap) : block.ap
-  return { def, block, target, cost, timing: def.timing, pickHand: !!def.pickHand, freeAction: !!def.freeAction }
+  return { def, block, target, cost, costLabel: def.costLabel ?? cost, timing: def.timing, pickHand: !!def.pickHand, freeAction: !!def.freeAction }
 }
 
 export function useEx(ctx, i, action) {
@@ -511,7 +518,7 @@ export function useEx(ctx, i, action) {
   p.ap -= info.cost
   p.exReady = false
   const target = Number.isInteger(action.target) && info.target !== 'none' ? ` → ${nameOf(ctx, action.target)}` : ''
-  log(ctx, `${nameOf(ctx, i)} EX 스킬 「${info.block.name}」${target} (AP ${info.cost})`, { t: 'ex', player: i, target: action.target })
+  log(ctx, `${nameOf(ctx, i)} EX 스킬 「${info.block.name}」${target} (AP ${info.costLabel})`, { t: 'ex', player: i, target: action.target })
   info.def.resolve(ctx, i, { ...action, apSpent: info.cost })
 }
 

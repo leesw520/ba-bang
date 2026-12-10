@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { decks as contentDecks, expansions as contentExpansions, partOf, validation, withExpansions } from './content/index.js'
 import { useDeckSerials } from './ui/useDeckSerials.js'
 import DeckViewer from './ui/screens/DeckViewer/DeckViewer.jsx'
+import GameCardList from './ui/screens/DeckViewer/GameCardList.jsx'
 import DiceRoll from './ui/components/Dice/DiceRoll.jsx'
 import { secureRollDie } from './ui/random.js'
 import { useGame } from './ui/useGame.js'
@@ -11,7 +12,6 @@ import GameTable from './ui/screens/GameTable/GameTable.jsx'
 import TooltipLayer from './ui/components/Tooltip/TooltipLayer.jsx'
 import TitleScreen from './ui/screens/Title/TitleScreen.jsx'
 import { useBgm } from './ui/useBgm.js'
-import { trackCards } from './ui/cardTracker.js'
 
 const SAVE_LABEL = {
   saving: '저장 중…',
@@ -47,11 +47,8 @@ export default function App() {
   // 전체 카드 목록: 기본은 모든 확장을 넣은 덱
   const [cardsExpansions, setCardsExpansions] = useState(() => expansions.map((x) => x.id))
   const cardsDeck = withExpansions(baseDeck, cardsExpansions, expansions)
-  // 게임 중 카드 목록: 이 게임의 덱(고정) + 지금 보이는 카드 위치
+  // 게임 중 카드 목록: 이 게임의 덱 구성
   const gameDeck = game.game?.options.deck
-  const trackSeat = game.game?.options.mode === 'single' ? (game.game.options.humanSeat ?? 0) : null
-  const trackPlayCards = game.game?.options.engineDeck.playCards
-  const track = useMemo(() => (game.state ? trackCards(game.state, trackSeat, trackPlayCards) : null), [game.state, trackSeat, trackPlayCards])
   const rollTest = () => {
     const face = () => (diceFace === 'random' ? secureRollDie() : Number(diceFace))
     setDice({ values: Array.from({ length: diceCount }, face), key: Date.now() })
@@ -206,7 +203,7 @@ export default function App() {
             <GameSetup decks={decks} expansions={expansions} deck={deck} onToggleExpansion={toggleExpansion} prefs={prefs} onPrefs={onPrefs} onStart={game.start} onCustom={() => setScreen('viewer')} error={game.error} />
           )
         ) : view === 'tracker' ? (
-          <DeckViewer key="tracker" deck={gameDeck} track={track} />
+          <GameCardList deck={gameDeck} />
         ) : view === 'cards' && cardsDeck ? (
           <DeckViewer key="cards" deck={cardsDeck} />
         ) : deck ? (

@@ -188,6 +188,8 @@ export function discardFromPlay(ctx, i, copyId) {
 
 /** 결속 더미에서 그 카드 id 의 사본 하나를 꺼낸다 (없으면 null) */
 export function takeFromPile(ctx, cardId) {
+  // 모모이가 복사한 EX는 원래 캐릭터의 결속 카드를 가져오지 않는다 (능력과 연계하는 기믹은 따라오지 않음)
+  if (ctx.copying && ctx.db.cardsById.get(cardId)?.type === 'bond') return null
   const pile = ctx.s.bondPile
   const idx = pile.findIndex((copyId) => cardOf(ctx.db, copyId)?.id === cardId)
   return idx < 0 ? null : pile.splice(idx, 1)[0]

@@ -7,7 +7,7 @@ import { backImageOf, factionsById, skillCardOf, bondCardsOf, cardsById, iconOf 
 import { SkillLine } from '../../components/CardFace/SkillFace.jsx'
 import { KeywordText } from '../../components/CardFace/CardEffect.jsx'
 import {
-  TYPE_LABEL,
+  typeLabelOf,
   IMAGE_SOURCE_LABEL,
   statsOf,
 } from '../../labels.js'
@@ -135,7 +135,7 @@ export default function CardDetail({ group, serials, copyIndex, initialSerial, o
         <div className="detail-info" style={{ height: artH + 30 }}>
           <div className="detail-scroll">
           <div className="detail-tags">
-            <span className={`type-chip type-${card.type}`}>{TYPE_LABEL[card.type]}</span>
+            <span className={`type-chip type-${card.type}`}>{typeLabelOf(card)}</span>
             <span className="tag">{copyIndex != null ? `카드 ${copies[copyIndex].copyId} (${copyIndex + 1} / ${copies.length})` : `덱에 ${copies.length}장`}</span>
             {shown && <span className={`tag ${shown.source === 'sample' ? 'tag-muted' : ''}`}>{IMAGE_SOURCE_LABEL[shown.source]}</span>}
             {current?.faction && factionsById.get(current.faction) && !factionsById.get(current.faction).neutral && (

@@ -7,3 +7,6 @@ dist/
 content/reference/
 sim-out/
 __pycache__/
+
+# EX 컷씬 영상 (블루 아카이브 공식 게임 영상 — 나무위키에서 받은 참고 자료). 공개 저장소라 올리지 않음
+src/assets/ex-video/*.mp4

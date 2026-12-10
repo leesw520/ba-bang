@@ -1,0 +1,178 @@
+.exc-preload {
+  position: fixed;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* 화면 가운데를 비스듬히 가로지르는 띠 */
+.exc {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  --dir: 1;
+  /* 내 EX: 왼쪽 아래, 내 캐릭터 카드 바로 위 (--anchor = 화면 아래에서 카드 윗변까지, JSX 에서 넣음) */
+  --max-h: min(52vh, 100vh - var(--anchor, 22vh) - 7rem);
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding-bottom: calc(var(--anchor, 22vh) + 0.5rem);
+  pointer-events: none;
+}
+.exc::before {
+  /* 배경을 살짝 어둡게 */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(8, 12, 28, 0.55), rgba(8, 12, 28, 0.05) 70%);
+  animation: exc-dim 0.25s ease-out both;
+}
+/* 영상 비율 그대로의 틀 (화면 폭의 66% 안팎, 높이는 화면의 62%까지). --ar = 영상 가로/세로 (JSX 에서 넣음) */
+.exc-band {
+  position: relative;
+  width: min(62vw, var(--max-h) * var(--ar, 1.778));
+  margin-inline: -1vw; /* 기울어진 모서리까지 화면 끝에 붙게 */
+  aspect-ratio: var(--ar, 1.778);
+  overflow: hidden;
+  transform: rotate(calc(-3deg * var(--dir)));
+  background: #0f172a;
+  border: 3px solid #fff;
+  box-shadow:
+    0 0 0 6px rgba(56, 189, 248, 0.55),
+    0 18px 60px rgba(0, 0, 0, 0.55);
+  animation: exc-in 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.exc-media {
+  /* 틀이 영상 비율과 같으니 확대 없이 원본 그대로 (틀과 함께 살짝 기울어짐) */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.exc-art {
+  background: center 25% / cover no-repeat;
+  animation: exc-pan 1.8s ease-out both;
+}
+/* 띠 위를 한 번 훑고 지나가는 빛 */
+.exc-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: exc-shine 0.7s 0.18s ease-out both;
+}
+
+.exc-caption {
+  position: relative;
+  margin: -0.4rem 1.5rem 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.35rem 1.1rem 0.4rem;
+  transform: rotate(calc(-3deg * var(--dir)));
+  background: rgba(8, 12, 28, 0.85);
+  border-left: 4px solid #38bdf8;
+  color: #fff;
+  white-space: nowrap;
+  animation: exc-caption 0.4s 0.12s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+.exc-tag {
+  padding: 0 0.35rem;
+  border-radius: 3px;
+  background: #fbbf24;
+  color: #1e1b4b;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.exc-ex {
+  font-size: clamp(1.1rem, 2.6vw, 1.8rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.exc-name {
+  font-size: 0.9rem;
+  color: rgba(226, 232, 240, 0.8);
+}
+
+/* 상대가 쓴 EX: 오른쪽 끝에 붙는다 (방향을 뒤집음) */
+.exc.side-right {
+  /* 상대 EX: 오른쪽 위 */
+  --dir: -1;
+  --max-h: 52vh;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding-top: 6rem; /* 위쪽 메뉴·도구 막대를 가리지 않게 */
+  padding-bottom: 0;
+}
+.exc.side-right::before {
+  background: linear-gradient(270deg, rgba(8, 12, 28, 0.55), rgba(8, 12, 28, 0.05) 70%);
+}
+
+/* 닫힘 */
+.exc.is-leaving .exc-band {
+  animation: exc-out 0.38s ease-in both;
+}
+.exc.is-leaving .exc-caption,
+.exc.is-leaving::before {
+  animation: exc-fade 0.3s ease-in both;
+}
+
+@keyframes exc-in {
+  from {
+    transform: rotate(calc(-3deg * var(--dir))) translateX(calc(-110vw * var(--dir))) scaleY(0.4);
+  }
+  to {
+    transform: rotate(calc(-3deg * var(--dir))) translateX(0) scaleY(1);
+  }
+}
+@keyframes exc-out {
+  from {
+    transform: rotate(calc(-3deg * var(--dir))) translateX(0) scaleY(1);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(calc(-3deg * var(--dir))) translateX(calc(-110vw * var(--dir))) scaleY(0.2);
+    opacity: 0.6;
+  }
+}
+@keyframes exc-dim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes exc-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes exc-shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+@keyframes exc-caption {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-20% * var(--dir))) rotate(calc(-3deg * var(--dir)));
+  }
+}
+@keyframes exc-pan {
+  from {
+    transform: scale(1.15);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exc-band,
+  .exc-caption,
+  .exc-shine,
+  .exc-art {
+    animation-duration: 0.01s;
+  }
+}

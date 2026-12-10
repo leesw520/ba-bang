@@ -10,6 +10,8 @@ export const TYPE_LABEL = {
   bond: '결속',
   status: '상태',
 }
+/** 카드 종류 라벨 (손패에 넣는 방해 카드 홍화는 '방해') */
+export const typeLabelOf = (card) => (card?.use === 'hand' ? '방해' : TYPE_LABEL[card?.type])
 
 /** 결속 카드 색 */
 /**
@@ -18,7 +20,7 @@ export const TYPE_LABEL = {
  */
 export function cardTagOf(card) {
   if (card.type === 'action') return '행동'
-  if (card.type === 'equipment') return '장착'
+  if (card.type === 'equipment') return card.equip?.slot === 'temporary' ? '일시적' : '장착'
   if (card.type === 'bond') return card.use === 'temporary' ? '일시적' : '장착'
   if (card.type === 'status') return card.use === 'hand' ? '방해' : '상태'
   return null

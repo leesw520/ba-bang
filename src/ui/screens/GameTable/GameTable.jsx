@@ -9,6 +9,7 @@ import Seat, { ExFireFilter } from './Seat.jsx'
 import TargetArrow from '../../components/TargetArrow/TargetArrow.jsx'
 import DiceRoll from '../../components/Dice/DiceRoll.jsx'
 import DiscardView from './DiscardView.jsx'
+import ExCutscene from './ExCutscene.jsx'
 import { CharacterSheet, PlayArea, PlayStrip, PlayerSummary, StatusBoard } from './PlayerViews.jsx'
 import { SPEEDS, useDirector } from './useDirector.js'
 import { CardFlight, DrawFlight, PlayArrow, TurnBanner } from './TableFx.jsx'
@@ -335,7 +336,7 @@ export default function GameTable({ g, onExit }) {
   const onSeatPick = (idx) => {
     if (exTargeting) {
       const a = exTargets.find((x) => x.target === idx)
-      if (a) setConfirm({ skill: true, title: `EX 스킬 「${exInfo.block.name}」`, detail: `AP ${exInfo.cost}`, target: idx, action: a })
+      if (a) setConfirm({ skill: true, title: `EX 스킬 「${exInfo.block.name}」`, detail: `AP ${exInfo.costLabel}`, target: idx, action: a })
       return
     }
     const opts = selOpts.filter((a) => a.target === idx)
@@ -358,15 +359,15 @@ export default function GameTable({ g, onExit }) {
       return setPickCards({
         n: live.players[me].hand.length,
         min: 0,
-        title: `EX 스킬 「${exInfo.block.name}」 (AP ${exInfo.cost}) · 버리고 다시 뽑을 카드`,
+        title: `EX 스킬 「${exInfo.block.name}」 (AP ${exInfo.costLabel}) · 버리고 다시 뽑을 카드`,
         sel: [],
         make: (cards) => ({ ...ga.ex[0], cards }),
       })
     }
-    if (exInfo.target === 'none') return setConfirm({ skill: true, title: `EX 스킬 「${exInfo.block.name}」`, detail: `AP ${exInfo.cost}`, action: ga.ex[0] })
+    if (exInfo.target === 'none') return setConfirm({ skill: true, title: `EX 스킬 「${exInfo.block.name}」`, detail: `AP ${exInfo.costLabel}`, action: ga.ex[0] })
     if (exInfo.target === 'anyOrSelf') {
       return setOptionPick({
-        title: `EX 스킬 「${exInfo.block.name}」 (AP ${exInfo.cost})`,
+        title: `EX 스킬 「${exInfo.block.name}」 (AP ${exInfo.costLabel})`,
         options: ga.ex.map((a) => ({
           label: `${playerName(db, live.players[a.target])} — ${a.targetCard == null ? '생명력 1 회복' : `정화: ${cardOfCopy(db, a.targetCard)?.name} + 생명력 1 회복`}`,
           action: a,
@@ -412,7 +413,7 @@ export default function GameTable({ g, onExit }) {
   const nextBtn = director.waitNext && { label: `다음 ▶ ${director.waitNext.label}`, onClick: director.next, primary: true, next: true }
   const exBtn =
     exInfo && exInfo.timing !== 'reaction' && ga.ex.length > 0
-      ? { label: `EX 스킬: ${exInfo.block.name} (AP ${exInfo.cost})`, onClick: startEx, ex: true }
+      ? { label: `EX 스킬: ${exInfo.block.name} (AP ${exInfo.costLabel})`, onClick: startEx, ex: true }
       : null
   const abBtn = ability && ga.ability.length > 0 ? { label: `능력: ${ability.name}${ability.cost?.({ s: live, db }, me) ? ` (AP ${ability.cost({ s: live, db }, me)})` : ''}`, onClick: startAbility } : null
 
@@ -500,6 +501,7 @@ export default function GameTable({ g, onExit }) {
   return (
     <div className={`game-table ${targeting ? 'targeting' : ''} ${reviewing ? 'reviewing' : ''}`} style={{ zoom: scale, '--zoom': scale, '--card-w': `${cardW}px`, '--card-h': `${Math.round((cardW * 880) / 630)}px` }}>
       <ExFireFilter />
+      <ExCutscene log={shown.log} players={shown.players} db={db} disabled={reviewing} self={me} />
       <div className="table-toolbar">
         {mode === 'hotseat' && (
           <label>
