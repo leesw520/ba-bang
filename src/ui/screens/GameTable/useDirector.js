@@ -34,8 +34,9 @@ export function useDirector({ g, live, reviewing, speed, stepMode, busy, paused 
     const top = live.pending.at(-1)
     let action = null
     let think = true
+    const t0 = performance.now()
 
-    if (!human) action = chooseAction(g.db, live, actor, g.actions, { level: g.level })
+    if (!human) action = chooseAction(g.db, live, actor, g.actions, { level: g.level, persona: g.persona })
     else if (top?.type === 'choice') {
       // 고를 수 있는 것이 하나뿐이면 묻지 않고 진행 (예: 일망타진 대상이 1명)
       const opts = g.actions.filter((a) => a.type === 'CHOOSE')
@@ -58,7 +59,9 @@ export function useDirector({ g, live, reviewing, speed, stepMode, busy, paused 
     }
     if (busy) return
     const base = SPEEDS[speed]?.base ?? 1000
-    const delay = think && action.type !== 'ADVANCE' ? base * (0.6 + Math.random() * 0.8) : base * 0.55
+    // 고급 오토마가 몇 수 앞을 굴려 본 시간만큼은 생각하는 시간에서 뺀다
+    const spent = performance.now() - t0
+    const delay = Math.max(0, (think && action.type !== 'ADVANCE' ? base * (0.6 + Math.random() * 0.8) : base * 0.55) - spent)
     const t = setTimeout(() => actRef.current(action), delay)
     return () => clearTimeout(t)
     // g.actions·g.seats 는 live 가 바뀔 때 함께 바뀐다

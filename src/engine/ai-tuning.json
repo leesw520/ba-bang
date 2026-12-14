@@ -1,0 +1,18 @@
+{
+  "focusW": 3,
+  "matchW": 6,
+  "guardW": 3,
+  "exHold": 8,
+  "exHoldPenalty": 4,
+  "exFinish": 5,
+  "duelW": 3,
+  "lethalW": 8,
+  "crisisW": 6,
+  "hideRounds": 2,
+  "hideW": 6,
+  "revealW": 8,
+  "dangerW": 4,
+  "lookK": 4,
+  "lookS": 2,
+  "lookW": 0.6
+}

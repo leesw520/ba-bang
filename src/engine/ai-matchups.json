@@ -1,0 +1,292 @@
+{
+ "note": "시뮬레이션(matchup.sim.test.js)으로 만든 캐릭터 강도: 그 역할 평균 승률과의 차이",
+ "seats": 22000,
+ "base": {
+  "outlaw": 0.4988,
+  "leader": 0.40075,
+  "renegade": 0.10975,
+  "guard": 0.46525
+ },
+ "chars": {
+  "char-hoshino": {
+   "all": 0.001,
+   "outlaw": -0.002,
+   "leader": -0.063,
+   "renegade": 0.045,
+   "guard": 0.025,
+   "games": 640
+  },
+  "char-ui": {
+   "all": -0.057,
+   "outlaw": -0.074,
+   "leader": -0.059,
+   "renegade": -0.015,
+   "guard": -0.018,
+   "games": 636
+  },
+  "char-cherino": {
+   "all": 0.008,
+   "leader": 0.037,
+   "outlaw": -0.013,
+   "renegade": 0.014,
+   "guard": 0.013,
+   "games": 636
+  },
+  "char-serika": {
+   "all": -0.005,
+   "renegade": -0.036,
+   "outlaw": 0.007,
+   "leader": -0.009,
+   "guard": 0.008,
+   "games": 636
+  },
+  "char-mutsuki": {
+   "all": 0.126,
+   "leader": 0.169,
+   "outlaw": 0.124,
+   "renegade": 0.073,
+   "guard": 0.045,
+   "games": 627
+  },
+  "char-haruna": {
+   "all": -0.022,
+   "renegade": -0.027,
+   "outlaw": 0.007,
+   "leader": -0.046,
+   "guard": -0.035,
+   "games": 643
+  },
+  "char-suzumi": {
+   "all": -0.051,
+   "outlaw": -0.038,
+   "leader": -0.109,
+   "renegade": -0.029,
+   "guard": -0.008,
+   "games": 637
+  },
+  "char-izuna": {
+   "all": -0.048,
+   "outlaw": -0.045,
+   "leader": -0.096,
+   "renegade": -0.008,
+   "guard": -0.001,
+   "games": 610
+  },
+  "char-nonomi": {
+   "all": 0.081,
+   "leader": 0.145,
+   "outlaw": 0.042,
+   "renegade": 0.065,
+   "guard": 0.049,
+   "games": 606
+  },
+  "char-haruka": {
+   "all": 0.023,
+   "renegade": -0.033,
+   "outlaw": 0.076,
+   "leader": -0.018,
+   "guard": -0.024,
+   "games": 604
+  },
+  "char-akane": {
+   "all": -0.041,
+   "outlaw": -0.083,
+   "leader": -0.008,
+   "renegade": 0.021,
+   "guard": -0.013,
+   "games": 631
+  },
+  "char-miyu": {
+   "all": -0.029,
+   "outlaw": -0.04,
+   "leader": -0.003,
+   "renegade": -0.043,
+   "guard": 0.007,
+   "games": 644
+  },
+  "char-hifumi": {
+   "all": 0.026,
+   "renegade": 0.039,
+   "outlaw": 0.034,
+   "leader": -0.048,
+   "guard": 0.053,
+   "games": 600
+  },
+  "char-shiroko": {
+   "all": 0.04,
+   "leader": 0.02,
+   "renegade": 0.04,
+   "outlaw": 0.048,
+   "guard": 0.019,
+   "games": 659
+  },
+  "char-kayoko": {
+   "all": 0.024,
+   "outlaw": 0.056,
+   "renegade": -0.034,
+   "leader": 0.023,
+   "guard": -0.014,
+   "games": 665
+  },
+  "char-kazusa": {
+   "all": -0.025,
+   "outlaw": -0.027,
+   "leader": -0.03,
+   "renegade": 0.007,
+   "guard": -0.03,
+   "games": 631
+  },
+  "char-iori": {
+   "all": 0.004,
+   "renegade": 0.031,
+   "leader": 0.031,
+   "outlaw": -0.013,
+   "guard": -0.02,
+   "games": 619
+  },
+  "char-noa": {
+   "all": 0.001,
+   "renegade": -0.02,
+   "outlaw": 0.017,
+   "leader": -0.026,
+   "guard": 0.014,
+   "games": 631
+  },
+  "char-shun": {
+   "all": -0.034,
+   "outlaw": -0.035,
+   "renegade": -0.059,
+   "leader": -0.05,
+   "guard": 0.032,
+   "games": 619
+  },
+  "char-maki": {
+   "all": -0.049,
+   "outlaw": -0.048,
+   "renegade": -0.045,
+   "leader": -0.003,
+   "guard": -0.054,
+   "games": 599
+  },
+  "char-hina": {
+   "all": 0,
+   "renegade": -0.036,
+   "outlaw": 0.019,
+   "leader": 0.018,
+   "guard": -0.023,
+   "games": 652
+  },
+  "char-aru": {
+   "all": -0.034,
+   "outlaw": -0.026,
+   "leader": -0.052,
+   "renegade": -0.025,
+   "guard": -0.018,
+   "games": 641
+  },
+  "char-azusa": {
+   "all": -0.073,
+   "leader": -0.081,
+   "renegade": -0.019,
+   "outlaw": -0.069,
+   "guard": -0.072,
+   "games": 637
+  },
+  "char-neru": {
+   "all": 0.043,
+   "renegade": 0.052,
+   "outlaw": 0.049,
+   "leader": 0.048,
+   "guard": -0.027,
+   "games": 636
+  },
+  "char-arisu": {
+   "all": 0.032,
+   "renegade": 0.001,
+   "outlaw": -0.025,
+   "leader": 0.124,
+   "guard": 0.054,
+   "games": 630
+  },
+  "char-koyuki": {
+   "all": 0.015,
+   "leader": 0.044,
+   "renegade": 0.003,
+   "outlaw": 0.024,
+   "guard": -0.031,
+   "games": 656
+  },
+  "char-midori": {
+   "all": 0.007,
+   "outlaw": 0.016,
+   "leader": -0.014,
+   "renegade": -0.044,
+   "guard": 0.051,
+   "games": 626
+  },
+  "char-hasumi": {
+   "all": 0.038,
+   "outlaw": 0.031,
+   "leader": -0.018,
+   "renegade": 0.067,
+   "guard": 0.057,
+   "games": 630
+  },
+  "char-yuuka": {
+   "all": -0.029,
+   "outlaw": -0.034,
+   "renegade": -0.056,
+   "leader": -0.041,
+   "guard": 0.042,
+   "games": 610
+  },
+  "char-natsu": {
+   "all": 0.086,
+   "outlaw": 0.071,
+   "renegade": 0.092,
+   "leader": 0.155,
+   "guard": -0.025,
+   "games": 612
+  },
+  "char-asuna": {
+   "all": 0,
+   "leader": -0.051,
+   "renegade": 0.005,
+   "outlaw": 0.011,
+   "guard": 0.029,
+   "games": 623
+  },
+  "char-momoi": {
+   "all": -0.006,
+   "outlaw": -0.015,
+   "renegade": 0.012,
+   "leader": 0.003,
+   "guard": -0.009,
+   "games": 683
+  },
+  "char-mika": {
+   "all": 0.054,
+   "outlaw": 0.027,
+   "renegade": 0.024,
+   "leader": 0.154,
+   "guard": -0.001,
+   "games": 599
+  },
+  "char-wakamo": {
+   "all": -0.033,
+   "outlaw": -0.029,
+   "leader": -0.077,
+   "renegade": -0.001,
+   "guard": -0.006,
+   "games": 578
+  },
+  "char-junko": {
+   "all": -0.072,
+   "renegade": -0.053,
+   "outlaw": -0.053,
+   "leader": -0.08,
+   "guard": -0.067,
+   "games": 614
+  }
+ }
+}

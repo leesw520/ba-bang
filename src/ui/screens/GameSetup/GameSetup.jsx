@@ -1,4 +1,4 @@
-import { LEVELS, LEVEL_KEYS } from '../../../engine/ai.js'
+import { LEVELS, LEVEL_KEYS, PERSONAS, PERSONA_KEYS } from '../../../engine/ai.js'
 import './GameSetup.css'
 
 const MODES = [
@@ -8,7 +8,7 @@ const MODES = [
 
 /**
  * 게임 설정: 싱글/멀티 → (싱글) 컴퓨터 난이도·인원 → 덱(견본 선택, 커스텀) → 게임 시작
- *   prefs = { mode, level, count, deckId, expansions, seed }, onPrefs(patch)
+ *   prefs = { mode, level, persona, count, deckId, expansions, seed }, onPrefs(patch)
  *   deck = 고른 덱에 체크한 확장을 더한 덱 (게임에 쓰는 덱), onToggleExpansion(id)
  *   onCustom(): 고른 덱을 덱 뷰어에서 고치기
  */
@@ -23,7 +23,7 @@ export default function GameSetup({ decks, expansions = [], deck, onToggleExpans
   const submit = (e) => {
     e.preventDefault()
     if (!single) return
-    onStart({ deck, playerCount: count, seed: prefs.seed.trim(), mode: 'single', humanSeat: 0, level: prefs.level })
+    onStart({ deck, playerCount: count, seed: prefs.seed.trim(), mode: 'single', humanSeat: 0, level: prefs.level, persona: prefs.persona })
   }
 
   return (
@@ -57,6 +57,17 @@ export default function GameSetup({ decks, expansions = [], deck, onToggleExpans
               {LEVEL_KEYS.map((id) => (
                 <button type="button" key={id} className={id === prefs.level ? 'active' : ''} aria-pressed={id === prefs.level} onClick={() => onPrefs({ level: id })}>
                   {LEVELS[id].label.split(' · ').map((t, k) => (k ? <small key={k} className="level-sub">{t}</small> : <span key={k}>{t}</span>))}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>컴퓨터 성향</legend>
+            <div className="setup-counts">
+              {['mixed', ...PERSONA_KEYS].map((id) => (
+                <button type="button" key={id} className={id === prefs.persona ? 'active' : ''} aria-pressed={id === prefs.persona} onClick={() => onPrefs({ persona: id })}>
+                  {id === 'mixed' ? '섞어서' : PERSONAS[id].label}
                 </button>
               ))}
             </div>

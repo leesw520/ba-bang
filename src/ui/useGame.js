@@ -35,11 +35,11 @@ export function useGame() {
   }, [])
 
   const start = useCallback(
-    ({ deck, playerCount, seed, mode = 'single', humanSeat = 0, level = 'intermediate' }) => {
+    ({ deck, playerCount, seed, mode = 'single', humanSeat = 0, level = 'intermediate', persona = 'mixed' }) => {
       const { db, deck: engineDeck } = gameSetupOf(deck)
       const engine = createEngine(db)
       const s = seed === '' || seed == null ? secureRandomInt(1_000_000_000) : Number(seed)
-      const options = { deck, engineDeck, playerCount, seed: s, mode, humanSeat, level }
+      const options = { deck, engineDeck, playerCount, seed: s, mode, humanSeat, level, persona }
       try {
         if (mode === 'single') {
           // 혼자 하기: 역할을 먼저 받고 후보 중에서 캐릭터를 고른다
@@ -119,6 +119,7 @@ export function useGame() {
     seats: game?.seats ?? [],
     mode: game?.options.mode ?? 'single',
     level: game?.options.level ?? 'intermediate',
+    persona: game?.options.persona ?? 'mixed',
     db: game?.db ?? null,
     engine: game?.engine ?? null,
     actions,

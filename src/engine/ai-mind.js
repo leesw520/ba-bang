@@ -34,12 +34,33 @@ function hash(...xs) {
 }
 const unit = (...xs) => (hash(...xs) % 10007) / 10006
 
-/** 그 자리의 성향 (두 값의 평균이라 가운데가 많다) */
+// ── 성향 패턴 ── 성향 값 7개의 묶음. 자리마다 ±0.1 흔들어 같은 패턴이라도 조금씩 다르게 둔다
+export const PERSONAS = {
+  balanced: { label: '균형형', initiative: 0.5, reactivity: 0.5, dump: 0.5, buildup: 0.5, ex: 0.5, bluff: 0.5, seat: 0.5 },
+  aggressive: { label: '돌격형', initiative: 0.85, reactivity: 0.6, dump: 0.85, buildup: 0.3, ex: 0.8, bluff: 0.2, seat: 0.4 },
+  cautious: { label: '신중형', initiative: 0.2, reactivity: 0.4, dump: 0.3, buildup: 0.85, ex: 0.4, bluff: 0.3, seat: 0.85 },
+  schemer: { label: '책략형', initiative: 0.4, reactivity: 0.45, dump: 0.5, buildup: 0.55, ex: 0.6, bluff: 0.9, seat: 0.6 },
+  avenger: { label: '복수형', initiative: 0.45, reactivity: 0.95, dump: 0.6, buildup: 0.4, ex: 0.65, bluff: 0.2, seat: 0.5 },
+}
+export const PERSONA_KEYS = Object.keys(PERSONAS)
+
+/** 그 자리의 성향 패턴 이름 (opts.personas[자리] → opts.persona → 'mixed'면 자리마다 패턴을 하나씩, 없으면 null) */
+export function personaOf(s, i, opts = {}) {
+  const key = opts.personas?.[i] ?? opts.persona
+  if (key === 'mixed') return PERSONA_KEYS[hash(s.seed ?? 1, i, 41) % PERSONA_KEYS.length]
+  return PERSONAS[key] ? key : null
+}
+
+/** 그 자리의 성향 (패턴이 없으면 두 값의 평균이라 가운데가 많다) */
 export function traitsOf(s, i, opts = {}) {
   const given = opts.traits?.[i]
+  const persona = PERSONAS[personaOf(s, i, opts)]
   const out = {}
   TRAIT_KEYS.forEach((k, n) => {
-    out[k] = given?.[k] ?? +((unit(s.seed ?? 1, i, n, 11) + unit(s.seed ?? 1, i, n, 29)) / 2).toFixed(2)
+    const r = persona
+      ? Math.max(0, Math.min(1, persona[k] + (unit(s.seed ?? 1, i, n, 53) - 0.5) * 0.2))
+      : (unit(s.seed ?? 1, i, n, 11) + unit(s.seed ?? 1, i, n, 29)) / 2
+    out[k] = given?.[k] ?? +r.toFixed(2)
   })
   return out
 }
@@ -126,20 +147,28 @@ function undoDeed(ev, a, b) {
   ev.p[b].hitBy[a] = Math.max(0, (ev.p[b].hitBy[a] ?? 1) - 1)
 }
 
-const CACHE = new Map()
+const SNAP = new WeakMap()
 /** 공개 단서 (게임마다 캐시해서 새 로그 줄만 더한다) */
 export function evidence(s, db) {
-  const key = `${s.seed}|${s.players.length}|${s.log[0]?.msg ?? ''}`
-  let c = CACHE.get(key)
-  const n = s.log.length
-  if (!c || c.len > n || (c.len > 0 && s.log[c.len - 1]?.msg !== c.lastMsg)) c = { len: 0, ev: freshEvidence(s.players.length) }
-  for (let k = c.len; k < n; k++) feed(c.ev, s.log[k], s, db)
-  c.len = n
-  c.lastMsg = s.log[n - 1]?.msg
-  CACHE.delete(key)
-  CACHE.set(key, c)
-  if (CACHE.size > 32) CACHE.delete(CACHE.keys().next().value)
-  return c.ev
+  // 로그 줄은 갈래(되돌려 보기·몇 수 앞 굴려 보기)끼리 같은 객체를 쓴다 → 줄마다 그때까지의 단서를 기억해 두고 이어서 더한다
+  const log = s.log
+  const n = log.length
+  if (!n) return freshEvidence(s.players.length)
+  const hit = SNAP.get(log[n - 1])
+  if (hit?.n === n) return hit.ev
+  let k = n - 1
+  let base = null
+  for (; k >= 0; k--) {
+    const c = SNAP.get(log[k])
+    if (c?.n === k + 1) {
+      base = c
+      break
+    }
+  }
+  const ev = base ? structuredClone(base.ev) : freshEvidence(s.players.length)
+  for (let i = k + 1; i < n; i++) feed(ev, log[i], s, db)
+  SNAP.set(log[n - 1], { n, ev })
+  return ev
 }
 
 const cap = (x, m) => Math.min(m, x)

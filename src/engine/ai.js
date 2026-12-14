@@ -16,9 +16,12 @@ import { listActions } from './index.js'
 import { cardOf, distance, rangeOf, isShotCard, isDodgeCard, apGainOf, AP_MAX, inRange, isStealthed, hasCardInPlay } from './helpers.js'
 import { asPlayed } from './effects/index.js'
 import { traitsOf, beliefs } from './ai-mind.js'
+export { PERSONAS, PERSONA_KEYS } from './ai-mind.js'
+export { PRINCIPLES } from './ai-principles.js'
 import { stashKinds } from './skills2.js'
 import { exInfoOf, abilityOf, momoiCopyOptions } from './skills.js'
 import { endDiscardCount } from './turn.js'
+import { TUNE as BASE_TUNE, pNoDodge, expectedShots, threatTo, charStrength, lookahead, teamOf } from './ai-principles.js'
 
 // ── 성향 ──
 //   aggro    : 정체 모를 사람을 공격하는 경향 (+면 공격적)
@@ -45,21 +48,35 @@ export const PROFILE_KEYS = Object.keys(PROFILES)
 //   charSense: 캐릭터 전술 — 내 능력·EX와 상대 캐릭터의 능력·EX까지 따져 표적·타이밍을 고른다
 //   mind     : 새 머리 (ai-mind.js) — 부관·무법자·배신자 3갈래 정체 추론과 성향 값 7개로 판단
 //   hidden   : 화면에 내지 않는 비교용 레벨 (예전 머리)
+//   think    : 사고 수준 — 0 지금 행동만 / 1 다음 상대 차례까지의 위협 / 2 + 행동 결과를 굴려 본다 (ai-principles.js)
+//   count    : 카드 세기 — 0 없음 / 1 남은 카드 비율 + 공개 정보로 손패 유추 / 2 + 알려진 카드 추적
+//   deceive  : 기만 — 다른 역할인 척하다가 결정적일 때 드러낸다
+//   matchup  : 상성 — 시뮬레이션으로 낸 캐릭터 강도로 위협·고르기를 고친다
 export const LEVELS = {
-  beginner: { label: '초급', infer: 0, tactics: 0, roleplay: 0, noise: 2.5 },
-  intermediate: { label: '중급', infer: 1, tactics: 1, roleplay: 1, mind: true, noise: 1 },
-  role: { label: '중급 · 역할 전문', infer: 1, tactics: 1, roleplay: 2, rolebook: true, mind: true, noise: 0.8 },
-  advanced: { label: '고급', infer: 2, tactics: 2, roleplay: 2, mind: true, noise: 0.4 },
-  tactician: { label: '고급 · 캐릭터 전술', infer: 2, tactics: 2, roleplay: 2, rolebook: true, charSense: true, mind: true, noise: 0.3 },
-  old_mid: { label: '중급 (예전)', infer: 1, tactics: 1, roleplay: 1, noise: 1, hidden: true },
-  old_adv: { label: '고급 (예전)', infer: 2, tactics: 2, roleplay: 2, noise: 0.4, hidden: true },
+  // 초급: 역할과 카드 쓰임은 알고, 눈앞의 효율로 둔다
+  beginner: { label: '초급', infer: 1, tactics: 1, roleplay: 1, mind: true, noise: 1.2, think: 0, count: 0 },
+  // 중급: 역할·캐릭터를 따지고, 카드를 세어 확률로 우선순위를 정하고, 다음 상대 차례의 위협까지 본다
+  intermediate: { label: '중급', infer: 2, tactics: 2, roleplay: 2, rolebook: true, charSense: true, mind: true, bold: true, noise: 0.5, think: 1, count: 1, look: true, tune: { lookDepth: 'action', lookK: 3, lookS: 2, lookW: 2 } },
+  // 고급: + 알려진 카드 추적, 기만, 상성, 행동 결과를 굴려 보는 몇 수 앞 읽기
+  advanced: { label: '고급', infer: 2, tactics: 2, roleplay: 2, rolebook: true, charSense: true, mind: true, bold: true, noise: 0.2, think: 2, count: 2, deceive: 1, matchup: true, look: true, tune: { lookDepth: 'round', lookK: 3, lookS: 2, lookW: 1.5, rollLevel: 'beginner' } },
+  // 비교용 (예전 레벨)
+  old_beginner: { label: '초급 (예전)', infer: 0, tactics: 0, roleplay: 0, noise: 2.5, hidden: true },
+  old_intermediate: { label: '중급 (예전)', infer: 1, tactics: 1, roleplay: 1, mind: true, noise: 1, hidden: true },
+  old_role: { label: '중급 · 역할 전문 (예전)', infer: 1, tactics: 1, roleplay: 2, rolebook: true, mind: true, noise: 0.8, hidden: true },
+  old_advanced: { label: '고급 (예전)', infer: 2, tactics: 2, roleplay: 2, mind: true, noise: 0.4, hidden: true },
+  tactician: { label: '고급 · 캐릭터 전술 (예전)', infer: 2, tactics: 2, roleplay: 2, rolebook: true, charSense: true, mind: true, noise: 0.3, hidden: true },
 }
 export const LEVEL_KEYS = Object.keys(LEVELS).filter((k) => !LEVELS[k].hidden)
+// 예전 설정 이름 (저장된 설정 호환)
+const LEVEL_ALIAS = { role: 'intermediate' }
 
 /** 그 자리의 전략 레벨 (지정이 없으면 중급) */
 export function levelOf(i, opts = {}) {
-  const key = opts.levels?.[i] ?? opts.level ?? 'intermediate'
-  return { key, ...(LEVELS[key] ?? LEVELS.intermediate) }
+  const raw = opts.levels?.[i] ?? opts.level ?? 'intermediate'
+  const key = LEVEL_ALIAS[raw] ?? raw
+  // opts.levelDefs: 시뮬레이션에서 레벨 값을 바꿔 보는 용도 ({ 이름: { ...LEVELS 값 } })
+  const def = opts.levelDefs?.[key] ?? LEVELS[key] ?? LEVELS.intermediate
+  return { key, think: 0, count: 0, ...def }
 }
 
 /** 정수 해시 (난수 대신) */
@@ -220,7 +237,7 @@ function sides(s) {
 }
 
 /** me 가 본 관계: 양수 = 공격할 적, 음수 = 아군(공격하지 않음) */
-export function relations(s, me, db = null, profile = PROFILES.balanced, level = LEVELS.intermediate) {
+export function relations(s, me, db = null, profile = PROFILES.balanced, level = LEVELS.old_intermediate) {
   const lean = leanings(s, db, me, level.infer)
   const myRole = s.players[me].role
   const alive = s.players.filter((p) => p.alive && p.index !== me)
@@ -522,8 +539,9 @@ function scoreAction(db, s, me, a, rel, lv = LEVELS.intermediate) {
           const ts = s.players.filter((q) => q.alive && q.index !== me && distance(ctx, me, q.index) <= rangeOf(ctx, me))
           score += ts.reduce((sum, q) => sum + enemyOf(rel, q.index), 0) * 9
         } else if (lv.tactics >= 2 && enemyOf(rel, a.target) > 0) {
+          // 중급부터: 남은 카드 비율·공개 정보로 막을 확률을 어림 (예전 고급은 남은 비율만)
           // 고급: 막힐 확률을 따져 표적을 고르고, 쓰러뜨릴 수 있으면 마무리
-          const ph = hitChance(db, s, me, a.target)
+          const ph = lv.count >= 1 ? pNoDodge(db, s, me, a.target, lv) : hitChance(db, s, me, a.target)
           const kill = s.players[a.target].hp <= 1
           score += enemyOf(rel, a.target) * 10 * (0.6 + 0.4 * ph) + hpBonus(a.target) * ph + (kill ? 6 * ph : 0)
         } else score += enemyOf(rel, a.target) * 10 + hpBonus(a.target)
@@ -927,7 +945,7 @@ function scoreChoice(db, s, me, a, rel, lv = LEVELS.intermediate) {
  *   무법자: 보안관 집중 — 보안관에게 닿는 무기·조준경, 보안관에게 결투·감옥
  *   배신자: 줄타기 — 위태로우면 회복, 끝판(3명 이하)에는 보안관 말고 남은 사람부터 정리
  */
-function roleBook(db, s, me, a, rel) {
+function roleBook(db, s, me, a, rel, lv = {}) {
   const ctx = { s, db }
   const p = s.players[me]
   const role = p.role
@@ -944,11 +962,11 @@ function roleBook(db, s, me, a, rel) {
   if (role === 'leader') {
     if (selfHeal && p.hp <= p.maxHp - 1) v += 6
     if (card?.equip && (card.id === 'eq-shield' || (card.equip.distanceFromOthers ?? 0) > 0)) v += 6
-    if (attack && t != null && !s.players[t].roleRevealed && (rel[t] ?? 0) < 2 && round <= 2) v -= 3
+    if (!lv.bold && attack && t != null && !s.players[t].roleRevealed && (rel[t] ?? 0) < 2 && round <= 2) v -= 3
   } else if (role === 'guard') {
     if (t != null && t === L && card?.effects?.some((e) => e.kind === 'heal')) v += 8
     if (info?.target === 'anyOrSelf' && t === L) v += 6
-    if (attack && t != null && !s.players[t].roleRevealed && (rel[t] ?? 0) < 1 && round <= 2) v -= 2
+    if (!lv.bold && attack && t != null && !s.players[t].roleRevealed && (rel[t] ?? 0) < 1 && round <= 2) v -= 2
   } else if (role === 'outlaw' && L != null) {
     const far = distance(ctx, me, L) > rangeOf(ctx, me)
     if (attack && t === L) v += 4
@@ -1014,6 +1032,72 @@ function costOf(db, s, me, a) {
   return 0
 }
 
+const OFFENSE = new Set(['attack', 'duel', 'steal', 'force_discard'])
+
+/**
+ * 상황 원리(중급~)와 특수 원리(고급) — ai-principles.js 의 PRINCIPLES 표 참고. 내 메인 페이즈 행동에만 더한다.
+ */
+function principleBonus(db, s, me, a, sc, rel, lv, card, apSpare) {
+  if (!lv.think) return 0
+  const TUNE = lv.tune ? { ...BASE_TUNE, ...lv.tune } : BASE_TUNE
+  const p = s.players[me]
+  const t = Number.isInteger(a.target) ? a.target : null
+  const kinds = (card?.effects ?? []).map((e) => e.kind)
+  const offensive = t != null && t !== me && (a.type === 'EX' || kinds.some((k) => OFFENSE.has(k)) || card?.id === 'bond-drone-attack')
+  const enemy = t != null ? enemyOf(rel, t) : 0
+  const q = t != null ? s.players[t] : null
+  const myTeam = teamOf(p.role)
+  let v = 0
+  // 상황 · 집중: 다친 적, (고급) 강한 캐릭터
+  if (offensive && enemy > 0) {
+    v += TUNE.focusW * ((q.maxHp - q.hp) / Math.max(1, q.maxHp)) * Math.min(2, enemy)
+    if (lv.matchup) v += TUNE.matchW * charStrength(db, q.character) * Math.min(2, enemy)
+  }
+  // 상황 · 방어 비축: 다음 차례까지 맞을 위협이 크면 막는 장비·회복을 먼저
+  const threat = threatTo(db, s, me, me, rel, lv)
+  if (a.type === 'PLAY' && card) {
+    const defensive = card.id === 'eq-shield' || (card.equip?.distanceFromOthers ?? 0) > 0 || (isTemporaryEquipCard(card) && kinds.includes('dodge'))
+    if (defensive) v += threat * TUNE.guardW
+    if (kinds.includes('heal') && (!t || t === me) && p.hp < p.maxHp && threat >= p.hp - 0.5) v += TUNE.guardW * 2
+  }
+  // 상황 · EX 타이밍: AP가 넘치지 않고 값이 작으면 아낀다, 쓰러뜨릴 수 있으면 쓴다
+  if (a.type === 'EX') {
+    if (apSpare <= 0 && sc < TUNE.exHold) v -= TUNE.exHoldPenalty
+    if (offensive && enemy > 0 && q.hp <= 2) v += TUNE.exFinish * (q.hp <= 1 ? 1.5 : 1)
+  }
+  // 상황 · 결투: 내 뱅! 수와 상대가 가졌을 뱅! 수를 견준다
+  if (kinds.includes('duel') && t != null && lv.count >= 1) {
+    const mine = p.hand.filter((c) => isShotCard(cardOf(db, c))).length
+    v += (mine - expectedShots(db, s, me, t, lv) - 0.5) * TUNE.duelW
+  }
+  if (lv.think < 2) return v
+  // 특수 · 마무리: 이번 공격으로 쓰러질 가능성이 크면 몰아친다 (무법자의 보안관, 보안관 진영의 마지막 무법자)
+  if (offensive && enemy > 0 && q.hp <= 1) {
+    const ph = kinds.includes('attack') ? pNoDodge(db, s, me, t, lv) : 0.6
+    const decisive = (myTeam === 'outlaw' && q.role === 'leader') || (myTeam === 'leader' && s.players.filter((x) => x.alive && x.role === 'outlaw').length === 1 && q.role === 'outlaw')
+    v += TUNE.lethalW * ph * (decisive ? 2 : 1)
+  }
+  // 특수 · 위기 관리: 보안관 진영인데 보안관이 위험하면 보안관 회복·보안관을 노리는 적 공격
+  const leader = s.players.find((x) => x.role === 'leader')
+  if (myTeam === 'leader' && leader?.alive && leader.hp <= 2) {
+    if (kinds.includes('heal') && (t === leader.index || (leader.index === me && (!t || t === me)))) v += TUNE.crisisW
+    if (offensive && enemy > 0) v += TUNE.crisisW * 0.4
+  }
+  // 특수 · 기만: 무법자는 초반에 보안관을 드러내 놓고 치지 않다가, 쓰러뜨릴 수 있을 때 드러낸다
+  //               배신자는 무법자가 남아 있는 동안 보안관을 치지 않는다
+  if (lv.deceive && offensive && q?.role === 'leader') {
+    const outlaws = s.players.filter((x) => x.alive && x.role === 'outlaw').length
+    if (p.role === 'outlaw') {
+      if (q.hp <= 2) v += TUNE.revealW
+      else if ((s.round ?? 1) <= TUNE.hideRounds && sc < 25) v -= TUNE.hideW
+    }
+    if (p.role === 'renegade' && outlaws > 0) v -= TUNE.hideW
+  }
+  return v
+}
+
+const isTemporaryEquipCard = (card) => card?.type === 'equipment' && card.equip?.slot === 'temporary'
+
 /**
  * player 가 할 행동을 고른다. actions 를 주지 않으면 listActions 로 구한다.
  *   opts.profile / opts.profiles[자리] : 성향 이름 (시뮬레이션용). 없으면 시드·자리로 정해진 성향
@@ -1050,7 +1134,7 @@ export function chooseAction(db, state, player, actions = listActions(db, state)
   const scored = []
   for (const a of mine) {
     let sc = scoreAction(db, state, player, a, rel, level)
-    if (myMain && level.rolebook && (a.type === 'PLAY' || a.type === 'EX' || a.type === 'ABILITY') && sc > -3) sc += roleBook(db, state, player, a, rel)
+    if (myMain && level.rolebook && (a.type === 'PLAY' || a.type === 'EX' || a.type === 'ABILITY') && sc > -3) sc += roleBook(db, state, player, a, rel, level)
     if (myMain && (a.type === 'PLAY' || a.type === 'EX' || a.type === 'ABILITY')) {
       const friendlyFire = Number.isInteger(a.target) && a.target !== player && (rel[a.target] ?? 0) <= 0
       const card = a.copyId ? cardOf(db, a.copyId) : null
@@ -1069,6 +1153,7 @@ export function chooseAction(db, state, player, actions = listActions(db, state)
         if (level.tactics >= 2 && a.type === 'PLAY' && isShotCard(card) && Number.isInteger(a.target) && (rel[a.target] ?? 0) < 1.5 && s_bangs(db, p) === 1 && excess === 0) sc -= 5
       }
       if (tr) sc += mindExtra(db, state, player, a, rel, tr, excess, card, kinds)
+      if (sc > -3) sc += principleBonus(db, state, player, a, sc, rel, level, card, apSpare)
       // 변덕: 성향만큼 점수를 흔든다 (시드·상황으로 정해지는 값)
       sc += ((hash(state.seed ?? 1, player, state.turn.number, state.log.length, strHash(JSON.stringify(a))) % 2001) / 1000 - 1) * profile.noise * level.noise
     }
@@ -1078,6 +1163,17 @@ export function chooseAction(db, state, player, actions = listActions(db, state)
     if (sc > bestScore) {
       best = a
       bestScore = sc
+    }
+  }
+  // 몇 수 앞: 점수 상위 후보를 굴려 보고 고친다 (중급: 내 행동의 결과까지 / 고급: 내 다음 차례까지)
+  if (myMain && level.look && !opts.noLook && !level.noLook) {
+    const next = lookahead(db, state, player, scored, rel, level, chooseAction)
+    best = null
+    bestScore = -Infinity
+    scored.length = 0
+    for (const [a, sc] of next) {
+      scored.push([a, sc])
+      if (sc > bestScore) [best, bestScore] = [a, sc]
     }
   }
   // 내 차례에는 행동(카드·능력)과 EX 스킬 중 하나만: EX보다 이번 차례에 쓸 카드들의 값이 크면 카드를 쓴다

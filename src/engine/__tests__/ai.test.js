@@ -87,23 +87,23 @@ describe('AI 눈치 (숨은 역할 추측)', () => {
   })
 })
 
-describe('AI 전략 레벨', () => {
+describe('AI 전략 레벨 (예전 레벨의 눈치 — 새 레벨은 ai-mind 로 판단)', () => {
   const base = () => scene(newGame(5, 1), { roles: { 0: 'leader', 1: 'outlaw', 2: 'guard', 3: 'outlaw', 4: 'renegade' } })
   const rel = (s, i, lv) => relations(s, i, db, PROFILES.balanced, LEVELS[lv])
 
   it('초급은 눈치를 보지 않는다: 무법자는 1라운드부터 보안관을, 배신자도 아무나 친다', () => {
     const s = base()
     s.round = 1
-    expect(rel(s, 1, 'beginner')[0]).toBeGreaterThan(0)
-    expect(rel(s, 1, 'intermediate')[0]).toBeLessThanOrEqual(0)
-    for (const j of [1, 2, 3]) expect(rel(s, 4, 'beginner')[j]).toBeGreaterThan(0)
+    expect(rel(s, 1, 'old_beginner')[0]).toBeGreaterThan(0)
+    expect(rel(s, 1, 'old_intermediate')[0]).toBeLessThanOrEqual(0)
+    for (const j of [1, 2, 3]) expect(rel(s, 4, 'old_beginner')[j]).toBeGreaterThan(0)
   })
 
   it('초급은 행동 단서로 추측하지 않는다 (보안관을 친 사람도 정체 모름 그대로)', () => {
     const s = base()
     s.log.push({ n: s.log.length + 1, t: 'ex', player: 3, target: 0 })
-    expect(rel(s, 1, 'beginner')[3]).toBeGreaterThan(0) // 같은 무법자인 줄 모르고 칠 수 있다
-    expect(rel(s, 1, 'intermediate')[3]).toBeLessThan(0)
+    expect(rel(s, 1, 'old_beginner')[3]).toBeGreaterThan(0) // 같은 무법자인 줄 모르고 칠 수 있다
+    expect(rel(s, 1, 'old_intermediate')[3]).toBeLessThan(0)
   })
 
   it('고급 보안관은 부관으로 보이는 사람을 치지 않는다', () => {
@@ -112,13 +112,13 @@ describe('AI 전략 레벨', () => {
     // 2번이 보안관을 친 3번을 공격 → 보안관 편으로 보인다
     s.log.push({ n: s.log.length + 1, t: 'ex', player: 3, target: 0 })
     s.log.push({ n: s.log.length + 1, t: 'ex', player: 2, target: 3 })
-    expect(rel(s, 0, 'advanced')[2]).toBeLessThan(0)
+    expect(rel(s, 0, 'old_advanced')[2]).toBeLessThan(0)
   })
 
   it('고급 부관은 보안관을 친 사람을 더 미워한다', () => {
     const s = base()
     s.log.push({ n: s.log.length + 1, t: 'ex', player: 3, target: 0 })
-    expect(rel(s, 2, 'advanced')[3]).toBeGreaterThan(rel(s, 2, 'intermediate')[3])
+    expect(rel(s, 2, 'old_advanced')[3]).toBeGreaterThan(rel(s, 2, 'old_intermediate')[3])
   })
 
   it('초급은 캐릭터를 역할 궁합으로 고르지 않는다', () => {

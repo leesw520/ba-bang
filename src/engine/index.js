@@ -61,9 +61,20 @@ function markActed(s, i) {
   if (s.turn.player === i) s.turn.used = { ...(s.turn.used ?? {}), acted: true }
 }
 
+/**
+ * 상태 복사: 로그는 덧붙이기만 하고 지난 줄을 고치지 않으므로 배열만 새로 만들고 줄은 함께 쓴다
+ * (판이 길어질수록 커지는 로그를 행동 후보마다 깊은 복사하지 않도록)
+ */
+function cloneState(state) {
+  const { log, ...rest } = state
+  const s = structuredClone(rest)
+  s.log = log ? log.slice() : log
+  return s
+}
+
 export function apply(db, state, action) {
   if (state.winner) fail('게임이 이미 끝났습니다.')
-  const s = structuredClone(state)
+  const s = cloneState(state)
   const ctx = { s, db }
   const i = action.player
   if (!s.players[i]?.alive) fail('행동할 수 없는 플레이어입니다.')
