@@ -102,6 +102,8 @@ export default function TitleScreen({ onStart, onCards }) {
                 <br />
                 로고: 블루 아카이브 공식 로고 (bluearchive.wiki)
               </dd>
+              <dt>효과음</dt>
+              <dd>효과음 라보 (soundeffect-lab.info)</dd>
             </dl>
             <p className="ts-credits-note">권리자의 요청이 있으면 해당 자료를 바로 내립니다.</p>
             <button type="button" onClick={() => setCredits(false)}>

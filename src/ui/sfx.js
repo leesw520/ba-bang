@@ -1,5 +1,5 @@
-// 게임 효과음. 파일은 src/assets/sfx/*.mp3 (효과음 라보 — 재배포 금지라 저장소에는 없음).
-// 파일이 없으면 아무 소리도 내지 않는다.
+// 게임 효과음. 파일은 src/assets/sfx/*.mp3 — 효과음 라보 (https://soundeffect-lab.info/).
+// 게임 안 효과음으로만 쓴다 (효과음만 따로 들려주는 화면·배포는 금지). 파일이 없으면 아무 소리도 내지 않는다.
 const files = import.meta.glob('../assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' })
 const URLS = Object.fromEntries(Object.entries(files).map(([path, url]) => [path.split('/').pop().replace(/\.mp3$/, ''), url]))
 
