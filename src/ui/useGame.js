@@ -35,7 +35,7 @@ export function useGame() {
   }, [])
 
   const start = useCallback(
-    ({ deck, playerCount, seed, mode = 'single', humanSeat = 0, level = 'intermediate', persona = 'mixed' }) => {
+    ({ deck, playerCount, seed, mode = 'single', humanSeat = 0, level = 'intermediate', persona = 'blend' }) => {
       const { db, deck: engineDeck } = gameSetupOf(deck)
       const engine = createEngine(db)
       const s = seed === '' || seed == null ? secureRandomInt(1_000_000_000) : Number(seed)
@@ -119,7 +119,7 @@ export function useGame() {
     seats: game?.seats ?? [],
     mode: game?.options.mode ?? 'single',
     level: game?.options.level ?? 'intermediate',
-    persona: game?.options.persona ?? 'mixed',
+    persona: game?.options.persona ?? 'blend',
     db: game?.db ?? null,
     engine: game?.engine ?? null,
     actions,

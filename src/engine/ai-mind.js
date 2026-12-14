@@ -44,17 +44,36 @@ export const PERSONAS = {
 }
 export const PERSONA_KEYS = Object.keys(PERSONAS)
 
-/** 그 자리의 성향 패턴 이름 (opts.personas[자리] → opts.persona → 'mixed'면 자리마다 패턴을 하나씩, 없으면 null) */
+/**
+ * 그 자리의 성향 패턴 이름 (opts.personas[자리] → opts.persona).
+ *   'mixed' : 자리마다 패턴 하나 · 'blend' : 자리마다 여러 패턴을 섞은 복합 성향 (그대로 'blend') · 없으면 null
+ */
 export function personaOf(s, i, opts = {}) {
   const key = opts.personas?.[i] ?? opts.persona
   if (key === 'mixed') return PERSONA_KEYS[hash(s.seed ?? 1, i, 41) % PERSONA_KEYS.length]
+  if (key === 'blend') return 'blend'
   return PERSONAS[key] ? key : null
+}
+
+/**
+ * 복합 성향: 패턴마다 섞는 비율 (합 1). 게임 시드·자리로 정해져 판마다·자리마다 다르다.
+ * 비율을 제곱해 한두 패턴이 두드러지게 한다 (예: 돌격형 55% · 책략형 30% · 나머지 조금).
+ */
+export function blendOf(s, i) {
+  const raw = PERSONA_KEYS.map((k, n) => unit(s.seed ?? 1, i, n, 71) ** 2 + 0.02)
+  const sum = raw.reduce((x, y) => x + y, 0)
+  return Object.fromEntries(PERSONA_KEYS.map((k, n) => [k, +(raw[n] / sum).toFixed(3)]))
 }
 
 /** 그 자리의 성향 (패턴이 없으면 두 값의 평균이라 가운데가 많다) */
 export function traitsOf(s, i, opts = {}) {
   const given = opts.traits?.[i]
-  const persona = PERSONAS[personaOf(s, i, opts)]
+  const key = personaOf(s, i, opts)
+  let persona = PERSONAS[key]
+  if (key === 'blend') {
+    const w = blendOf(s, i)
+    persona = Object.fromEntries(TRAIT_KEYS.map((k) => [k, PERSONA_KEYS.reduce((x, p) => x + w[p] * PERSONAS[p][k], 0)]))
+  }
   const out = {}
   TRAIT_KEYS.forEach((k, n) => {
     const r = persona

@@ -4,7 +4,7 @@ import { rateGame } from '../../../engine/ai-mind.js'
 import { backImageOf, skillCardOf } from '../../../content/index.js'
 import GameCard from '../../components/GameCard/GameCard.jsx'
 import Hand, { cardWidthFor } from './Hand.jsx'
-import { useUiScale } from './uiScale.js'
+import { isPhoneLayout, useUiLayout } from './uiScale.js'
 import Seat, { ExFireFilter } from './Seat.jsx'
 import TargetArrow from '../../components/TargetArrow/TargetArrow.jsx'
 import DiceRoll from '../../components/Dice/DiceRoll.jsx'
@@ -25,8 +25,9 @@ import {
   groupActions,
   playerName,
   seatPositions,
+  seatSlotsPortrait,
 } from './gameView.js'
-import { playCues, playSfx, sfxCues } from '../../sfx.js'
+import { playCues, playSfx, setSfxMuted, sfxAvailable, sfxCues, sfxMuted } from '../../sfx.js'
 import './GameTable.css'
 
 const TEAM_LABEL = { leader: '보안관 팀 (보안관·부관)', outlaw: '무법자', renegade: '배신자', twins: '게임개발부 (미도리·모모이)' }
@@ -50,7 +51,8 @@ export default function GameTable({ g, onExit }) {
   const { db, act, error, clearError, history, seats, mode, engine } = g
   const live = g.state
   const n = live.players.length
-  const scale = useUiScale()
+  const { scale, layout } = useUiLayout()
+  const phone = layout !== 'desktop'
 
   // ── 돌려보기 ──
   const [viewIndex, setViewIndex] = useState(null) // null = 지금, 숫자 = history 의 그 단계
@@ -96,7 +98,11 @@ export default function GameTable({ g, onExit }) {
   const [discardSel, setDiscardSel] = useState([])
   const [cardPick, setCardPick] = useState(null) // { copyId, target, options }
   const [optionPick, setOptionPick] = useState(null) // { title, options: [{ label, action, copyId? }] }
-  const [showLog, setShowLog] = useState(true)
+  // 로그: 데스크톱은 오른쪽에 붙은 칸, 폰은 화면 위에 뜨는 창 (처음엔 접혀 있음)
+  const [showLog, setShowLog] = useState(() => !isPhoneLayout())
+  useEffect(() => setShowLog(!phone), [phone])
+  const logDocked = showLog && !phone
+  const [sfxOff, setSfxOff] = useState(sfxMuted)
   const [zoom, setZoom] = useState(null)
   const [pileOpen, setPileOpen] = useState(false) // 버림 더미 보기
   const [storeZoom, setStoreZoom] = useState(null) // 잡화점: 크게 보는 카드 (확정 전)
@@ -488,7 +494,7 @@ export default function GameTable({ g, onExit }) {
   // EX 스킬·능력 버튼은 내 캐릭터 아래 (쓸 수 있을 때만)
   const dockBtns = reviewing || !canAct || discardMode || pickCards || (playing && (selected || exTargeting)) ? [] : [exBtn, abBtn].filter(Boolean)
 
-  const positions = seatPositions(n, me)
+  const positions = layout === 'portrait' ? seatSlotsPortrait(n, me) : seatPositions(n, me)
   const discardTop = view.discard.at(-1)
   const cardW = cardWidthFor(window.innerWidth / scale)
   const targeting = playing && (selected || exTargeting) && targetSet.size > 0 && !confirm && !cardPick
@@ -511,7 +517,7 @@ export default function GameTable({ g, onExit }) {
   }
 
   return (
-    <div className={`game-table ${targeting ? 'targeting' : ''} ${reviewing ? 'reviewing' : ''}`} style={{ zoom: scale, '--zoom': scale, '--card-w': `${cardW}px`, '--card-h': `${Math.round((cardW * 880) / 630)}px` }}>
+    <div className={`game-table layout-${layout} ${targeting ? 'targeting' : ''} ${reviewing ? 'reviewing' : ''}`} style={{ zoom: scale, '--zoom': scale, '--card-w': `${cardW}px`, '--card-h': `${Math.round((cardW * 880) / 630)}px` }}>
       <ExFireFilter />
       <ExCutscene log={shown.log} players={shown.players} db={db} disabled={reviewing} self={me} />
       <div className="table-toolbar">
@@ -548,25 +554,14 @@ export default function GameTable({ g, onExit }) {
         {mode !== 'hotseat' && (
           <label className="toolbar-check" title="페이즈가 끝날 때마다 “다음” 버튼을 눌러야 넘어갑니다">
             <input type="checkbox" checked={stepMode} onChange={(e) => setStepMode(e.target.checked)} />
-            단계마다 멈춤
+            {phone ? '단계 멈춤' : '단계마다 멈춤'}
           </label>
         )}
-        <span className="toolbar-sep" />
-        <div className="replay" role="group" aria-label="돌려보기">
-          <button onClick={() => setViewIndex(0)} disabled={history.length < 2} title="처음 장면">
-            ⏮
+        {sfxAvailable && (
+          <button className="toolbar-sfx" onClick={() => setSfxOff((v) => (setSfxMuted(!v), !v))} title={sfxOff ? '효과음 켜기' : '효과음 끄기'} aria-label={sfxOff ? '효과음 켜기' : '효과음 끄기'} aria-pressed={sfxOff}>
+            {sfxOff ? '🔇' : '🔊'}
           </button>
-          <button onClick={() => setViewIndex((k) => Math.max(0, (k ?? history.length - 1) - 1))} disabled={history.length < 2 || viewIndex === 0} title="한 단계 전 (←)">
-            ◀
-          </button>
-          <span className="replay-pos">{reviewing ? `${viewIndex}/${history.length - 1}` : '실시간'}</span>
-          <button onClick={() => setViewIndex((k) => (k == null || k + 1 >= history.length - 1 ? null : k + 1))} disabled={!reviewing} title="한 단계 뒤 (→)">
-            ▶
-          </button>
-          <button onClick={() => setViewIndex(null)} disabled={!reviewing} title="지금 장면으로">
-            ⏭
-          </button>
-        </div>
+        )}
         <span className="toolbar-sep" />
         <button onClick={() => setBoard(true)}>플레이어 현황</button>
         <button className={showLog ? 'active' : ''} onClick={() => setShowLog((v) => !v)}>
@@ -578,9 +573,16 @@ export default function GameTable({ g, onExit }) {
         </button>
       </div>
 
-      <div className={`table-area ${showLog ? 'with-log' : ''}`}>
+      <div className={`table-area ${logDocked ? 'with-log' : ''}`}>
         <div className="felt" />
-        {reviewing && <div className="review-banner">돌려보기 {viewIndex}/{history.length - 1} — 읽기 전용</div>}
+        {reviewing && (
+          <div className="review-banner">
+            돌려보기 {viewIndex}/{history.length - 1} — 읽기 전용
+            <button type="button" onClick={() => setViewIndex(null)}>
+              지금 장면으로
+            </button>
+          </div>
+        )}
 
         {shown.players.map((sp) => {
           if (sp.index === me) return null
@@ -608,7 +610,7 @@ export default function GameTable({ g, onExit }) {
               spot={spotSource === sp.index ? 'source' : spotTarget === sp.index ? 'target' : null}
               isHuman={seats[sp.index] === 'human' && mode !== 'single'}
               exUsable={exUsableOf(sp.index)}
-              style={{ left: `clamp(115px, ${pos.left}%, calc(100% - 115px))`, top: `clamp(60px, ${pos.top}%, calc(100% - 60px))` }}
+              style={layout === 'portrait' ? { left: `${pos.left}%`, top: `${pos.top}%` } : { left: `clamp(115px, ${pos.left}%, calc(100% - 115px))`, top: `clamp(60px, ${pos.top}%, calc(100% - 60px))` }}
             />
           )
         })}
@@ -711,7 +713,7 @@ export default function GameTable({ g, onExit }) {
         )}
       </div>
 
-      {showLog && <LogPanel log={live.log} from={stepFrom} to={stepTo} onPick={jumpToLog} />}
+      {showLog && <LogPanel log={live.log} from={stepFrom} to={stepTo} onPick={jumpToLog} overlay={phone} onClose={() => setShowLog(false)} />}
 
       <div className={`prompt-bar ${!prompt && !buttons.length && !error ? 'is-empty' : ''}`} role="status" data-keep-hand>
         {error && <p className="prompt-error">{error}</p>}
@@ -1138,7 +1140,7 @@ function Modal({ title, children, onClose, wide = false, bare = false }) {
  * 게임 로그. 돌려보기 중이면 그 단계에서 생긴 줄(from~to)을 강조하고, 그 뒤의 줄은 흐리게.
  * 줄을 누르면 그 일이 일어난 단계로 돌려본다.
  */
-function LogPanel({ log, from, to, onPick }) {
+function LogPanel({ log, from, to, onPick, overlay = false, onClose }) {
   const ref = useRef(null)
   useEffect(() => {
     const el = ref.current
@@ -1147,7 +1149,15 @@ function LogPanel({ log, from, to, onPick }) {
     else el.scrollTop = el.scrollHeight
   }, [log.length, from])
   return (
-    <aside className="log-panel" ref={ref} aria-label="게임 로그">
+    <aside className={`log-panel ${overlay ? 'log-overlay' : ''}`} ref={ref} aria-label="게임 로그" data-keep-hand>
+      {overlay && (
+        <div className="log-overlay-head">
+          <b>로그</b>
+          <button type="button" onClick={onClose} aria-label="로그 닫기">
+            ✕
+          </button>
+        </div>
+      )}
       {log.map((e) => {
         const hl = from != null && e.n >= from && e.n <= to
         const future = to != null && e.n > to

@@ -21,9 +21,29 @@ export const BEAM = 'beamgun-shot1'
 
 const pick = (list, rnd = Math.random) => list[Math.floor(rnd() * list.length)]
 
+const MUTE_KEY = 'ba-bang-sfx-muted'
+let muted = (() => {
+  try {
+    return localStorage.getItem(MUTE_KEY) === '1'
+  } catch {
+    return false
+  }
+})()
+/** 효과음 파일이 하나라도 있는지 (없으면 끄기 버튼도 보이지 않는다) */
+export const sfxAvailable = Object.keys(URLS).length > 0
+export const sfxMuted = () => muted
+export function setSfxMuted(v) {
+  muted = !!v
+  try {
+    localStorage.setItem(MUTE_KEY, muted ? '1' : '0')
+  } catch {
+    // 저장 못 해도 이번 화면에서는 적용
+  }
+}
+
 export function playSfx(name) {
   const url = URLS[name]
-  if (!url) return
+  if (!url || muted) return
   const a = new Audio(url)
   a.volume = VOLUME
   a.play().catch(() => {})

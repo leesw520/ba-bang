@@ -54,11 +54,11 @@ export const PROFILE_KEYS = Object.keys(PROFILES)
 //   matchup  : 상성 — 시뮬레이션으로 낸 캐릭터 강도로 위협·고르기를 고친다
 export const LEVELS = {
   // 초급: 역할과 카드 쓰임은 알고, 눈앞의 효율로 둔다
-  beginner: { label: '초급', infer: 1, tactics: 1, roleplay: 1, mind: true, noise: 1.2, think: 0, count: 0 },
+  beginner: { label: '초급', infer: 1, tactics: 1, roleplay: 1, mind: true, noise: 1.2, think: 0, count: 0, temp: 1.5 },
   // 중급: 역할·캐릭터를 따지고, 카드를 세어 확률로 우선순위를 정하고, 다음 상대 차례의 위협까지 본다
-  intermediate: { label: '중급', infer: 2, tactics: 2, roleplay: 2, rolebook: true, charSense: true, mind: true, bold: true, noise: 0.5, think: 1, count: 1, look: true, tune: { lookDepth: 'action', lookK: 3, lookS: 2, lookW: 2 } },
+  intermediate: { label: '중급', infer: 2, tactics: 2, roleplay: 2, rolebook: true, charSense: true, mind: true, bold: true, noise: 0.5, think: 1, count: 1, temp: 0.7, look: true, tune: { lookDepth: 'action', lookK: 3, lookS: 2, lookW: 2 } },
   // 고급: + 알려진 카드 추적, 기만, 상성, 행동 결과를 굴려 보는 몇 수 앞 읽기
-  advanced: { label: '고급', infer: 2, tactics: 2, roleplay: 2, rolebook: true, charSense: true, mind: true, bold: true, noise: 0.2, think: 2, count: 2, deceive: 1, matchup: true, look: true, tune: { lookDepth: 'round', lookK: 3, lookS: 2, lookW: 1.5, rollLevel: 'beginner' } },
+  advanced: { label: '고급', infer: 2, tactics: 2, roleplay: 2, rolebook: true, charSense: true, mind: true, bold: true, noise: 0.2, think: 2, count: 2, temp: 0.35, deceive: 1, matchup: true, look: true, tune: { lookDepth: 'round', lookK: 3, lookS: 2, lookW: 1.5, rollLevel: 'beginner' } },
   // 비교용 (예전 레벨)
   old_beginner: { label: '초급 (예전)', infer: 0, tactics: 0, roleplay: 0, noise: 2.5, hidden: true },
   old_intermediate: { label: '중급 (예전)', infer: 1, tactics: 1, roleplay: 1, mind: true, noise: 1, hidden: true },
@@ -1096,6 +1096,30 @@ function principleBonus(db, s, me, a, sc, rel, lv, card, apSpare) {
   return v
 }
 
+/**
+ * 후보 [행동, 점수] 들의 고를 확률. 가장 좋은 수보다 4×온도 넘게 낮은 수는 고르지 않는다.
+ * 돌려주는 값: [[행동, 점수, 확률], ...] (확률 합 1)
+ */
+export function choiceOdds(scored, temp) {
+  if (!scored.length) return []
+  const top = Math.max(...scored.map(([, sc]) => sc))
+  const near = scored.filter(([, sc]) => sc >= top - 4 * temp)
+  const w = near.map(([, sc]) => Math.exp((sc - top) / temp))
+  const sum = w.reduce((x, y) => x + y, 0)
+  return near.map(([a, sc], k) => [a, sc, w[k] / sum])
+}
+
+/** u(0~1)로 choiceOdds 에서 하나 고른다 */
+function pickByChance(scored, temp, u) {
+  const odds = choiceOdds(scored, temp)
+  let acc = 0
+  for (const [a, sc, p] of odds) {
+    acc += p
+    if (u < acc) return [a, sc]
+  }
+  return odds.length ? [odds.at(-1)[0], odds.at(-1)[1]] : null
+}
+
 const isTemporaryEquipCard = (card) => card?.type === 'equipment' && card.equip?.slot === 'temporary'
 
 /**
@@ -1175,6 +1199,14 @@ export function chooseAction(db, state, player, actions = listActions(db, state)
       scored.push([a, sc])
       if (sc > bestScore) [best, bestScore] = [a, sc]
     }
+  }
+  // 확률로 고르기: 점수를 확률(%)로 바꿔 그만큼의 확률로 고른다 (가장 좋은 수가 가장 자주, 비슷한 수도 가끔).
+  // 온도(temp)가 낮을수록 가장 좋은 수에 몰린다. 성향의 반응·선제가 클수록 조금 더 즉흥적
+  if (myMain && level.temp && tr) {
+    const temp = level.temp * (0.8 + 0.25 * tr.initiative + 0.15 * tr.reactivity)
+    const u = (hash(state.seed ?? 1, player, state.turn.number, state.log.length, 97) % 10007) / 10007
+    const picked = pickByChance(scored, temp, u)
+    if (picked) [best, bestScore] = picked
   }
   // 내 차례에는 행동(카드·능력)과 EX 스킬 중 하나만: EX보다 이번 차례에 쓸 카드들의 값이 크면 카드를 쓴다
   if (myMain && best?.type === 'EX' && !exInfoOf({ s: state, db }, player)?.freeAction) {

@@ -31,6 +31,28 @@ export function seatPositions(n, me) {
   return out
 }
 
+/**
+ * 세로 폰 배치: 상대 자리를 왼쪽 열(아래→위) · 위 줄(왼→오) · 오른쪽 열(위→아래) 순서로 (내 다음 사람이 왼쪽 아래).
+ * 값은 테이블 영역 안의 % 위치 (자리 가운데).
+ */
+const PORTRAIT_SLOTS = {
+  1: [[50, 9]],
+  2: [[25, 12], [75, 12]],
+  3: [[19, 34], [50, 9], [81, 34]],
+  4: [[19, 34], [32, 9], [68, 9], [81, 34]],
+  5: [[19, 40], [19, 17], [50, 7], [81, 17], [81, 40]],
+  6: [[19, 42], [19, 22], [33, 5], [67, 5], [81, 22], [81, 42]],
+}
+export function seatSlotsPortrait(n, me) {
+  const slots = PORTRAIT_SLOTS[n - 1] ?? PORTRAIT_SLOTS[6]
+  const out = {}
+  for (let k = 1; k < n; k++) {
+    const [left, top] = slots[k - 1]
+    out[(me + k) % n] = { left, top }
+  }
+  return out
+}
+
 /** a 가 b 를 볼 때의 거리와, a 의 사거리 */
 export function distanceInfo(state, db, a, b) {
   const ctx = { s: state, db }

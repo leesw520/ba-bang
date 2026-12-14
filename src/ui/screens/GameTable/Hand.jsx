@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import GameCard from '../../components/GameCard/GameCard.jsx'
 import { fanLayout } from './fanLayout.js'
-import { uiScale } from './uiScale.js'
+import { isPhoneLayout, uiScale } from './uiScale.js'
+import { isTouch } from '../../touch.js'
 
 /** 화면 폭에 맞춘 손패 카드 폭(px) */
-export const cardWidthFor = (w) => Math.round(Math.min(132, Math.max(84, w / 11)))
+export const cardWidthFor = (w) => Math.round(Math.min(132, Math.max(isPhoneLayout() ? 104 : 84, w / 11)))
 
 /** 손패를 펼친 뒤, 손패에서 이만큼(px) 넘게 떨어진 곳을 클릭해야 다시 내린다 */
 const RELEASE_MARGIN = 90
@@ -96,7 +97,7 @@ export default function Hand({ cards, stateOf, onCardClick, pinned = false, lowe
         <button
           className="hand-hit"
           style={{ width: span }}
-          onMouseEnter={() => setPeek(true)}
+          onMouseEnter={() => !isTouch() && setPeek(true)}
           onMouseLeave={() => setPeek(false)}
           onClick={() => {
             setOpen(true)
@@ -112,8 +113,10 @@ export default function Hand({ cards, stateOf, onCardClick, pinned = false, lowe
           const isHover = active && hovered === i
           let lift = 0
           if (st === 'selected') lift = active ? -cardH * 0.22 : -cardH * 0.62
-          if (isHover) lift = Math.min(lift, -cardH * 0.3)
-          const scale = isHover ? 1.16 : 1
+          // 터치로 크게 본 카드는 글씨를 읽을 수 있게 더 크게
+          const big = isHover && isTouch()
+          if (isHover) lift = Math.min(lift, big ? -cardH * 0.55 : -cardH * 0.3)
+          const scale = isHover ? (big ? 1.7 : 1.16) : 1
           return (
             <button
               key={copyId}
@@ -123,15 +126,17 @@ export default function Hand({ cards, stateOf, onCardClick, pinned = false, lowe
                 zIndex: isHover ? 100 : st === 'selected' ? 90 : z,
                 transform: `translateX(calc(-50% + ${x}px)) translateY(${y + lift}px) rotate(${isHover ? 0 : rot}deg) scale(${scale})`,
               }}
-              onMouseEnter={() => (active ? setHovered(i) : setPeek(true))}
+              onMouseEnter={() => (isTouch() ? null : active ? setHovered(i) : setPeek(true))}
               onMouseLeave={() => !active && setPeek(false)}
-              onFocus={() => active && setHovered(i)}
+              onFocus={() => active && !isTouch() && setHovered(i)}
               onClick={() => {
                 if (!active) {
                   setOpen(true)
                   setPeek(false)
                   return
                 }
+                // 터치: 처음 누르면 크게 보기, 크게 본 카드를 다시 누르면 고르기
+                if (isTouch() && hovered !== i) return setHovered(i)
                 onCardClick(copyId)
               }}
               aria-label={active ? `${card.name}${st === 'disabled' ? ' (지금 쓸 수 없음)' : ''}` : '손패 펼치기'}

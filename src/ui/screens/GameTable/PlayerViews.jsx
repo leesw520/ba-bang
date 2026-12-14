@@ -5,6 +5,7 @@ import { GLOSSARY } from '../../glossary.js'
 import { ApPips } from './Seat.jsx'
 import { cardOfCopy, exhaustedInPlay, inactiveInPlay, playerBadges, playerName } from './gameView.js'
 import { uiScale } from './uiScale.js'
+import { isTouch } from '../../touch.js'
 
 const ROLE_ICON = { leader: '★', guard: '☆', outlaw: '☠', renegade: '◆' }
 
@@ -93,7 +94,7 @@ export function PlayArea({ state, db, player, onCard, usable, collapsible = fals
                       e.stopPropagation()
                       onCard?.(copyId)
                     }}
-                    onMouseEnter={(e) => showPeek(copyId, e.currentTarget)}
+                    onMouseEnter={(e) => !isTouch() && showPeek(copyId, e.currentTarget)}
                     onMouseLeave={() => setPeek((pk) => (pk?.copyId === copyId ? { ...pk, leaving: true } : pk))}
                     aria-label={card.name}
                   >
@@ -359,7 +360,7 @@ export function PlayStrip({ state, db, player, onCard, usable, open, onToggle })
                 <li key={copyId} className={`ps-card ${off ? 'is-off' : ''} ${exhaustedInPlay(state, player, copyId) ? 'is-spent' : ''} ${can ? 'is-usable' : ''}`}>
                   <button
                     onClick={() => !drag.current?.moved && onCard?.(copyId)}
-                    onMouseEnter={(e) => showPeek(copyId, e.currentTarget)}
+                    onMouseEnter={(e) => !isTouch() && showPeek(copyId, e.currentTarget)}
                     onMouseLeave={() => setPeek((pk) => (pk?.copyId === copyId ? { ...pk, leaving: true } : pk))}
                     aria-label={card.name}
                     draggable={false}

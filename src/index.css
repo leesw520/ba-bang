@@ -152,11 +152,13 @@ main {
   flex-direction: column;
   overflow: clip;
 }
-.app.in-game main {
+.app.in-game > main {
   flex: 1;
   min-height: 0;
   padding: 0;
   position: relative;
+  overflow-y: auto; /* 설정·캐릭터 고르기는 밀어서 끝까지 (게임 판은 화면에 맞춰져 스크롤 없음) */
+  -webkit-overflow-scrolling: touch;
 }
 
 .app-title-btn {
@@ -203,4 +205,20 @@ main {
   gap: 0.25rem;
   align-items: center;
   cursor: pointer;
+}
+
+/* 가로로 눕힌 폰: 게임 중에는 위쪽 앱 바를 숨겨 판을 넓게 (게임 메뉴 ☰ 로 나가기) */
+@media (max-height: 600px) and (orientation: landscape) {
+  .app.in-game .app-bar { display: none; }
+}
+
+/* 게임 화면 높이: 폰 브라우저의 주소창을 뺀 실제 보이는 높이 */
+@supports (height: 100dvh) {
+  .app.in-game { height: 100dvh; }
+}
+
+/* 터치 화면·작은 화면: 스크롤 막대는 숨기고 밀어서 움직이기만 */
+@media (pointer: coarse), (max-width: 600px), (max-height: 600px) {
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
 }

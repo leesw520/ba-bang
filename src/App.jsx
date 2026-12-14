@@ -25,7 +25,7 @@ export default function App() {
   const decks = deckFiles.filter((d) => d.kind !== 'expansion')
   const expansions = deckFiles.filter((d) => d.kind === 'expansion')
   // 게임 설정 (덱 커스텀 화면을 다녀와도 유지). expansions = 더해 넣을 확장 id
-  const [prefs, setPrefs] = useState({ mode: 'single', level: 'intermediate', persona: 'mixed', count: 5, deckId: decks[0]?.id, expansions: [], seed: '' })
+  const [prefs, setPrefs] = useState({ mode: 'single', level: 'intermediate', count: 5, deckId: decks[0]?.id, expansions: [], seed: '' })
   const onPrefs = (patch) => setPrefs((p) => ({ ...p, ...patch }))
   const baseDeck = decks.find((d) => d.id === prefs.deckId) ?? decks[0]
   const deck = withExpansions(baseDeck, prefs.expansions, expansions)

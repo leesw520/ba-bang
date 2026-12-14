@@ -88,3 +88,26 @@ describe('고급 오토마', () => {
 })
 
 void engine
+
+describe('복합 성향 · 확률 선택', () => {
+  it('자리마다 여러 패턴을 섞은 비율(합 1)로 성향을 정한다', async () => {
+    const { blendOf } = await import('../ai-mind.js')
+    const s = newGame(5, 21)
+    const w = blendOf(s, 2)
+    expect(Object.values(w).reduce((x, y) => x + y, 0)).toBeCloseTo(1, 2)
+    expect(personaOf(s, 2, { persona: 'blend' })).toBe('blend')
+    const t = traitsOf(s, 2, { persona: 'blend' })
+    Object.values(t).forEach((v) => expect(v >= 0 && v <= 1).toBe(true))
+    expect(blendOf(s, 1)).not.toEqual(blendOf(s, 2))
+  })
+
+  it('점수를 확률로: 좋은 수일수록 확률이 높고, 많이 나쁜 수는 고르지 않는다', async () => {
+    const { choiceOdds } = await import('../ai.js')
+    const odds = choiceOdds([['a', 10], ['b', 9], ['c', 2]], 0.7)
+    expect(odds.map(([a]) => a)).toEqual(['a', 'b'])
+    expect(odds[0][2]).toBeGreaterThan(odds[1][2])
+    expect(odds[0][2] + odds[1][2]).toBeCloseTo(1, 5)
+    const hot = choiceOdds([['a', 10], ['b', 9]], 1.5)
+    expect(hot[1][2]).toBeGreaterThan(odds[1][2]) // 초급(온도 높음)은 차선을 더 자주
+  })
+})
