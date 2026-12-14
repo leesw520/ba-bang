@@ -26,6 +26,7 @@ import {
   playerName,
   seatPositions,
 } from './gameView.js'
+import { playCues, playSfx, sfxCues } from '../../sfx.js'
 import './GameTable.css'
 
 const TEAM_LABEL = { leader: '보안관 팀 (보안관·부관)', outlaw: '무법자', renegade: '배신자', twins: '게임개발부 (미도리·모모이)' }
@@ -35,6 +36,7 @@ const SPOT_TYPES = new Set(['play', 'ex', 'respond', 'equip', 'place', 'ability'
 const flightDest = (e) => (e.t === 'equip' || e.t === 'steal' ? e.player : e.t === 'place' && Number.isInteger(e.target) ? e.target : 'discard')
 /** 자리 위에서 짧게 보여 줄 반응 (피해 숫자·회복·보호막) — 카드 연출과 같은 순서로 재생 */
 const FX_TYPES = new Set(['damage', 'heal', 'shield', 'draw'])
+const isShownLog = (e) => (e.t === 'check' && e.dice) || SPOT_TYPES.has(e.t) || FX_TYPES.has(e.t)
 
 /**
  * 게임 테이블.
@@ -124,6 +126,7 @@ export default function GameTable({ g, onExit }) {
   const prevLog = useRef(live.log.length)
   const prevHand = useRef(live.players[me]?.hand ?? [])
   const batch = useRef(0)
+  const sfxMem = useRef({ volley: 0, seen: new Set() })
   useEffect(() => {
     const fresh = live.log.length > prevLog.current ? live.log.slice(prevLog.current) : []
     prevLog.current = live.log.length
@@ -131,12 +134,16 @@ export default function GameTable({ g, onExit }) {
     const gained = hand.filter((c) => !prevHand.current.includes(c))
     prevHand.current = hand
     const b = ++batch.current
+    // 효과음: 연출로 보여 주는 로그에 달아 그 장면에 울린다
+    const { cues, now } = fresh.length ? sfxCues(fresh, { isShown: isShownLog, pending: live.pending, mem: sfxMem.current }) : { cues: new Map(), now: [] }
+    now.forEach(playSfx)
     const shows = fresh
-      .filter((e) => (e.t === 'check' && e.dice) || SPOT_TYPES.has(e.t) || FX_TYPES.has(e.t))
+      .filter(isShownLog)
       .map((e) => {
+        const sfx = cues.get(e.n)
         // 내가 뽑은 카드: 손패에 새로 생긴 카드를 드로우 로그 순서대로 나눠 단다 (연출에서 1장씩 손패에 보임)
-        if (e.t === 'draw' && e.player === me) return { ...e, b, cards: gained.splice(0, e.count ?? 0) }
-        return { ...e, b }
+        if (e.t === 'draw' && e.player === me) return { ...e, b, sfx, cards: gained.splice(0, e.count ?? 0) }
+        return { ...e, b, sfx }
       })
     if (shows.length) setQueue((q) => [...q, ...shows].slice(-20))
   }, [live])
@@ -194,6 +201,11 @@ export default function GameTable({ g, onExit }) {
     if (reviewing) setQueue([])
   }, [reviewing])
   const fx = headFx ?? (sub >= 0 ? group[sub] : null)
+  // 효과음: 장면(카드·주사위·자리 반응)이 나올 때
+  const sceneSfx = fx ?? head
+  useEffect(() => {
+    playCues(sceneSfx?.sfx) // 장면이 빨리 넘어가도 이미 시작한 소리는 끝까지
+  }, [sceneSfx])
   // 드로우 연출 중 아직 손에 들어오지 않은 내 카드는 손패에서 숨긴다
   const [landed, setLanded] = useState(() => new Set())
   const hiddenCards = new Set(queue.flatMap((e) => (e.cards ?? []).filter((c) => !landed.has(c))))

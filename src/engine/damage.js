@@ -65,7 +65,7 @@ export function damage(ctx, i, amount, source, opts = {}) {
 
   // D3 생명력 잃음
   p.hp -= amount
-  log(ctx, `${nameOf(ctx, i)} 생명력 −${amount} (남은 생명력 ${Math.max(p.hp, 0)}/${p.maxHp})`, { t: 'damage', player: i, amount, source })
+  log(ctx, `${nameOf(ctx, i)} 생명력 −${amount} (남은 생명력 ${Math.max(p.hp, 0)}/${p.maxHp})`, { t: 'damage', player: i, amount, source, ...(opts.cause ? { cause: opts.cause } : {}) })
   // 생명력을 1 잃을 때마다 AP +1
   const apBefore = p.ap ?? 0
   gainAp(ctx, i, amount)

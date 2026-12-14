@@ -39,7 +39,7 @@ export function applyOutcomes(ctx, i, copyId, outcomes = []) {
   for (const o of outcomes) {
     switch (o.do) {
       case 'damage':
-        damage(ctx, i, o.amount, null)
+        damage(ctx, i, o.amount, null, { cause: cardOf(ctx.db, copyId)?.id })
         break
       case 'discard_self':
         discardFromPlay(ctx, i, copyId)

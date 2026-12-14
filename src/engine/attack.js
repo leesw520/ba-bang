@@ -43,6 +43,9 @@ import {
 const COVER_CHECK = { when: 'attacked', dice: 2, match: { allOf: [2, 4, 6] } }
 const CONFUSION_CHECK = { dice: 1, match: { allOf: [2, 4, 6] } }
 
+/** 공격 종류 (화면 연출용 로그 표시): 뱅! · 빔! · 기관총 · 그 밖 */
+export const atkKind = (item) => (item.bang ? 'bang' : item.beam ? 'beam' : item.volley ? 'volley' : 'other')
+
 export function newAttack(ctx, source, target, opts = {}) {
   const item = {
     type: 'attack',
@@ -54,6 +57,7 @@ export function newAttack(ctx, source, target, opts = {}) {
     label: opts.label ?? '뱅!',
     bang: !!opts.bang,
     beam: !!opts.beam,
+    volley: !!opts.volley,
     amount: opts.amount ?? 1,
     stage: 'target',
     asked: [],

@@ -176,7 +176,7 @@ const EFFECTS = {
       if (!declareAttack(ctx, i)) return
       pushInOrder(
         ctx,
-        othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { need: e.respondWith, label: card.name })),
+        othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { need: e.respondWith, label: card.name, volley: e.respondWith === 'dodge' })),
       )
     },
   },

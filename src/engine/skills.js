@@ -93,7 +93,7 @@ export const EX = {
         log(ctx, `${nameOf(ctx, i)} 앞에 리틀 머신건 V를 놓습니다.`, { t: 'place', player: i, copyId })
       }
       if (!declareAttack(ctx, i)) return
-      pushInOrder(ctx, othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { label: '벌을 줄 시간이에요~♣' })))
+      pushInOrder(ctx, othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { label: '벌을 줄 시간이에요~♣', volley: true })))
     },
   },
 
@@ -347,7 +347,7 @@ export const EX = {
     resolve(ctx, i) {
       heal(ctx, i, 1)
       if (!declareAttack(ctx, i)) return
-      pushInOrder(ctx, othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { label: '스위트・파이어' })))
+      pushInOrder(ctx, othersInOrder(ctx.s, i).map((t) => newAttack(ctx, i, t, { label: '스위트・파이어', volley: true })))
     },
   },
 

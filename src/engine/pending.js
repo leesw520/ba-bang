@@ -9,7 +9,7 @@
  * 대응 행동 = { type: 'RESPOND', player, copyId } — copyId 이 null 이면 "내지 않음"
  * 고르기 행동 = { type: 'CHOOSE', player, option }
  */
-import { hitAttack, newAttack, processTargeting, declareAttack, removePending, applyWeaponBoost, bangMissed, aruSide, askSuzumi } from './attack.js'
+import { atkKind, hitAttack, newAttack, processTargeting, declareAttack, removePending, applyWeaponBoost, bangMissed, aruSide, askSuzumi } from './attack.js'
 import { damage } from './damage.js'
 import { trackHongwha } from './helpers.js'
 import { fixJosa } from './josa.js'
@@ -84,7 +84,7 @@ const HANDLERS = {
           : voided
           ? `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}을(를) 냈지만 일발필중으로 무효가 됩니다.`
           : `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}(으)로 ${item.label}을(를) 막습니다.`,
-        { t: 'respond', player: i, copyId },
+        { t: 'respond', player: i, copyId, ...(voided ? {} : { atk: atkKind(item) }) }, // 공격 종류는 다 막았을 때만 (연출용)
       )
       discardCard(ctx, copyId)
       // 회피·성서: 빗나감! + 카드 뽑기
@@ -99,7 +99,7 @@ const HANDLERS = {
       }
       return
     }
-    log(ctx, `${nameOf(ctx, i)} ${item.label}을(를) 막지 못했습니다.`, { t: 'nohit', player: i })
+    log(ctx, `${nameOf(ctx, i)} ${item.label}을(를) 막지 못했습니다.`, { t: 'nohit', player: i, atk: atkKind(item) })
     hitAttack(ctx, item)
   },
 
@@ -454,7 +454,7 @@ export function settle(ctx) {
         continue
       }
       if (item.need === 'none' || !canRespond(ctx, item)) {
-        if (item.need !== 'none') log(ctx, `${nameOf(ctx, item.target)} 막을 카드가 없습니다.`, { t: 'nohit', player: item.target })
+        if (item.need !== 'none') log(ctx, `${nameOf(ctx, item.target)} 막을 카드가 없습니다.`, { t: 'nohit', player: item.target, atk: atkKind(item) })
         hitAttack(ctx, item)
         continue
       }
