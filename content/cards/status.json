@@ -1,6 +1,5 @@
 [
   { "id": "status-confusion", "code": "T01", "type": "status", "name": "혼란",
-    "icons": [["stunned"]],
     "text": "**혼란**",
     "keywords": ["혼란"],
     "note": "다음 자기 차례가 끝나면 버린다",
@@ -11,7 +10,6 @@
       "공격을 선언할 때 굴린다."
     ] },
   { "id": "status-fear", "code": "T02", "type": "status", "name": "공포",
-    "icons": [["fear"]],
     "text": "**공포**",
     "keywords": ["공포"],
     "note": "다음 자기 차례가 끝나면 버린다",
@@ -30,7 +28,6 @@
       "사용하거나 버린 홍화는 게임에서 뺀다. 장수 제한은 없다."
     ] },
   { "id": "status-mark", "code": "T04", "type": "status", "name": "표식",
-    "icons": [["mark"]],
     "text": "**표식**",
     "keywords": ["표식"],
     "note": "뱅!에 맞은 뒤 이 카드를 버린다",
@@ -40,7 +37,6 @@
       "차례가 끝나도 사라지지 않는다."
     ] },
   { "id": "status-stealth", "code": "T05", "type": "status", "name": "은신",
-    "icons": [["cloud"]],
     "text": "**은신**",
     "keywords": ["은신"],
     "note": "다음 자기 차례가 시작할 때 버린다",

@@ -3,7 +3,7 @@ import { RuleError } from '../index.js'
 import { nextRandom } from '../rng.js'
 import { beginTurn } from '../turn.js'
 import { damage } from '../damage.js'
-import { distance, rangeOf, runCheck } from '../helpers.js'
+import { distance, rangeOf, runCheck, discardFromPlay } from '../helpers.js'
 import {
   engine,
   deck,
@@ -20,6 +20,7 @@ import {
 
 const { apply } = engine
 const play = (s, player, cardId, extra = {}) => apply(s, { type: 'PLAY', player, copyId: copyIn(s, player, cardId), ...extra })
+const choose = (s, player, option) => apply(s, { type: 'CHOOSE', player, option: String(option) })
 const respond = (s, player, cardId) =>
   apply(s, { type: 'RESPOND', player, copyId: cardId ? copyIn(s, player, cardId) : null })
 const expectRule = (fn, msg) => expect(fn).toThrow(msg ? new RegExp(msg) : RuleError)
@@ -486,21 +487,25 @@ describe('다이너마이트', () => {
 })
 
 describe('빔!', () => {
-  it('빛의 검: 슈퍼노바 — 사정거리 2, 충전: 뱅!을 쓸 때마다 AP 1 (뱅!은 그대로 뱅!)', () => {
-    let s = scene(newGame(4, 1), { chars: { 0: 'arisu' }, inPlay: { 0: ['bond-supernova'] }, hands: { 0: ['act-shot'], 1: ['act-dodge'] }, ap: { 0: 1 } })
-    expect(rangeOf({ s, db }, 0)).toBe(2)
+  const five = (extra) => scene(newGame(5, 1), { chars: { 0: 'arisu', 1: 'shiroko', 2: 'iori', 3: 'yuuka', 4: 'hifumi' }, ...extra })
+
+  it('빛의 검: 슈퍼노바 — 사정거리 1, 충전 없음, 버릴 수 없고 다른 무기로 바꿀 수 없다', () => {
+    let s = scene(newGame(4, 1), { chars: { 0: 'arisu', 1: 'shiroko' }, inPlay: { 0: ['bond-supernova'] }, hands: { 0: ['act-shot', 'wpn-hg'], 1: ['act-dodge', 'act-disarm'] }, ap: { 0: 1 } })
+    expect(rangeOf({ s, db }, 0)).toBe(1)
+    expectRule(() => play(s, 0, 'wpn-hg'), '다른 무기')
     s = play(s, 0, 'act-shot', { target: 1 })
-    expect(s.players[0].ap).toBe(2)
-    expect(s.pending.at(-1)).toMatchObject({ type: 'attack', bang: true, need: 'dodge' })
+    expect(s.players[0].ap).toBe(1)
+    const ctx = { s, db }
+    discardFromPlay(ctx, 0, s.players[0].inPlay[0])
+    expect(inPlayIds(s, 0)).toContain('bond-supernova')
   })
 
-  it('깨어나라, 슈퍼노바!: 장착하고 사정거리 안 1명에게 빔! 1번', () => {
-    let s = scene(newGame(5, 1), { chars: { 0: 'arisu', 1: 'shiroko', 2: 'iori', 3: 'yuuka', 4: 'hifumi' }, hands: { 0: [], 2: ['act-dodge', 'act-shot'] }, ap: { 0: 4 } })
-    const hp = s.players[2].hp
-    s = apply(s, { type: 'EX', player: 0, target: 2 })
+  it('깨어나라, 슈퍼노바!: 장착하고 보호막 3, 장착 카드라 AP 1을 돌려받는다', () => {
+    let s = five({ hands: { 0: [] }, ap: { 0: 4 } })
+    s = apply(s, { type: 'EX', player: 0 })
     expect(inPlayIds(s, 0)).toContain('bond-supernova')
-    expect(s.players[2].hp).toBe(hp - 1)
-    expect(s.players[2].hand).toHaveLength(1)
+    expect(s.players[0].shield).toMatchObject({ amount: 3 })
+    expect(s.players[0].ap).toBe(1)
   })
 })
 
@@ -724,13 +729,42 @@ describe('미카', () => {
 })
 
 describe('아리스', () => {
-  it('빛이여!: 슈퍼노바를 장착하면 AP 3, 거리에 상관없이 빔! 1번', () => {
-    let s = scene(newGame(5, 1), { chars: { 0: 'arisu', 1: 'shiroko', 2: 'iori', 3: 'yuuka', 4: 'hifumi' }, inPlay: { 0: ['bond-supernova'] }, hands: { 0: [], 2: ['act-dodge', 'act-shot'] }, ap: { 0: 3 } })
+  const five = (extra) => scene(newGame(5, 1), { chars: { 0: 'arisu', 1: 'shiroko', 2: 'iori', 3: 'yuuka', 4: 'hifumi' }, ...extra })
+
+  it('세상의 규칙을 깨겠습니다!: 내 앞에 장착 카드가 놓일 때마다 AP 1', () => {
+    let s = five({ hands: { 0: ['eq-scope', 'eq-bike'] }, ap: { 0: 0 } })
+    s = play(s, 0, 'eq-scope')
+    s = play(s, 0, 'eq-bike')
+    expect(s.players[0].ap).toBe(2)
+  })
+
+  it('빛이여!: AP를 1씩 내며 효과를 고른다. 사정거리 밖이면 ⑥이 먼저 붙는다', () => {
+    let s = five({ inPlay: { 0: ['bond-supernova'] }, hands: { 0: [], 2: ['act-dodge', 'act-shot'] }, ap: { 0: 3 } })
     const hp = s.players[2].hp
     s = apply(s, { type: 'EX', player: 0, target: 2 })
+    expect(s.players[0].ap).toBe(2)
+    expect(s.pending.at(-1)).toMatchObject({ kind: 'arisu_beam', picked: ['range'] })
+    s = choose(s, 0, 'damage')
+    s = choose(s, 0, 'nododge')
+    // AP를 다 써서 바로 쏜다: 빗나감!을 쓸 수 없고, ④를 붙이지 않아 손패는 그대로
     expect(s.players[0].ap).toBe(0)
     expect(s.players[2].hp).toBe(hp - 1)
-    expect(s.players[2].hand).toHaveLength(1) // 빗나감!을 못 쓰고, 맞으면 1장 무작위로 버림
+    expect(s.players[2].hand).toHaveLength(2)
+  })
+
+  it('빛이여!: 피해 없이 ④·⑤만 붙여 쏠 수 있다 (빔!은 뱅! 취급이라 빗나감!으로 막을 수 있음)', () => {
+    let s = five({ inPlay: { 0: ['bond-supernova'] }, hands: { 0: [], 1: ['act-heal'] }, ap: { 0: 3, 1: 2 } })
+    s = apply(s, { type: 'EX', player: 0, target: 1 })
+    s = choose(s, 0, 'drain')
+    s = choose(s, 0, 'discard')
+    s = choose(s, 0, 'fire')
+    expect(s.players[1]).toMatchObject({ ap: 1, hp: s.players[1].maxHp })
+    expect(s.players[1].hand).toHaveLength(0)
+    expect(s.players[0].ap).toBe(2)
+    let t = five({ inPlay: { 0: ['bond-supernova'] }, hands: { 0: [], 1: ['act-dodge'] }, ap: { 0: 1 } })
+    t = apply(t, { type: 'EX', player: 0, target: 1 })
+    t = choose(t, 0, 'damage')
+    expect(t.pending.at(-1)).toMatchObject({ type: 'attack', need: 'dodge', beam: true })
   })
 })
 

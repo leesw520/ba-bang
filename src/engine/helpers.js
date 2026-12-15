@@ -88,6 +88,8 @@ export function skillCardOf(db, charId) {
 // ── AP·라운드 ──
 /** AP 최대치: 누구나 6. 쓰지 않은 AP는 다음 차례로 남는다 (최대치까지) */
 export const AP_MAX = 6
+/** 이즈나 닌닌!: 두루마리 최대 장수 */
+export const SCROLL_MAX = 4
 export const apMaxOf = () => AP_MAX
 export const apMax = () => AP_MAX
 /**
@@ -183,6 +185,8 @@ export function discardCard(ctx, copyId) {
 
 /** 앞에 놓인 카드를 떼어 내 버린다 */
 export function discardFromPlay(ctx, i, copyId) {
+  // 빛의 검: 슈퍼노바는 버릴 수 없다 (전투 불능일 때 치우는 것은 damage.js 에서 따로)
+  if (cardOf(ctx.db, copyId)?.id === 'bond-supernova' && ctx.s.players[i].alive) return
   if (removeFromPlay(ctx.s.players[i], copyId)) discardCard(ctx, copyId)
 }
 

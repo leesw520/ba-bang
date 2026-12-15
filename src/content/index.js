@@ -258,7 +258,7 @@ export function expandDeck(deck) {
         card,
         serial: selected[i] ?? null,
       }))
-      groups.push({ card, copies, selected, note: entry.note })
+      groups.push({ card, copies, selected, note: entry.note, stock: entry.stock })
     }
     out[name] = { groups, copies: groups.flatMap((g) => g.copies) }
   }
@@ -271,7 +271,17 @@ export function expandDeck(deck) {
  */
 export function gameSetupOf(deck) {
   const { play, characters, roles, extras } = expandDeck(deck)
-  const pileCopies = extras.copies.filter((c) => c.card.type === 'bond' || c.card.type === 'status')
+  // 상태 카드는 덱(뷰어)에 견본 1장만 두고, 게임에는 stock(장수 제한)만큼 같은 그림으로 준비한다
+  const pileCopies = extras.groups
+    .filter((g) => g.card.type === 'bond' || g.card.type === 'status')
+    .flatMap((g) => {
+      const n = Math.max(g.copies.length, g.stock ?? 0)
+      return Array.from({ length: n }, (_, i) => g.copies[i] ?? {
+        copyId: `${g.card.code}#${String(i + 1).padStart(2, '0')}`,
+        card: g.card,
+        serial: g.copies[0]?.serial ?? null,
+      })
+    })
   const copiesById = new Map()
   for (const c of [...play.copies, ...characters.copies, ...roles.copies, ...pileCopies])
     copiesById.set(c.copyId, { copyId: c.copyId, card: c.card.id, serial: c.serial })

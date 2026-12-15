@@ -44,7 +44,7 @@ const COVER_CHECK = { when: 'attacked', dice: 2, match: { allOf: [2, 4, 6] } }
 const CONFUSION_CHECK = { dice: 1, match: { allOf: [2, 4, 6] } }
 
 /** 공격 종류 (화면 연출용 로그 표시): 뱅! · 빔! · 기관총 · 그 밖 */
-export const atkKind = (item) => (item.bang ? 'bang' : item.beam ? 'beam' : item.volley ? 'volley' : 'other')
+export const atkKind = (item) => (item.beam ? 'beam' : item.bang ? 'bang' : item.volley ? 'volley' : 'other')
 
 export function newAttack(ctx, source, target, opts = {}) {
   const item = {
@@ -67,23 +67,12 @@ export function newAttack(ctx, source, target, opts = {}) {
     neruShot: opts.neruShot ?? null,
     noDamage: !!opts.noDamage,
     noCover: !!opts.noCover,
+    noDodge: !!opts.noDodge,
   }
   // 네루 분노: 피해를 주는 효과의 대상이 되면 +1 (빗나가도)
   if (!item.noDamage) gainFury(ctx, target)
-  if (item.beam) {
-    item.need = beamNeed(ctx, target)
-    item.onHit = [...item.onHit, 'beam_discard']
-  }
+  // 빔!은 뱅!으로 취급하는 공격이고, 효과는 쓰는 쪽(빛이여!)이 붙인다 (noDamage·noDodge·noCover·onHit)
   return item
-}
-
-/**
- * 빔!을 막는 방법. 빔!은 뱅!이 아니라서 뱅!에 대응하는 효과(빗나감!·엄폐·도발·대신 맞기 등)는 쓸 수 없다.
- * 지금은 막을 방법이 없음('none'). 나중에 빔! 전용 회피가 생기면 여기서 need 를 정하고,
- * 그 회피는 item.beam 으로 구분해 뱅!용 대응과 섞이지 않게 한다.
- */
-function beamNeed() {
-  return 'none'
 }
 
 /** 여러 공격을 좌석 순서대로 처리되도록 대기열(스택)에 올린다 */
@@ -225,6 +214,8 @@ export function processTargeting(ctx, item) {
       }
     }
   }
+  // 빛이여! ②: 빗나감!으로 회피할 수 없다 (엄폐 판정은 위에서 그대로)
+  if (item.noDodge && item.need === 'dodge') item.need = 'none'
   item.stage = 'respond'
   // 스즈미 긴급 회피: 빗나감!으로 회피할 수 있는 공격이면 손패 2장을 버려 빗나감!을 쓴 것처럼 회피할 수 있다
   if (item.need === 'dodge' && isChar(ctx, t, 'suzumi') && s.players[t].hand.length >= 2 && !item.asked.includes('suzumi')) {
@@ -297,7 +288,7 @@ export function hitAttack(ctx, item) {
 
 /** 명중 시 덧붙는 효과 */
 const ON_HIT = {
-  /** 빔!에 맞은 플레이어는 손패 1장을 무작위로 버린다 */
+  /** 빛이여! ④: 빔!에 맞은 플레이어는 손패 1장을 무작위로 버린다 */
   beam_discard(ctx, item) {
     const copyId = randomHandCard(ctx, item.target)
     if (!copyId) return

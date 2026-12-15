@@ -114,7 +114,7 @@ describe('닷지 시티 녹색(일시적) 카드', () => {
     expectRule(() => play(play(s, 0, 'tmp-iron-plate'), 0, 'tmp-iron-plate'), '이미')
   })
 
-  it('철판: 앞에 놓인 것을 빗나감!으로 쓴다. 손패에서는 빗나감!이 아니다', () => {
+  it('철모: 앞에 놓인 것을 빗나감!으로 쓴다. 손패에서는 빗나감!이 아니다', () => {
     let s = scene(newGame(4, 1), { hands: { 0: ['act-shot', 'act-shot'], 1: ['tmp-iron-plate'] }, inPlay: { 1: ['tmp-sombrero'] } })
     s = play(s, 0, 'act-shot', { target: 1 })
     expectRule(() => respond(s, 1, 'tmp-iron-plate'), '빗나감!')
@@ -131,7 +131,7 @@ describe('닷지 시티 녹색(일시적) 카드', () => {
     expect(s.players[1].hand).toHaveLength(1)
   })
 
-  it('토라마루: 나를 제외한 모두에게 뱅! / 데린저: 거리 1 뱅! + 1장 뽑기', () => {
+  it('초무적철갑 토라마루: 나를 제외한 모두에게 뱅! / 로열 블렌드: 거리 1 뱅! + 1장 뽑기', () => {
     let s = laterTurn(scene(newGame(4, 1), { hands: { 0: [], 1: [], 2: [], 3: [] }, inPlay: { 0: ['tmp-toramaru', 'tmp-derringer'] } }))
     s = useInPlay(s, 0, 'tmp-toramaru')
     expect([1, 2, 3].map((t) => s.players[t].hp < s.players[t].maxHp)).toEqual([true, true, true])
@@ -139,7 +139,7 @@ describe('닷지 시티 녹색(일시적) 카드', () => {
     expect(s.players[0].hand).toHaveLength(1)
   })
 
-  it('백도어: 거리 무관하게 버리게 함 / 포장마차: 거리 무관하게 빼앗음', () => {
+  it('백도어: 거리 무관하게 버리게 함 / 카페: 거리 무관하게 빼앗음', () => {
     let s = laterTurn(scene(newGame(7, 1), { hands: { 0: [] }, inPlay: { 0: ['tmp-backdoor', 'tmp-conestoga'], 3: ['eq-bike', 'wpn-hg'] } }))
     s = useInPlay(s, 0, 'tmp-backdoor', { target: 3, targetCard: s.players[3].inPlay[0] })
     expect(inPlayIds(s, 3)).toEqual(['wpn-hg'])

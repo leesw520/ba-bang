@@ -31,6 +31,7 @@ import {
   drawTo,
   fail,
   gainAp,
+  hasCardInPlay,
   hasUnlimitedShots,
   inRange,
   isChar,
@@ -147,13 +148,6 @@ const EFFECTS = {
       }
       const w = activeWeaponId(ctx, i)
       const targets = w === 'bond-destroyer' && isShotCard(card) ? destroyerTargets(ctx, i) : [action.target]
-      // 빛의 검: 슈퍼노바 충전 — 뱅!을 쓸 때마다 AP 1
-      if (w === 'bond-supernova' && isShotCard(card)) {
-        const p = ctx.s.players[i]
-        const before = p.ap ?? 0
-        gainAp(ctx, i, 1)
-        if (p.ap > before) log(ctx, `${nameOf(ctx, i)} 충전: AP +1 (AP ${p.ap}/${apMax(ctx)})`, { t: 'refresh', player: i })
-      }
       if (declareAttack(ctx, i)) {
         const attacks = targets.map((t) => newAttack(ctx, i, t, { bang: true, label: card.name, cardCopy: isShotCard(card) ? action.copyId : null }))
         if (aim) {
@@ -337,6 +331,7 @@ function playEquipment(ctx, i, copyId, card, action) {
   }
 
   if (eq.slot === 'weapon') {
+    if (hasCardInPlay(ctx, i, 'bond-supernova')) fail('빛의 검: 슈퍼노바를 장착하고 있으면 다른 무기를 장착할 수 없습니다.')
     removeFromHand(p, copyId)
     const old = equipWeapon(ctx, i, copyId)
     log(ctx, `${nameOf(ctx, i)} ${cardLabel(ctx, copyId)}을(를) 장착합니다${old ? ` (원래 무기 ${cardOf(ctx.db, old).name} 버림)` : ''}.`, {

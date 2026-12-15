@@ -11,6 +11,29 @@
   --cf-accent: #fbbf24; /* 모든 카드 같은 색 — 종류는 색이 아니라 태그(.cf-tag)로 구분 */
 }
 
+/* 카드 종류 귀퉁이 표시 (KindMark.jsx): 왼쪽 위 삼각형, 겹 띠. 일시적 = 녹색, 장착 = 파란색 */
+.kind-mark-layer {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+.kind-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 22cqw;
+  height: 22cqw;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  filter: drop-shadow(0 0 0.6cqw rgba(0, 0, 0, 0.5));
+}
+.kind-mark.kind-temp {
+  background: linear-gradient(135deg, #c8f0b4 0 12%, #2f7d43 12% 22%, #58b25a 22% 34%, #2f7d43 34% 46%, #7fd17a 46%);
+}
+.kind-mark.kind-equip {
+  background: linear-gradient(135deg, #c3dcfb 0 12%, #2c5fa8 12% 22%, #4f86d4 22% 34%, #2c5fa8 34% 46%, #79a9ea 46%);
+}
+
 /* 왼쪽 위: 세력 엠블럼 (또는 카드 종류 아이콘). 바탕·테두리 없이 아이콘만, 그림 위에서도 보이게 그림자 */
 .cf-corner {
   position: absolute;

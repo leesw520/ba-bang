@@ -50,17 +50,14 @@
     "equip": { "slot": "gear", "check": { "when": "attacked", "dice": 2, "match": { "allOf": [2, 4, 6] }, "onMatch": [{ "do": "dodge" }] } } },
   { "id": "bond-supernova", "code": "B05", "type": "bond", "name": "빛의 검: 슈퍼노바", "owner": "char-arisu", "use": "equip",
     "icons": [["beam"]],
-    "text": "사정거리 2, **충전**",
-    "keywords": ["충전"],
+    "text": "사정거리 1. 이 카드는 버릴 수 없다. 이 카드를 장착하고 있으면 다른 무기를 장착할 수 없다.",
     "keywords": ["빔!"],
     "details": [
       "아리스의 EX 스킬 \"깨어나라, 슈퍼노바!\"로 결속 더미에서 찾아 장착한다. 원래 무기는 버린다.",
       "이미 장착하고 있으면 그 EX 스킬은 \"빛이여!\"가 된다.",
-      "빔!은 뱅!이 아니므로 빗나감!·엄폐 등 뱅!에 대응하는 효과를 쓸 수 없고, 뱅!에 붙는 효과도 적용되지 않는다. 맞으면 손패 1장을 무작위로 버린다.",
-      "차례당 뱅! 제한은 그대로 적용된다.",
-      "무기 카드: 사정거리 1."
+      "버릴 수 없으므로 해킹·우아하게, 제거합니다. 등으로 치울 수 없다."
     ],
-    "equip": { "slot": "weapon", "range": 2 } },
+    "equip": { "slot": "weapon", "range": 1 } },
   { "id": "bond-peroro", "code": "B07", "type": "bond", "name": "페로로 인형", "owner": "char-hifumi", "use": "temporary",
     "icons": [["taunt", "evade"]],
     "text": "**일시적**, **도발**, **빗나감!**",
@@ -72,7 +69,6 @@
       "도발: 다른 플레이어한테 사용한 뱅! 대상으로도 발동할 수 있다. 그 뱅!의 대상을 나로 바꾸고, 이 카드를 버려 빗나감!으로 막는다."
     ] },
   { "id": "bond-luck", "code": "B09", "type": "bond", "name": "행운", "owner": "char-asuna", "use": "temporary",
-    "icons": [["luck"]],
     "text": "**일시적**\n주사위를 굴린 뒤 그 주사위를 다시 굴린다.",
     "keywords": ["일시적"],
     "details": [

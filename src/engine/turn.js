@@ -25,6 +25,7 @@ import {
   nextAlive,
   nextId,
   removeFromHand,
+  SCROLL_MAX,
   endHooks,
   removeFromPlay,
   rollDice,
@@ -300,8 +301,17 @@ export function endDiscardCount(ctx, i) {
 }
 
 /** 차례 종료. 손패가 현재 생명력보다 많으면 그만큼 (세리카는 1장 더) discard 로 골라 버려야 한다 */
-export function endTurn(ctx, i, discard = []) {
+export function endTurn(ctx, i, discard = [], scroll = null) {
   const p = ctx.s.players[i]
+  // 이즈나 닌닌!: 손패 정리 전에 손패 1장을 두루마리로 (최대 4장)
+  if (scroll != null) {
+    if (!isChar(ctx, i, 'izuna')) fail('두루마리를 놓을 수 없습니다.')
+    if ((p.stash ?? []).length >= SCROLL_MAX) fail(`두루마리는 최대 ${SCROLL_MAX}장입니다.`)
+    if (!p.hand.includes(scroll) || discard.includes(scroll)) fail('두루마리로 놓을 손패를 고르세요.')
+    removeFromHand(p, scroll)
+    p.stash = [...(p.stash ?? []), { copyId: scroll, turn: ctx.s.turn.number }]
+    log(ctx, `${nameOf(ctx, i)} 닌닌!: 손패 1장을 두루마리로 놓습니다 (두루마리 ${p.stash.length}장).`, { t: 'ability', player: i })
+  }
   const { excess, account, total } = endDiscardCount(ctx, i)
   if (new Set(discard).size !== discard.length) fail('같은 카드를 두 번 고를 수 없습니다.')
   if (discard.length !== total)

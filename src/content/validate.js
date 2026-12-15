@@ -180,6 +180,7 @@ function validateDeck(deck, cardsById, err, warn, serialExists) {
       if (!isInt(entry.count, 1, 99)) err(`${at}: "${card.id}"는 count(장수)가 필요합니다`)
       const n = entry.count ?? 0
       if (n > 99) err(`${at}: "${card.id}" 사본은 99장까지`)
+      if (entry.stock !== undefined && (card.type !== 'status' || !isInt(entry.stock, n, 99))) err(`${at}: "${card.id}" stock(게임에 준비할 장수)은 상태 카드에만, count 이상 99 이하`)
       if (entry.serials !== undefined) {
         if (!Array.isArray(entry.serials)) err(`${at}: "${card.id}" serials는 시리얼 배열이어야 합니다`)
         else {

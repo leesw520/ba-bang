@@ -57,7 +57,7 @@ const duelCard = (ctx, i, card) => isShotCard(card) || (isChar(ctx, i, 'momoi') 
 
 /** 공격을 막는 데 낼 수 있는 앞에 놓인 카드 (페로로 인형 = 빗나감!) */
 const isPeroro = (ctx, copyId) => cardOf(ctx.db, copyId)?.id === 'bond-peroro'
-/** 앞에 놓인 녹색 빗나감! (철판·성서 등) */
+/** 앞에 놓인 녹색 빗나감! (철모·성서 등) */
 const isPlayDodge = (card) => isTemporaryEquip(card) && card.effects?.some((e) => e.kind === 'dodge')
 
 const HANDLERS = {

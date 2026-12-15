@@ -2,6 +2,7 @@ import { typeLabelOf } from '../../labels.js'
 import { factionsById, factionEmblemOf } from '../../../content/index.js'
 import CardEffect, { useEffectLayout } from './CardEffect.jsx'
 import SkillFace from './SkillFace.jsx'
+import KindMark from './KindMark.jsx'
 import './CardFace.css'
 
 /** 세력을 모를 때 쓰는 카드 종류별 아이콘 (24×24 SVG path) */
@@ -37,6 +38,7 @@ export default function CardFace({ card, serial, line, faction, club, compact = 
   if (card.type === 'skill') return <SkillFace card={card} compact={compact} />
   return (
     <div className={`card-face-overlay type-${card.type} ${compact ? 'compact' : ''}`} aria-hidden="true">
+      <KindMark card={card} />
       <div className={`cf-corner ${emblem ? 'has-emblem' : ''}`} title={f?.name}>
         {emblem ? (
           <img src={emblem} alt="" draggable={false} />

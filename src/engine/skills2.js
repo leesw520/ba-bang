@@ -67,6 +67,13 @@ function searchPiles(ctx, pred, { pileFirst = true } = {}) {
 const bangLike = (ctx, i, card) => isShotCard(card) || (isChar(ctx, i, 'momoi') && isDodgeCard(card))
 
 // ── 하루카 펌프 패닝: 손패의 뱅! 카드를 원하는 만큼 (사정거리 지킴) ──
+/** 앞에 놓인 카드 중 버릴 수 있는 것 (빛의 검: 슈퍼노바는 버릴 수 없다) */
+const cleanable = (ctx, t) => ctx.s.players[t].inPlay.filter((c) => cardOf(ctx.db, c)?.id !== 'bond-supernova')
+/** 슌 EX로 버릴 뱅! 카드 (모모이는 빗나감!도 뱅! 카드로 친다 — 뱅! 카드를 먼저 낸다) */
+function shunBangOf(ctx, t) {
+  const hand = ctx.s.players[t].hand
+  return hand.find((c) => isShotCard(cardOf(ctx.db, c))) ?? (isChar(ctx, t, 'momoi') ? hand.find((c) => isDodgeCard(cardOf(ctx.db, c))) : undefined) ?? null
+}
 const harukaTargets = (ctx, i) => othersInOrder(ctx.s, i).filter((t) => inRange(ctx, i, t) && !isStealthed(ctx, t))
 const harukaBang = (ctx, i) => ctx.s.players[i].hand.find((c) => isShotCard(cardOf(ctx.db, c)))
 function askHaruka(ctx, i) {
@@ -178,10 +185,12 @@ export const EX2 = {
     target: 'none',
     validate(ctx, i) {
       requireNoFear(ctx, i)
-      if (!harukaBang(ctx, i)) fail('손패에 뱅! 카드가 없습니다.')
       if (!harukaTargets(ctx, i).length) fail('사정거리 안에 다른 플레이어가 없습니다.')
     },
     resolve(ctx, i) {
+      // 펌프 패닝: 카드 2장을 뽑고, 손패의 뱅! 카드를 원하는 만큼 사용한다
+      const n = drawTo(ctx, i, 2)
+      if (n) log(ctx, `${nameOf(ctx, i)} 펌프 패닝: 카드 ${n}장을 뽑습니다.`, { t: 'draw', player: i, count: n })
       askHaruka(ctx, i)
     },
   },
@@ -207,11 +216,11 @@ export const EX2 = {
     target: 'any',
     validate(ctx, i, action) {
       const t = requireTarget(ctx, i, action)
-      if (!ctx.s.players[t].inPlay.length) fail('그 플레이어 앞에 카드가 없습니다.')
+      if (!cleanable(ctx, t).length) fail('그 플레이어 앞에 버릴 수 있는 카드가 없습니다.')
     },
     resolve(ctx, i, action) {
       const t = action.target
-      ask(ctx, i, 'akane_clean', `우아하게, 제거합니다.: ${nameOf(ctx, t)} 앞의 카드 1장을 고르세요.`, handOpts(ctx, ctx.s.players[t].inPlay), { target: t })
+      ask(ctx, i, 'akane_clean', `우아하게, 제거합니다.: ${nameOf(ctx, t)} 앞의 카드 1장을 고르세요.`, handOpts(ctx, cleanable(ctx, t)), { target: t })
     },
   },
 
@@ -306,62 +315,69 @@ export const EX2 = {
     },
   },
 
-  // 이즈나 인법첩!: 카드 1장을 뽑고 은신
-  // 이즈나 인법첩!: 소진해 둔 행동 카드를 모두 버리고 (효과 없음), 종류 수에 따라
-  //   0장: 1장 뽑고 은신 / 1종: 회복 1 + 1장 / 2종: 사정거리 안 1명에게 뱅! (명중하면 손패 1장 무작위로 버림) / 3종 이상: 다른 모두에게 엄폐 무시 뱅!
+  // 이즈나 인법첩!: 두루마리를 모두 버리고, 버린 장수에 따라
+  //   0장: 은신 / 1장: 3장 뽑기 / 2장: 따끔따끔의 술! (사정거리 안 1명에게 뱅!, 명중하면 손패 1장 무작위 버림)
+  //   3장: 무럭무럭의 술! (생명력 2 회복) / 4장: 비기! 폭발 수리검! (다른 모두에게 피해 1)
   izuna: {
     timing: 'turn',
-    targetOf: (ctx, i) => (stashKinds(ctx, i) === 2 ? 'inRange' : 'none'),
+    targetOf: (ctx, i) => (scrollCount(ctx, i) === 2 ? 'inRange' : 'none'),
     validate(ctx, i, action) {
-      if (stashKinds(ctx, i) === 2) requireInRange(ctx, i, action)
+      if (scrollCount(ctx, i) === 2) requireInRange(ctx, i, action)
     },
     resolve(ctx, i, action) {
       const s = ctx.s
       const p = s.players[i]
-      const kinds = stashKinds(ctx, i)
       const cards = (p.stash ?? []).map((x) => x.copyId)
+      const n = cards.length
       p.stash = []
       for (const c of cards) discardCard(ctx, c)
-      if (cards.length) log(ctx, `${nameOf(ctx, i)} 이즈나 인법첩!: 소진해 둔 카드 ${cards.length}장을 버립니다 (${kinds}종: ${cards.map((c) => cardLabel(ctx, c)).join(', ')}).`, { t: 'discard', player: i, copyIds: cards })
-      if (kinds === 0) {
-        const n = drawTo(ctx, i, 1)
-        if (n) log(ctx, `${nameOf(ctx, i)} 이즈나 인법첩!: 카드 1장을 뽑습니다.`, { t: 'draw', player: i, count: 1 })
+      if (n) log(ctx, `${nameOf(ctx, i)} 이즈나 인법첩!: 두루마리 ${n}장을 버립니다 (${cards.map((c) => cardLabel(ctx, c)).join(', ')}).`, { t: 'discard', player: i, copyIds: cards })
+      if (n === 0) {
         becomeStealthed(ctx, i, `${nameOf(ctx, i)} 이즈나 인법첩!`)
-      } else if (kinds === 1) {
-        log(ctx, `${nameOf(ctx, i)} 무럭무럭의 술!`, { t: 'ability', player: i })
-        heal(ctx, i, 1)
-        const n = drawTo(ctx, i, 1)
-        if (n) log(ctx, `${nameOf(ctx, i)} 카드 1장을 뽑습니다.`, { t: 'draw', player: i, count: 1 })
-      } else if (kinds === 2) {
+      } else if (n === 1) {
+        const got = drawTo(ctx, i, 3)
+        if (got) log(ctx, `${nameOf(ctx, i)} 카드 ${got}장을 뽑습니다.`, { t: 'draw', player: i, count: got })
+      } else if (n === 2) {
         log(ctx, `${nameOf(ctx, i)} 따끔따끔의 술! → ${nameOf(ctx, action.target)}`, { t: 'ability', player: i, target: action.target })
         if (declareAttack(ctx, i)) s.pending.push(newAttack(ctx, i, action.target, { bang: true, label: '따끔따끔의 술!', onHit: ['sting'] }))
+      } else if (n === 3) {
+        log(ctx, `${nameOf(ctx, i)} 무럭무럭의 술!`, { t: 'ability', player: i })
+        heal(ctx, i, 2)
       } else {
-        log(ctx, `${nameOf(ctx, i)} 비기! 폭발 수리검!`, { t: 'ability', player: i })
-        if (declareAttack(ctx, i)) pushInOrder(ctx, othersInOrder(s, i).map((t) => newAttack(ctx, i, t, { bang: true, label: '비기! 폭발 수리검!', noCover: true })))
+        log(ctx, `${nameOf(ctx, i)} 비기! 폭발 수리검!: 다른 모든 플레이어에게 피해 1`, { t: 'ability', player: i })
+        for (const t of othersInOrder(s, i)) {
+          if (s.winner) break
+          if (s.players[t].alive) damage(ctx, t, 1, i)
+        }
       }
     },
   },
 
-  // 나쁜 아이는 어디 있나요?: 거리 무관 1명의 손패를 보고, 뱅! 카드가 있으면 그중 1장으로 그 플레이어에게 뱅!
+  // 나쁜 아이는 어디 있나요?: 나를 뺀 모두가 손패의 뱅! 카드 1장을 버린다 (은신도 받음).
+  // 없으면 손패를 모두에게 보여 준다. 그 뒤 나와, 뱅! 카드가 없었던 플레이어는 카드 1장을 뽑는다
   shun: {
     timing: 'turn',
-    target: 'any',
-    validate(ctx, i, action) {
-      requireTarget(ctx, i, action)
-    },
-    resolve(ctx, i, action) {
-      const t = action.target
-      const tp = ctx.s.players[t]
-      log(ctx, `${nameOf(ctx, i)} ${nameOf(ctx, t)}의 손패 ${tp.hand.length}장을 봅니다.`, { t: 'ability', player: i, target: t })
-      const card = tp.hand.find((c) => isShotCard(cardOf(ctx.db, c)))
-      if (!card) {
-        log(ctx, `${nameOf(ctx, t)}의 손패에 뱅! 카드가 없습니다.`, { t: 'fizzle', player: i })
-        return
+    target: 'none',
+    validate() {},
+    resolve(ctx, i) {
+      const s = ctx.s
+      const drawers = [i]
+      for (const t of othersInOrder(s, i)) {
+        const tp = s.players[t]
+        const card = shunBangOf(ctx, t)
+        if (card) {
+          removeFromHand(tp, card)
+          discardCard(ctx, card)
+          log(ctx, `${nameOf(ctx, t)} ${cardLabel(ctx, card)}을(를) 버립니다.`, { t: 'discard', player: t, copyIds: [card] })
+        } else {
+          drawers.push(t)
+          log(ctx, `${nameOf(ctx, t)} 손패를 보여 줍니다 (뱅! 카드 없음)${tp.hand.length ? `: ${tp.hand.map((c) => cardLabel(ctx, c)).join(', ')}` : ' — 손패 없음'}.`, { t: 'reveal', player: t, copyIds: [...tp.hand] })
+        }
       }
-      removeFromHand(tp, card)
-      discardCard(ctx, card)
-      log(ctx, `${nameOf(ctx, i)} ${nameOf(ctx, t)}의 ${cardLabel(ctx, card)}(으)로 뱅!을 씁니다.`, { t: 'play', player: i, target: t, copyId: card })
-      if (declareAttack(ctx, i)) ctx.s.pending.push(newAttack(ctx, i, t, { bang: true, label: '나쁜 아이는 어디 있나요?' }))
+      for (const t of drawers) {
+        const n = drawTo(ctx, t, 1)
+        if (n) log(ctx, `${nameOf(ctx, t)} 카드 1장을 뽑습니다.`, { t: 'draw', player: t, count: 1 })
+      }
     },
   },
 
@@ -419,53 +435,8 @@ export const EX2 = {
   },
 }
 
-// ── 이즈나 닌닌!: 행동 카드를 효과 없이 소진 상태로 내려놓고, 내 차례가 끝날 때 준비시켜 효과를 처리한다 ──
-/** 소진해 둔 카드의 종류 수 (카드 이름이 같으면 같은 종류) */
-export const stashKinds = (ctx, i) => new Set((ctx.s.players[i].stash ?? []).map((x) => cardOf(ctx.db, x.copyId)?.id)).size
-const stashable = (ctx, i) => ctx.s.players[i].hand.filter((c) => cardOf(ctx.db, c)?.type === 'action')
-/** 지금 준비시킬 수 있는 카드: 이번 차례에 놓지 않았고, 손패에서 내는 것처럼 쓸 수 있는 것 (대응 카드·두 번째 뱅!은 제외) */
-export function readyable(ctx, i) {
-  const s = ctx.s
-  const p = s.players[i]
-  return (p.stash ?? []).filter((x) => {
-    if (x.turn >= s.turn.number) return false
-    const card = cardOf(ctx.db, x.copyId)
-    if (!card || card.reaction || isDodgeCard(card)) return false
-    if (card.cost && !p.hand.length) return false
-    return recallTargets(ctx, i, card).length > 0
-  })
-}
-
-function askIzunaReady(ctx, i) {
-  const opts = readyable(ctx, i).map((x) => ({ id: x.copyId, label: cardLabel(ctx, x.copyId), copyId: x.copyId }))
-  ask(ctx, i, 'izuna_ready', '닌닌!: 준비시킬 카드를 고르세요. 준비된 카드는 바로 효과를 처리합니다.', [...opts, { id: 'done', label: '그만 (차례 끝)' }], { secret: true })
-}
-
-endHooks.izuna = (ctx, i) => {
-  if (!isChar(ctx, i, 'izuna') || !readyable(ctx, i).length) return false
-  askIzunaReady(ctx, i)
-  return true
-}
-
-function runReady(ctx, i, copyId, action) {
-  const card = cardOf(ctx.db, copyId)
-  log(ctx, `${nameOf(ctx, i)} 닌닌!: ${cardLabel(ctx, copyId)}을(를) 준비해 사용합니다${Number.isInteger(action.target) && action.target !== i ? ` → ${nameOf(ctx, action.target)}` : ''}.`, {
-    t: 'play',
-    player: i,
-    copyId,
-    target: action.target,
-  })
-  const p = ctx.s.players[i]
-  p.stash = (p.stash ?? []).filter((x) => x.copyId !== copyId)
-  discardCard(ctx, copyId)
-  try {
-    for (const e of card.effects) EFFECT_HANDLERS[e.kind].validate(ctx, i, e, action, card)
-    for (const e of card.effects) EFFECT_HANDLERS[e.kind].resolve(ctx, i, e, action, card)
-  } catch (err) {
-    if (err?.name !== 'RuleError') throw err
-    log(ctx, `${nameOf(ctx, i)} 닌닌!: ${err.message}`, { t: 'fizzle', player: i })
-  }
-}
+// ── 이즈나 닌닌!: 차례가 끝날 때(손패 정리 전) 손패 1장을 내 앞에 뒷면으로 놓는다 (두루마리, 최대 4장). turn.js endTurn ──
+export const scrollCount = (ctx, i) => (ctx.s.players[i].stash ?? []).length
 
 export const ABILITIES2 = {
   // 디저트 타임 (내 차례): 카드 2장을 버리고 생명력 1 회복. 쓰러지려 할 때는 damage.js 에서 자동으로
@@ -486,24 +457,6 @@ export const ABILITIES2 = {
       }
       log(ctx, `${nameOf(ctx, i)} 디저트 타임: ${action.cards.map((c) => cardLabel(ctx, c)).join(', ')}을(를) 버리고 생명력 1을 회복합니다.`, { t: 'ability', player: i, copyIds: action.cards })
       heal(ctx, i, 1)
-    },
-  },
-  // 닌닌!: 손패의 행동 카드를 효과 없이 내 앞에 소진 상태로 놓는다 (뒷면 — 다른 플레이어는 볼 수 없음)
-  izuna: {
-    name: '닌닌!',
-    timing: 'turn',
-    pickTitle: '닌닌!: 소진 상태로 놓을 카드',
-    candidates: (ctx, i) => stashable(ctx, i).map((c) => ({ type: 'ABILITY', player: i, targetCard: c })),
-    validate(ctx, i, action) {
-      if (!stashable(ctx, i).includes(action.targetCard)) fail('손패의 행동 카드를 고르세요.')
-    },
-    resolve(ctx, i, action) {
-      const s = ctx.s
-      const p = s.players[i]
-      removeFromHand(p, action.targetCard)
-      p.stash = [...(p.stash ?? []), { copyId: action.targetCard, turn: s.turn.number }]
-      s.turn.used = { ...(s.turn.used ?? {}), cardPlayed: true }
-      log(ctx, `${nameOf(ctx, i)} 닌닌!: 행동 카드 1장을 소진 상태로 내려놓습니다 (소진 ${p.stash.length}장).`, { t: 'ability', player: i })
     },
   },
   // 완전기억능력: 차례마다 1번, 손패 1장을 버리고 마지막으로 사용한 행동 카드의 효과를 한 번 더
@@ -561,45 +514,6 @@ const CHOICES2 = {
     // 다음 고르기를 먼저 올리고 그 위에 이번 뱅!을 올려, 뱅!이 먼저 처리되게 한다
     s.pending.push({ type: 'choice', id: nextId(ctx), player: i, kind: 'haruka_next', prompt: '', options: [{ id: 'go', label: '계속' }], auto: true })
     if (declareAttack(ctx, i)) s.pending.push(newAttack(ctx, i, t, { bang: true, label: card ? cardLabel(ctx, card) : '뱅!', cardCopy: card }))
-  },
-  izuna_ready(ctx, item, option) {
-    const s = ctx.s
-    const i = item.player
-    const p = s.players[i]
-    if (option === 'done') return finishEndTurn(ctx, i)
-    const entry = readyable(ctx, i).find((x) => x.copyId === option)
-    if (!entry) return askIzunaReady(ctx, i)
-    // 효과(공격·대응)가 다 끝나면 다음 카드를 고른다
-    s.pending.push({ type: 'choice', id: nextId(ctx), player: i, kind: 'izuna_next', prompt: '', options: [{ id: 'go', label: '계속' }], auto: true })
-    const card = cardOf(ctx.db, option)
-    const targets = recallTargets(ctx, i, card)
-    if (targets.length === 1 && targets[0].id === 'none' && !card.cost) return runReady(ctx, i, option, { type: 'PLAY', player: i })
-    ask(ctx, i, 'izuna_ready_target', `닌닌!: ${card.name}의 대상을 고르세요.`, targets, { readyCopy: option })
-  },
-  izuna_ready_target(ctx, item, option, cost) {
-    const i = item.player
-    const card = cardOf(ctx.db, item.readyCopy)
-    const [t, tc] = option === 'none' ? [] : option.split(':')
-    const action = { type: 'PLAY', player: i, target: t != null ? Number(t) : undefined, targetCard: tc }
-    if (card.cost && cost == null) {
-      const p = ctx.s.players[i]
-      if (!p.hand.length) return
-      return ask(ctx, i, 'izuna_ready_cost', `닌닌!: ${card.name}의 대가로 버릴 카드를 고르세요.`, handOpts(ctx, p.hand), { readyCopy: item.readyCopy, readyOption: option })
-    }
-    runReady(ctx, i, item.readyCopy, action)
-  },
-  izuna_ready_cost(ctx, item, option) {
-    const p = ctx.s.players[item.player]
-    if (!p.hand.includes(option)) return
-    removeFromHand(p, option)
-    discardCard(ctx, option)
-    log(ctx, `${nameOf(ctx, item.player)} 대가: ${cardLabel(ctx, option)}을(를) 버립니다.`, { t: 'discard', player: item.player, copyIds: [option] })
-    CHOICES2.izuna_ready_target(ctx, item, item.readyOption, option)
-  },
-  izuna_next(ctx, item) {
-    if (ctx.s.winner) return
-    if (readyable(ctx, item.player).length) askIzunaReady(ctx, item.player)
-    else finishEndTurn(ctx, item.player)
   },
   haruka_next(ctx, item) {
     askHaruka(ctx, item.player)

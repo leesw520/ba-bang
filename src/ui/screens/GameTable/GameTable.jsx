@@ -96,6 +96,7 @@ export default function GameTable({ g, onExit }) {
   const [pickCards, setPickCards] = useState(null) // { n, min?, title, sel: [], make: (cards) => action } — min 이 있으면 min~n장
   const [discardMode, setDiscardMode] = useState(false)
   const [discardSel, setDiscardSel] = useState([])
+  const [endScroll, setEndScroll] = useState(null) // 이즈나 닌닌!: 차례 끝에 두루마리로 놓을 손패
   const [cardPick, setCardPick] = useState(null) // { copyId, target, options }
   const [optionPick, setOptionPick] = useState(null) // { title, options: [{ label, action, copyId? }] }
   // 로그: 데스크톱은 오른쪽에 붙은 칸, 폰은 화면 위에 뜨는 창 (처음엔 접혀 있음)
@@ -119,6 +120,7 @@ export default function GameTable({ g, onExit }) {
     setPickCards(null)
     setDiscardMode(false)
     setDiscardSel([])
+    setEndScroll(null)
     setCardPick(null)
     setOptionPick(null)
     setInspect(null)
@@ -268,7 +270,9 @@ export default function GameTable({ g, onExit }) {
   const choosing = canAct && top?.type === 'choice'
   const drawing = canAct && !top && phase === 'draw' && !live.turn.drawn
   const playing = canAct && !top && phase === 'play'
-  const excess = myView.hand ? engine.endDiscards(live, me) : 0
+  const excessAll = myView.hand ? engine.endDiscards(live, me) : 0
+  // 두루마리로 놓을 카드를 골랐으면 손패가 1장 줄어 버릴 장수도 줄어든다
+  const excess = Math.max(0, excessAll - (endScroll && excessAll > 0 ? 1 : 0))
   const exInfo = engine.exInfo(live, me)
   // EX 불꽃 테두리: 누구든(나 포함) 자기 차례였다면 쓸 수 있는 상태(준비·AP·대상·조건)면 켠다. 반응 EX는 준비·AP만 본다.
   // 실제로 지금 누를 수 있는지는 내 EX 버튼이 따로 보여 준다
@@ -288,7 +292,7 @@ export default function GameTable({ g, onExit }) {
   const stateOf = (copyId) => {
     if (!canAct) return 'idle'
     if (pickCards) return pickCards.exclude === copyId ? 'disabled' : pickCards.sel.includes(copyId) ? 'selected' : 'playable'
-    if (discardMode) return discardSel.includes(copyId) ? 'selected' : 'playable'
+    if (discardMode) return copyId === endScroll ? 'disabled' : discardSel.includes(copyId) ? 'selected' : 'playable'
     if (responding) return ga.responses.has(copyId) ? 'playable' : 'disabled'
     if (playing) return selected === copyId ? 'selected' : ga.plays.has(copyId) ? 'playable' : 'disabled'
     return 'idle'
@@ -306,6 +310,7 @@ export default function GameTable({ g, onExit }) {
       return
     }
     if (discardMode) {
+      if (copyId === endScroll) return
       setDiscardSel((cur) => (cur.includes(copyId) ? cur.filter((x) => x !== copyId) : cur.length < excess ? [...cur, copyId] : cur))
       return
     }
@@ -416,12 +421,28 @@ export default function GameTable({ g, onExit }) {
     })
   }
 
+  const finishTurn = (scroll) => {
+    const left = Math.max(0, excessAll - (scroll && excessAll > 0 ? 1 : 0))
+    if (left > 0) {
+      setSelected(null)
+      setEndScroll(scroll)
+      setDiscardMode(true)
+    } else act({ type: 'END_TURN', player: me, discard: [], ...(scroll ? { scroll } : {}) })
+  }
   const endTurn = () => {
     clearError()
-    if (excess > 0) {
-      setSelected(null)
-      setDiscardMode(true)
-    } else act({ type: 'END_TURN', player: me, discard: [] })
+    // 이즈나 닌닌!: 손패 정리 전에 손패 1장을 두루마리로 놓을 수 있다
+    const p = live.players[me]
+    const izuna = cardOfCopy(db, p.character)?.id === 'char-izuna'
+    if (izuna && p.hand.length && (p.stash ?? []).length < 4)
+      return setOptionPick({
+        title: '닌닌!: 두루마리로 놓을 카드',
+        options: [
+          ...p.hand.map((c) => ({ label: cardOfCopy(db, c)?.name, copyId: c, run: () => finishTurn(c) })),
+          { label: '놓지 않음', run: () => finishTurn(null) },
+        ],
+      })
+    finishTurn(null)
   }
 
   // ── 안내 문구와 버튼 ──
@@ -479,8 +500,8 @@ export default function GameTable({ g, onExit }) {
   } else if (discardMode) {
     prompt = `버릴 카드 ${excess}장 (${discardSel.length}/${excess})`
     buttons = [
-      { label: '버리고 차례 끝', primary: true, disabled: discardSel.length !== excess, onClick: () => act({ type: 'END_TURN', player: me, discard: discardSel }) },
-      { label: '취소', onClick: () => setDiscardMode(false) },
+      { label: '버리고 차례 끝', primary: true, disabled: discardSel.length !== excess, onClick: () => act({ type: 'END_TURN', player: me, discard: discardSel, ...(endScroll ? { scroll: endScroll } : {}) }) },
+      { label: '취소', onClick: () => (setDiscardMode(false), setEndScroll(null)) },
     ]
   } else if (playing && (selected || exTargeting)) {
     prompt = `${selected ? cardOfCopy(db, selected).name : `EX 스킬 「${exInfo.block.name}」`} — 대상 선택`
@@ -792,7 +813,7 @@ export default function GameTable({ g, onExit }) {
               <div className="staged-ex">
                 EX 스킬
                 <b>{exInfo.block.name}</b>
-                <span>AP {exInfo.cost}</span>
+                <span>AP {exInfo.costLabel}</span>
               </div>
             )}
           </div>
@@ -890,7 +911,8 @@ export default function GameTable({ g, onExit }) {
                 className="option-item"
                 onClick={() => {
                   setOptionPick(null)
-                  act(o.action)
+                  if (o.run) o.run()
+                  else act(o.action)
                 }}
               >
                 {o.copyId && (

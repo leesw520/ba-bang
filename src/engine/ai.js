@@ -18,7 +18,8 @@ import { asPlayed } from './effects/index.js'
 import { traitsOf, beliefs } from './ai-mind.js'
 export { PERSONAS, PERSONA_KEYS } from './ai-mind.js'
 export { PRINCIPLES } from './ai-principles.js'
-import { stashKinds } from './skills2.js'
+import { scrollCount } from './skills2.js'
+import { isChar, SCROLL_MAX } from './helpers.js'
 import { exInfoOf, abilityOf, momoiCopyOptions } from './skills.js'
 import { endDiscardCount } from './turn.js'
 import { TUNE as BASE_TUNE, pNoDodge, expectedShots, threatTo, charStrength, lookahead, teamOf } from './ai-principles.js'
@@ -694,6 +695,11 @@ function scoreEx(db, s, me, a, rel, lv = LEVELS.intermediate) {
       }
       case '드로잉 아트':
         return 12
+      case '나쁜 아이는 어디 있나요?': {
+        // 모두의 뱅! 1장을 걷어 낸다: 적이 많을수록, 내 생명력이 낮을수록
+        const foes = s.players.filter((q) => q.alive && q.index !== me && enemyOf(rel, q.index) > 0 && q.hand.length).length
+        return foes ? 8 + foes * 3 + (p.hp <= 2 ? 4 : 0) : -1
+      }
       case '모방은 창작의 어머니': {
         // 비싼(=강한) EX를 베낄 수 있을수록. 공격 EX는 적이 있어야
         const opts = momoiCopyOptions(ctx, me)
@@ -715,11 +721,14 @@ function scoreEx(db, s, me, a, rel, lv = LEVELS.intermediate) {
         return sideSum(s, me, rel) * 5 + full * 2 + 2
       }
       case '이즈나 인법첩!': {
-        const k = stashKinds(ctx, me)
-        if (k === 0) return 10 + (p.hp <= 2 ? 6 : 0)
-        if (k === 1) return p.hp < p.maxHp ? 13 : 7
+        // 두루마리 장수: 0 은신 / 1 3장 뽑기 / 2 따끔따끔 / 3 회복 2 / 4 다른 모두 피해 1. 4장을 목표로 모으되 위급하면 쓴다
+        const k = scrollCount(ctx, me)
+        if (k === 0) return p.hp <= 2 ? 12 : -1
+        if (k === 1) return p.hand.length <= 1 ? 11 : -1
+        if (k === 2) return p.hp <= 1 ? 9 : -1
+        if (k === 3) return p.hp <= p.maxHp - 2 ? 15 : p.hp <= 2 ? 12 : -1
         const sum = sideSum(s, me, rel)
-        return k >= 3 ? (sum > 0 ? 14 + sum * 6 : -1) : -1
+        return sum > 0 ? 16 + sum * 6 : -1
       }
       case '저격 포인트 확보': {
         const hasWeapon = p.inPlay.some((c) => cardOf(db, c)?.equip?.slot === 'weapon')
@@ -787,17 +796,7 @@ function scoreAbility(db, s, me, a, rel) {
     const worst = Math.min(...p.hand.map((c) => cardValue(db, s, me, c)))
     return v - worst - (card?.cost ? 4 : 0)
   }
-  if (ab.name === '닌닌!') {
-    // 차례 끝에 버려질 카드는 덮어 둔다. EX 재료로 아직 없는 종류면 조금 더
-    const c = cardOf(db, a.targetCard)
-    if (!c) return -1
-    const excess = Math.max(0, p.hand.length - p.hp)
-    const kinds = new Set((p.stash ?? []).map((x) => cardOf(db, x.copyId)?.id))
-    const fresh = !kinds.has(c.id) && kinds.size < 3 ? 2 : 0
-    const v = cardValue(db, s, me, a.targetCard)
-    if (excess > 0) return 9 - v * 0.4 + fresh
-    return fresh && p.hand.length >= p.hp && !isDodgeCard(c) && !isShotCard(c) ? 1 : -1
-  }
+
   if (ab.name === '숙청!') {
     const c = cardOf(db, a.targetCard)
     if (!c) return -1
@@ -806,6 +805,30 @@ function scoreAbility(db, s, me, a, rel) {
     return 12 - keep - Math.max(0, p.hand.length - p.hp) * 2
   }
   return -1
+}
+
+/** 빛이여!: 빔!에 붙일 효과 고르기 (AP 1씩). 'fire' 보다 점수가 높은 효과만 붙인다 */
+function beamPickScore(db, s, me, item, o, rel) {
+  const t = item.target
+  const q = s.players[t]
+  const e = enemyOf(rel, t)
+  const has = (k) => item.picked.includes(k)
+  if (o === 'fire') return 0.5
+  if (e <= 0) return -1
+  switch (o) {
+    case 'damage':
+      return 8
+    case 'nododge':
+      return has('damage') && q.hand.length ? 4 : -1
+    case 'nocover':
+      return has('damage') && q.inPlay.some((c) => cardOf(db, c)?.equip?.check && cardOf(db, c)?.equip?.slot === 'gear') ? 3 : -1
+    case 'discard':
+      return q.hand.length ? 2 : -1
+    case 'drain':
+      return (q.ap ?? 0) > 0 ? 2.5 : -1
+    default:
+      return -1
+  }
 }
 
 function scoreChoice(db, s, me, a, rel, lv = LEVELS.intermediate) {
@@ -907,26 +930,8 @@ function scoreChoice(db, s, me, a, rel, lv = LEVELS.intermediate) {
     }
     case 'miyu_weapon':
       return db.cardsById.get(o)?.equip?.range ?? 0
-    case 'izuna_ready': {
-      if (o === 'done') return 0
-      // EX 재료(3종)를 모으는 중이면 아껴 두고, 아니면 바로 쓴다
-      const p = s.players[me]
-      const k = stashKinds({ s, db }, me)
-      if (k >= 3 && p.ap >= 2) return -1
-      const c = cardOf(db, o)
-      const kinds = (c?.effects ?? []).map((e) => e.kind)
-      if (kinds.includes('heal')) return p.hp < p.maxHp ? 6 : -1
-      return 3
-    }
-    case 'izuna_ready_target': {
-      if (o === 'none') return 1
-      const t = Number(o.split(':')[0])
-      const c = cardOf(db, item.readyCopy)
-      const friendly = c?.effects?.some((e) => e.kind === 'heal')
-      return friendly ? -enemyOf(rel, t) : enemyOf(rel, t)
-    }
-    case 'izuna_ready_cost':
-      return -cardValue(db, s, me, o)
+    case 'arisu_beam':
+      return beamPickScore(db, s, me, item, o, rel)
     case 'suzumi_evade': {
       const p = s.players[me]
       const hasDodge = p.hand.some((c) => isDodgeCard(cardOf(db, c)))
@@ -1004,6 +1009,16 @@ function mindExtra(db, s, me, a, rel, tr, excess, card, kinds) {
     if (tc?.id === 'eq-shield' || (tc?.equip?.distanceFromOthers ?? 0) > 0) v += 4
   }
   return v
+}
+
+/** 차례 끝 행동: 이즈나는 가장 쓸모없는 손패 1장을 두루마리로 놓고, 남은 손패에서 가치가 낮은 카드부터 버린다 */
+function endWithDiscard(db, s, me, end) {
+  const p = s.players[me]
+  const canScroll = isChar({ s, db }, me, 'izuna') && p.hand.length > 0 && (p.stash ?? []).length < SCROLL_MAX
+  if (!canScroll) return { ...end, discard: bestDiscard(db, s, me) }
+  const scroll = [...p.hand].sort((x, y) => cardValue(db, s, me, x) - cardValue(db, s, me, y))[0]
+  const rest = { ...s, players: s.players.map((q) => (q.index === me ? { ...q, hand: q.hand.filter((c) => c !== scroll) } : q)) }
+  return { ...end, scroll, discard: bestDiscard(db, rest, me) }
 }
 
 /** 차례 끝: 가치가 낮은 카드부터 버린다 */
@@ -1224,7 +1239,7 @@ export function chooseAction(db, state, player, actions = listActions(db, state)
     }
   }
   const end = mine.find((a) => a.type === 'END_TURN')
-  if (end && bestScore <= 0) return { ...end, discard: bestDiscard(db, state, player) }
+  if (end && bestScore <= 0) return endWithDiscard(db, state, player, end)
   if (best?.type === 'ABILITY' && best.cards) return { ...best, cards: cheapPair(db, state, player) }
   if (best?.type === 'EX' && exInfoOf({ s: state, db }, player)?.pickHand) return { ...best, cards: level.tactics >= 1 ? mulliganCards(db, state, player) : [] }
   // 대응에서 낼 카드가 있어도 점수가 0 이하면 내지 않음

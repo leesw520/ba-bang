@@ -70,7 +70,7 @@ describe('하루카', () => {
     expect(inPlayIds(s, 1)).toContain('status-stealth')
   })
 
-  it('EX 펌프 패닝: 손패의 뱅! 카드를 원하는 만큼 (차례당 제한 없음, 사정거리 지킴)', () => {
+  it('EX 펌프 패닝: 카드 2장을 뽑고, 손패의 뱅! 카드를 원하는 만큼 (차례당 제한 없음, 사정거리 지킴)', () => {
     let s = base({ chars: { 0: 'haruka', 3: 'shiroko' }, hands: { 0: ['act-shot', 'act-shot', 'act-shot'], 1: [], 3: [] } })
     s = ex(s, 0)
     const ask = s.pending.at(-1)
@@ -83,7 +83,9 @@ describe('하루카', () => {
     expect(s.pending).toHaveLength(0)
     expect(s.players[1].hp).toBe(s.players[1].maxHp - 1)
     expect(s.players[3].hp).toBe(s.players[3].maxHp - 1)
-    expect(handIds(s, 0)).toEqual(['act-shot'])
+    // 뱅! 3장 + 2장 뽑기 − 쓴 2장
+    expect(s.players[0].hand).toHaveLength(3)
+    expect(s.log.some((l) => l.msg.includes('펌프 패닝: 카드 2장을 뽑습니다'))).toBe(true)
   })
 })
 
@@ -343,67 +345,48 @@ describe('우이·이즈나·미유', () => {
     expect(handIds(s, 0)).toEqual(['act-duel'])
   })
 
-  it('이즈나 EX: 1장 뽑고 은신', () => {
+  it('이즈나 닌닌!: 차례가 끝날 때 손패 1장을 두루마리로 (손패 제한은 그 뒤에, 최대 4장)', () => {
+    let s = base({ chars: { 0: 'izuna' }, hands: { 0: ['act-dodge', 'act-heal', 'act-shot', 'act-supply', 'act-duel'] }, hp: { 0: 3 } })
+    const scroll = copyIn(s, 0, 'act-dodge')
+    // 5장 − 두루마리 1장 = 4장 → 생명력 3이라 1장만 버린다
+    expectRule(() => apply(s, { type: 'END_TURN', player: 0, scroll, discard: [] }))
+    s = apply(s, { type: 'END_TURN', player: 0, scroll, discard: [copyIn(s, 0, 'act-duel')] })
+    expect(s.players[0].stash.map((x) => x.copyId)).toEqual([scroll])
+    expect(s.players[0].hand).toHaveLength(3)
+    expect(allCards(s)).toHaveLength(80)
+    const full = base({ chars: { 0: 'izuna' }, hands: { 0: ['act-heal'] } })
+    full.players[0].stash = copiesOf('act-shot').filter((c) => full.deck.includes(c)).slice(0, 4).map((c) => ({ copyId: c, turn: 0 }))
+    full.deck = full.deck.filter((c) => !full.players[0].stash.some((x) => x.copyId === c))
+    expectRule(() => apply(full, { type: 'END_TURN', player: 0, scroll: copyIn(full, 0, 'act-heal'), discard: [] }), '최대 4장')
+    const other = base({ chars: { 0: 'shiroko' }, hands: { 0: ['act-heal'] } })
+    expectRule(() => apply(other, { type: 'END_TURN', player: 0, scroll: copyIn(other, 0, 'act-heal'), discard: [] }))
+  })
+
+  it('이즈나 EX: 두루마리 장수에 따라 — 0장 은신 / 1장 3장 뽑기 / 3장 회복 2 / 4장 다른 모두 피해 1', () => {
+    const scrolls = (s, n) => {
+      const cs = copiesOf('act-shot').filter((c) => s.deck.includes(c)).slice(0, n)
+      s.deck = s.deck.filter((c) => !cs.includes(c))
+      s.players[0].stash = cs.map((c) => ({ copyId: c, turn: 0 }))
+    }
     let s = base({ chars: { 0: 'izuna' }, hands: { 0: [] } })
     s = ex(s, 0)
-    expect(s.players[0].hand).toHaveLength(1)
     expect(inPlayIds(s, 0)).toContain('status-stealth')
-  })
-
-  it('이즈나 닌닌!: 행동 카드를 효과 없이 소진 상태로 놓고, 다음 차례부터 차례가 끝날 때 준비시켜 효과를 처리한다', () => {
-    let s = base({ chars: { 0: 'izuna' }, hands: { 0: ['act-supply', 'act-dodge'] } })
-    s = apply(s, { type: 'ABILITY', player: 0, targetCard: copyIn(s, 0, 'act-supply') })
-    expect(s.players[0].stash).toHaveLength(1)
-    expect(handIds(s, 0)).toEqual(['act-dodge'])
-    expect(allCards(s)).toHaveLength(80)
-    // 이번 차례에 놓은 카드는 준비할 수 없다 → 그냥 차례 끝
-    s = apply(s, { type: 'END_TURN', player: 0, discard: [] })
-    expect(s.turn.player).not.toBe(0)
-    // 내 다음 차례
-    s.turn.player = 0
-    s.turn.number += 4
-    s.turn.phase = 'play'
-    s = apply(s, { type: 'END_TURN', player: 0, discard: [] })
-    const ask = s.pending.at(-1)
-    expect(ask).toMatchObject({ kind: 'izuna_ready', secret: true })
-    const n = s.players[0].hand.length
-    s = choose(s, 0, ask.options[0].id)
-    expect(s.players[0].hand).toHaveLength(n + 2)
-    expect(s.players[0].stash).toHaveLength(0)
-    expect(s.turn.player).not.toBe(0)
-  })
-
-  it('이즈나 닌닌!: 빗나감!과 이번 차례에 쓴 뒤의 뱅!은 준비할 수 없다', async () => {
-    const { readyable } = await import('../skills2.js')
-    let s = base({ chars: { 0: 'izuna' }, hands: { 0: ['act-shot'], 1: [] } })
-    const [d, b] = [copiesOf('act-dodge')[0], copiesOf('act-shot')[5]]
-    s.deck = s.deck.filter((c) => c !== d && c !== b)
-    s.players[0].stash = [{ copyId: d, turn: 0 }, { copyId: b, turn: 0 }]
-    s.turn.number = 5
-    const ctx = { s, db }
-    expect(readyable(ctx, 0).map((x) => x.copyId)).toEqual([b])
-    s = play(s, 0, 'act-shot', { target: 1 })
-    expect(readyable({ s, db }, 0)).toHaveLength(0)
-  })
-
-  it('이즈나 EX: 소진 카드를 버리고 종류 수에 따라 — 1종 회복+1장, 3종 이상 다른 모두에게 엄폐 무시 뱅!', () => {
-    const stash = (s, ids) => {
-      s.players[0].stash = ids.map((id, k) => {
-        const c = copiesOf(id).find((x) => s.deck.includes(x))
-        s.deck = s.deck.filter((y) => y !== c)
-        return { copyId: c, turn: k }
-      })
-    }
-    let s = base({ chars: { 0: 'izuna' }, hands: { 0: [] }, hp: { 0: 2 } })
-    stash(s, ['act-shot', 'act-shot'])
-    s = ex(s, 0)
-    expect(s.players[0]).toMatchObject({ hp: 3, stash: [] })
-    expect(s.players[0].hand).toHaveLength(1)
-    let t = base({ chars: { 0: 'izuna' }, hands: { 1: [], 2: [], 3: [] }, inPlay: { 2: ['eq-shield'] }, dice: [2, 2, 2] })
-    stash(t, ['act-shot', 'act-heal', 'act-supply'])
-    t = ex(t, 0)
-    for (const j of [1, 2, 3]) expect(t.players[j].hp).toBe(t.players[j].maxHp - 1)
-    expect(allCards(t)).toHaveLength(80)
+    expect(s.players[0].hand).toHaveLength(0)
+    let a = base({ chars: { 0: 'izuna' }, hands: { 0: [] } })
+    scrolls(a, 1)
+    a = ex(a, 0)
+    expect(a.players[0].hand).toHaveLength(3)
+    expect(a.players[0].stash).toHaveLength(0)
+    let b = base({ chars: { 0: 'izuna' }, hands: { 0: [] }, hp: { 0: 1 } })
+    scrolls(b, 3)
+    b = ex(b, 0)
+    expect(b.players[0].hp).toBe(3)
+    let c = base({ chars: { 0: 'izuna' }, hands: { 1: ['act-dodge'], 2: [], 3: [] }, inPlay: { 2: ['eq-shield'] } })
+    scrolls(c, 4)
+    c = ex(c, 0)
+    expect(c.pending).toHaveLength(0)
+    for (const j of [1, 2, 3]) expect(c.players[j].hp).toBe(c.players[j].maxHp - 1)
+    expect(allCards(c)).toHaveLength(80)
   })
 
   it('이즈나 EX 2종: 사정거리 안 1명에게 뱅!, 명중하면 손패 1장을 무작위로 버리게 한다', () => {
@@ -451,11 +434,16 @@ describe('슌·체리노', () => {
     throw new Error('슌 후보를 찾지 못함')
   })
 
-  it('슌 EX: 손패에 뱅!이 있으면 그 카드로 뱅!', () => {
-    let s = base({ chars: { 0: 'shun' }, hands: { 2: ['act-shot', 'act-heal'] } })
-    s = ex(s, 0, { target: 2 })
-    expect(handIds(s, 2)).toEqual(['act-heal'])
-    expect(s.players[2].hp).toBe(s.players[2].maxHp - 1)
+  it('슌 EX: 나를 뺀 모두가 뱅! 1장을 버리고, 없으면 손패를 보여 준다. 나와 뱅!이 없던 플레이어는 1장 뽑는다', () => {
+    let s = base({ chars: { 0: 'shun', 3: 'momoi' }, hands: { 0: [], 1: ['act-shot', 'act-heal'], 2: ['act-heal'], 3: ['act-dodge'] }, inPlay: { 2: ['status-stealth'] } })
+    s = ex(s, 0)
+    expect(handIds(s, 1)).toEqual(['act-heal'])
+    expect(s.players[2].hand).toHaveLength(2)
+    expect(s.log.some((l) => l.t === 'reveal' && l.player === 2)).toBe(true)
+    // 모모이는 빗나감!을 뱅! 카드로 낸다
+    expect(s.players[3].hand).toHaveLength(0)
+    expect(s.players[0].hand).toHaveLength(1)
+    expect(allCards(s)).toHaveLength(80)
   })
 
   it('체리노 숙청!: 장착 카드 1장을 버리고 2장 뽑기 (차례마다 1번)', () => {

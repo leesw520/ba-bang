@@ -21,6 +21,7 @@ import {
   drawCard,
   drawTo,
   fail,
+  gainAp,
   hasCardInPlay,
   inRange,
   isChar,
@@ -58,6 +59,60 @@ function bangEx(label, onHit = []) {
       if (declareAttack(ctx, i)) ctx.s.pending.push(newAttack(ctx, i, action.target, { bang: true, label, onHit }))
     },
   }
+}
+
+// ── 아리스 빛이여!: 빔!에 붙일 효과 (AP 1마다 하나, 같은 효과는 1번) ──
+export const BEAM_OPTS = [
+  { id: 'damage', label: '① 피해 1' },
+  { id: 'nododge', label: '② 빗나감!으로 회피 불가' },
+  { id: 'nocover', label: '③ 엄폐 무시' },
+  { id: 'discard', label: '④ 명중하면 손패 1장 무작위 버림' },
+  { id: 'drain', label: '⑤ AP 1 흡수' },
+  { id: 'range', label: '⑥ 사정거리 무시' },
+]
+function askBeam(ctx, i, t, picked) {
+  const p = ctx.s.players[i]
+  const left = (p.ap ?? 0) >= 1 ? BEAM_OPTS.filter((o) => !picked.includes(o.id) && o.id !== 'range') : []
+  const opts = [...left.map((o) => ({ id: o.id, label: o.label })), ...(picked.length ? [{ id: 'fire', label: `빔! 발사 (AP ${picked.length})` }] : [])]
+  if (!left.length) return fireBeam(ctx, i, t, picked)
+  ctx.s.pending.push({ type: 'choice', id: nextId(ctx), player: i, kind: 'arisu_beam', prompt: `빛이여!: 빔!에 붙일 효과를 고르세요 (AP 1씩, 남은 AP ${p.ap}).`, options: opts, target: t, picked })
+}
+export function fireBeam(ctx, i, t, picked) {
+  const s = ctx.s
+  const has = (k) => picked.includes(k)
+  const names = BEAM_OPTS.filter((o) => has(o.id)).map((o) => o.label).join(' · ')
+  log(ctx, `${nameOf(ctx, i)} 빛이여! → ${nameOf(ctx, t)}: ${names} (AP ${picked.length})`, { t: 'ability', player: i, target: t })
+  // ⑤ AP 흡수는 명중과 상관없이 쏠 때
+  if (has('drain')) {
+    const tp = s.players[t]
+    if ((tp.ap ?? 0) > 0) {
+      tp.ap -= 1
+      gainAp(ctx, i, 1)
+      log(ctx, `${nameOf(ctx, i)} ${nameOf(ctx, t)}의 AP 1을 흡수합니다.`, { t: 'refresh', player: i, target: t })
+    }
+  }
+  if (declareAttack(ctx, i))
+    s.pending.push(
+      newAttack(ctx, i, t, {
+        bang: true,
+        beam: true,
+        label: '빔!',
+        noDamage: !has('damage'),
+        noDodge: has('nododge'),
+        noCover: has('nocover'),
+        onHit: has('discard') ? ['beam_discard'] : [],
+      }),
+    )
+}
+export const ARISU_CHOICES = {
+  arisu_beam(ctx, item, option) {
+    const i = item.player
+    const p = ctx.s.players[i]
+    if (option === 'fire') return fireBeam(ctx, i, item.target, item.picked)
+    if (!BEAM_OPTS.some((o) => o.id === option) || item.picked.includes(option) || (p.ap ?? 0) < 1) return askBeam(ctx, i, item.target, item.picked)
+    p.ap -= 1
+    askBeam(ctx, i, item.target, [...item.picked, option])
+  },
 }
 
 export const EX = {
@@ -263,23 +318,25 @@ export const EX = {
     },
   },
 
+  // 깨어나라, 슈퍼노바!: 슈퍼노바를 장착하고 보호막 3. 장착하고 있으면 빛이여! (AP X: 빔!에 붙일 효과를 AP 1마다 하나씩 고른다)
   arisu: {
     timing: 'turn',
     variant: (ctx, i) => (hasCardInPlay(ctx, i, 'bond-supernova') ? 1 : 0),
     targetOf(ctx, i) {
-      return this.variant(ctx, i) === 1 ? 'any' : 'inRange'
+      return this.variant(ctx, i) === 1 ? 'any' : 'none'
     },
+    // 빛이여!의 AP는 효과를 고를 때마다 1씩 낸다
+    cost: (ctx, i, ap) => (hasCardInPlay(ctx, i, 'bond-supernova') ? 0 : ap),
+    costLabelOf: (ctx, i) => (hasCardInPlay(ctx, i, 'bond-supernova') ? 'X' : null),
     validate(ctx, i, action) {
       if (this.variant(ctx, i) === 0) {
         if (!inPile(ctx, 'bond-supernova')) fail('결속 더미에 빛의 검: 슈퍼노바가 없습니다.')
-        // 장착한 뒤의 사정거리(슈퍼노바)로 대상을 고른다
-        const t = requireTarget(ctx, i, action)
-        const r = ctx.db.cardsById.get('bond-supernova')?.equip?.range ?? 1
-        if (distance(ctx, i, t) > r) fail(`사거리가 닿지 않습니다 (거리 ${distance(ctx, i, t)}, 사거리 ${r}).`)
         return
       }
       if (!readyInPlay(ctx, i, 'bond-supernova').length) fail('빛의 검: 슈퍼노바가 소진되어 있습니다.')
-      requireTarget(ctx, i, action)
+      const t = requireTarget(ctx, i, action)
+      if ((ctx.s.players[i].ap ?? 0) < 1) fail('AP가 부족합니다 (필요 1 이상).')
+      if (!inRange(ctx, i, t) && (ctx.s.players[i].ap ?? 0) < 1) fail('사정거리 밖의 대상에게는 ⑥을 붙여야 합니다.')
     },
     resolve(ctx, i, action) {
       const s = ctx.s
@@ -287,11 +344,19 @@ export const EX = {
         const copyId = takeFromPile(ctx, 'bond-supernova')
         const old = equipWeapon(ctx, i, copyId)
         log(ctx, `${nameOf(ctx, i)} 빛의 검: 슈퍼노바를 장착합니다${old ? ` (${cardOf(ctx.db, old).name} 버림)` : ''}.`, { t: 'equip', player: i, copyId })
-        if (declareAttack(ctx, i)) s.pending.push(newAttack(ctx, i, action.target, { beam: true, label: '빔!' }))
+        const p = s.players[i]
+        p.shield = { amount: (p.shield?.amount ?? 0) + 3, turn: s.turn.number }
+        log(ctx, `${nameOf(ctx, i)} 보호막 3을 얻습니다.`, { t: 'shield', player: i, amount: 3 })
         return
       }
-      // 빛이여!: 거리에 상관없이 1명에게 빔! 1번
-      if (declareAttack(ctx, i)) s.pending.push(newAttack(ctx, i, action.target, { beam: true, label: '빔!' }))
+      const t = action.target
+      const picked = []
+      // 사정거리 밖이면 ⑥(사정거리 무시)을 먼저 붙인다
+      if (!inRange(ctx, i, t)) {
+        s.players[i].ap -= 1
+        picked.push('range')
+      }
+      askBeam(ctx, i, t, picked)
     },
   },
 
@@ -463,6 +528,7 @@ EX.momoi = {
     ctx.s.pending.push({ type: 'choice', id: nextId(ctx), player: i, kind: 'momoi_copy', prompt: '모방은 창작의 어머니: 복사할 EX 스킬을 고르세요.', options: opts })
   },
 }
+registerChoices(ARISU_CHOICES)
 registerChoices({
   momoi_copy(ctx, item, option) {
     const i = item.player
@@ -503,7 +569,7 @@ export function exInfoOf(ctx, i) {
   const block = skill.ex[Math.min(idx, skill.ex.length - 1)]
   const target = def.targetOf ? def.targetOf(ctx, i) : def.target
   const cost = def.cost ? def.cost(ctx, i, block.ap) : block.ap
-  return { def, block, target, cost, costLabel: def.costLabel ?? cost, timing: def.timing, pickHand: !!def.pickHand, freeAction: !!def.freeAction }
+  return { def, block, target, cost, costLabel: def.costLabelOf?.(ctx, i) ?? def.costLabel ?? cost, timing: def.timing, pickHand: !!def.pickHand, freeAction: !!def.freeAction }
 }
 
 export function useEx(ctx, i, action) {
@@ -518,7 +584,8 @@ export function useEx(ctx, i, action) {
   p.ap -= info.cost
   p.exReady = false
   const target = Number.isInteger(action.target) && info.target !== 'none' ? ` → ${nameOf(ctx, action.target)}` : ''
-  log(ctx, `${nameOf(ctx, i)} EX 스킬 「${info.block.name}」${target} (AP ${info.costLabel})`, { t: 'ex', player: i, target: action.target })
+  const costLabel = info.def.costLabelOf?.(ctx, i) ?? info.costLabel
+  log(ctx, `${nameOf(ctx, i)} EX 스킬 「${info.block.name}」${target} (AP ${costLabel})`, { t: 'ex', player: i, target: action.target })
   info.def.resolve(ctx, i, { ...action, apSpent: info.cost })
 }
 

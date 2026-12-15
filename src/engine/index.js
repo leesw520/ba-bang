@@ -15,9 +15,9 @@
  *   ABILITY  { player, cards?, targetCard? }              직접 쓰는 능력 (지금은 없음)
  *   RESPOND  { player, copyId | null }                    공격·결투·잡화점 대응 (null = 내지 않음)
  *   CHOOSE   { player, option }                           반응 스킬을 쓸지, 무엇을 고를지
- *   END_TURN { player, discard?: [copyId] }               차례 끝 (손패가 생명력보다 많으면 그만큼 버림)
+ *   END_TURN { player, discard?: [copyId], scroll?: copyId }  차례 끝 (손패가 생명력보다 많으면 그만큼 버림. scroll: 이즈나 닌닌! 두루마리)
  */
-import { cardOf, fail, isDodgeCard, isLifesaverCard, isPileCard, isShotCard, RuleError } from './helpers.js'
+import { AP_MAX, cardOf, fail, gainAp, isChar, isDodgeCard, isLifesaverCard, isPileCard, isShotCard, log, nameOf, RuleError } from './helpers.js'
 import { characterCandidates, createGame } from './setup.js'
 import { advance, drawPhase, endDiscardCount, endTurn } from './turn.js'
 import { isPlayableInPlay, needsTarget, playCard } from './effects/index.js'
@@ -78,6 +78,7 @@ export function apply(db, state, action) {
   const ctx = { s, db }
   const i = action.player
   if (!s.players[i]?.alive) fail('행동할 수 없는 플레이어입니다.')
+  const arisuBefore = arisuSnapshot(ctx)
 
   switch (action.type) {
     case 'ADVANCE':
@@ -110,9 +111,10 @@ export function apply(db, state, action) {
       const a = abilityOf(ctx, i)
       if (a?.timing === 'free') requireFree(s, i)
       else requireMain(s, i)
-      requireNoExThisTurn(s, i)
+      // 이즈나 닌닌!처럼 EX 스킬과 함께 쓸 수 있는 능력은 "행동 또는 EX" 규칙에서 빠진다
+      if (!a?.withEx) requireNoExThisTurn(s, i)
       useAbility(ctx, i, action)
-      markActed(s, i)
+      if (!a?.withEx) markActed(s, i)
       break
     }
     case 'RESPOND':
@@ -123,13 +125,33 @@ export function apply(db, state, action) {
       break
     case 'END_TURN':
       requireTurn(s, i, 'play')
-      endTurn(ctx, i, action.discard ?? [])
+      endTurn(ctx, i, action.discard ?? [], action.scroll ?? null)
       break
     default:
       fail(`알 수 없는 행동: ${action.type}`)
   }
   settle(ctx)
+  arisuGain(ctx, arisuBefore)
   return s
+}
+
+// ── 아리스 세상의 규칙을 깨겠습니다!: 내 앞에 장착 카드(장비·감옥·다이너마이트·결속 장착 카드)가 놓일 때마다 AP 1 ──
+const isEquipCard = (card) => card?.type === 'equipment' || card?.type === 'bond'
+function arisuSnapshot(ctx) {
+  const out = new Map()
+  for (const p of ctx.s.players) if (p.alive && isChar(ctx, p.index, 'arisu')) out.set(p.index, new Set(p.inPlay))
+  return out
+}
+function arisuGain(ctx, before) {
+  for (const [i, prev] of before) {
+    const p = ctx.s.players[i]
+    if (!p.alive || ctx.s.winner) continue
+    const n = p.inPlay.filter((c) => !prev.has(c) && isEquipCard(cardOf(ctx.db, c))).length
+    if (!n) continue
+    const was = p.ap ?? 0
+    gainAp(ctx, i, n)
+    if (p.ap > was) log(ctx, `${nameOf(ctx, i)} 세상의 규칙을 깨겠습니다!: AP +${p.ap - was} (AP ${p.ap}/${AP_MAX})`, { t: 'refresh', player: i })
+  }
 }
 
 /** 실제로 적용해 보고 되는 것만 남긴다 */
