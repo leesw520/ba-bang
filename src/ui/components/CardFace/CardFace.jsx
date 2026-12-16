@@ -25,8 +25,13 @@ const TYPE_ICON = {
  * compact: 작은 미리보기용 (이름만 표시).
  * 메인 효과: 큰 아이콘 줄(card.icons) → 작은 보충 글자(card.text) → ※ 문구(card.note), 반투명 검은 판 위에 (CardEffect.jsx).
  * 캐릭터 카드는 아무것도 겹쳐 그리지 않는다 — 이름·소속·생명력까지 카드 그림에 들어 있음.
+ * 행동·장비·결속·상태 카드도 글자 층까지 찍은 완성 이미지를 쓰므로 겹쳐 그리지 않는다 (BAKED_TYPES).
+ * bake: 완성 이미지를 찍을 때만 (src/render/main.jsx → scripts/render-cards.mjs).
  */
-export default function CardFace({ card, serial, line, faction, club, compact = false }) {
+/** 카드 그림에 글자 층까지 들어 있는(완성 이미지) 카드 종류 */
+export const BAKED_TYPES = new Set(['action', 'equipment', 'bond', 'status'])
+
+export default function CardFace({ card, serial, line, faction, club, compact = false, bake = false }) {
   const layout = useEffectLayout()
   const f = faction ? factionsById.get(faction) : null
   const emblem = faction ? factionEmblemOf(faction) : null
@@ -34,6 +39,7 @@ export default function CardFace({ card, serial, line, faction, club, compact = 
   const isChar = card.type === 'character'
   // 캐릭터 카드는 이름·틀·소속·생명력까지 카드 그림에 들어 있음 (scripts/make-character-cards.py) — 겹쳐 그리지 않음
   if (isChar) return null
+  if (BAKED_TYPES.has(card.type) && !bake) return null
   // 스킬 카드(능력 + EX)는 글자 위주의 다른 판
   if (card.type === 'skill') return <SkillFace card={card} compact={compact} />
   return (

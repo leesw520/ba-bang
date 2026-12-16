@@ -14,3 +14,6 @@ src/assets/ex-video/*.mp4
 # 효과음 샘플 화면 (효과음 라보: 효과음집 형태는 재배포에 해당 — 로컬 전용)
 public/sfx-sample/
 
+
+# 카드 원본 일러스트 (완성 카드 이미지의 재료). 올리는 건 scripts/render-cards.mjs 로 찍은 완성본 content/images/cards — 원본은 로컬 전용
+content/art/

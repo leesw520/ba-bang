@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import Card3D from '../../components/Card3D/Card3D.jsx'
 import CardFace from '../../components/CardFace/CardFace.jsx'
-import KindMark from '../../components/CardFace/KindMark.jsx'
 import CardEffect from '../../components/CardFace/CardEffect.jsx'
 import SerialBar from './SerialBar.jsx'
 import { backImageOf, factionsById, skillCardOf, bondCardsOf, cardsById, iconOf } from '../../../content/index.js'
@@ -129,7 +128,6 @@ export default function CardDetail({ group, serials, copyIndex, initialSerial, o
           <button className="detail-art" onClick={() => setViewing(true)} title="3D로 보기" style={{ height: artH, width: Math.round((artH * 5) / 7) }}>
             {shown ? <img src={shown.url} alt={`${current.name} ${shown.serial}`} draggable={false} /> : <span className="detail-noimg">이미지 없음</span>}
             {card.type === 'skill' && <CardFace card={card} />}
-            <KindMark card={card} />
           </button>
           <p className="detail-hint">클릭: 3D로 보기</p>
         </div>
