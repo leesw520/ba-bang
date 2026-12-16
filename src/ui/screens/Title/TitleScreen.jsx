@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { patchNotes } from '../../patchNotes.js'
 import BangMark from './BangMark.jsx'
+import ManualDialog from '../../manual/ManualDialog.jsx'
 import logo from '../../../assets/title/logo-bluearchive.png'
 import s1 from '../../../assets/title/title-1.webp'
 import s2 from '../../../assets/title/title-2.jpg'
@@ -19,6 +21,8 @@ export default function TitleScreen({ onStart, onCards }) {
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [credits, setCredits] = useState(false)
+  const [notes, setNotes] = useState(false)
+  const [manual, setManual] = useState(false)
 
   useEffect(() => {
     const t = setInterval(() => setIndex((i) => (i + 1) % SLIDES.length), HOLD_MS)
@@ -27,8 +31,9 @@ export default function TitleScreen({ onStart, onCards }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (credits) {
-        if (e.key === 'Escape') setCredits(false)
+      if (manual) return
+      if (credits || notes) {
+        if (e.key === 'Escape') (setCredits(false), setNotes(false))
         return
       }
       if (e.key === 'Enter' || e.key === ' ') {
@@ -39,7 +44,7 @@ export default function TitleScreen({ onStart, onCards }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [revealed, credits, onStart])
+  }, [revealed, credits, notes, manual, onStart])
 
   return (
     <div className={`title-screen ${revealed ? 'is-revealed' : ''}`} onClick={() => !revealed && setRevealed(true)}>
@@ -73,6 +78,28 @@ export default function TitleScreen({ onStart, onCards }) {
         <span>비공식 팬 게임 · 비영리</span>
         <button
           type="button"
+          className="ts-credits-btn ts-manual-btn"
+          onClick={(e) => {
+            e.stopPropagation()
+            setManual(true)
+          }}
+        >
+          설명서
+        </button>
+        {patchNotes.length > 0 && (
+          <button
+            type="button"
+            className="ts-credits-btn ts-notes-btn"
+            onClick={(e) => {
+              e.stopPropagation()
+              setNotes(true)
+            }}
+          >
+            업데이트 {patchNotes[0].date}
+          </button>
+        )}
+        <button
+          type="button"
           className="ts-credits-btn"
           onClick={(e) => {
             e.stopPropagation()
@@ -82,6 +109,36 @@ export default function TitleScreen({ onStart, onCards }) {
           저작권·출처
         </button>
       </div>
+
+      {manual && <ManualDialog onClose={() => setManual(false)} />}
+
+      {notes && (
+        <div className="ts-credits-back" onClick={(e) => (e.stopPropagation(), setNotes(false))}>
+          <section className="ts-credits ts-notes" role="dialog" aria-label="업데이트 내역" onClick={(e) => e.stopPropagation()}>
+            <h2>업데이트 내역</h2>
+            <div className="ts-notes-body">
+              {patchNotes.map((n) => (
+                <article key={n.date}>
+                  <h3>{n.date}</h3>
+                  {n.groups.map((g, i) => (
+                    <div key={i} className="ts-notes-group">
+                      {g.title && <h4>{g.title}</h4>}
+                      <ul>
+                        {g.items.map((t, j) => (
+                          <li key={j}>{t}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </article>
+              ))}
+            </div>
+            <button type="button" onClick={() => setNotes(false)}>
+              닫기
+            </button>
+          </section>
+        </div>
+      )}
 
       {credits && (
         <div className="ts-credits-back" onClick={(e) => (e.stopPropagation(), setCredits(false))}>

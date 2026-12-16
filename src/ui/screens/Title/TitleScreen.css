@@ -205,6 +205,41 @@
   cursor: pointer;
 }
 
+/* 업데이트 내역 (PATCH_NOTES.md) */
+.ts-notes {
+  width: min(560px, 92vw);
+  max-height: min(80vh, 720px);
+}
+.ts-notes-body {
+  overflow-y: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding-right: 0.3rem;
+}
+.ts-notes-body h3 {
+  font-size: 1rem;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.2rem;
+  margin-bottom: 0.4rem;
+}
+.ts-notes-group + .ts-notes-group {
+  margin-top: 0.5rem;
+}
+.ts-notes-body h4 {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.ts-notes-body ul {
+  padding-left: 1.1rem;
+  margin: 0.15rem 0 0;
+}
+.ts-notes-body li + li {
+  margin-top: 0.15rem;
+}
+
 @keyframes ts-logo-in {
   from {
     opacity: 0;
@@ -253,4 +288,11 @@
   .ts-start {
     animation-duration: 0.01s;
   }
+}
+.ts-manual-btn {
+  margin-left: auto;
+  margin-right: 0.5rem;
+}
+.ts-notes-btn {
+  margin-right: 0.5rem;
 }
